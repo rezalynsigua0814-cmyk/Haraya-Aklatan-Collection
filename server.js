@@ -45,13 +45,21 @@ function normalizeUsername(rawUsername) {
   return String(rawUsername || '').replace(/^@+/, '').trim();
 }
 
+function normalizeUserLookupKey(rawUsername) {
+  return String(rawUsername || '')
+    .replace(/^@+/, '')
+    .replace(/_/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function initDB() {
   if (!fs.existsSync(DB_FILE)) {
     const initialData = {
       users: [
         {
           customerId: 'ADMIN-001',
-          username: '@dev admin',
+          username: '@dev_admin',
           password: 'password123',
           role: 'developer',
           firstName: 'System',
@@ -82,7 +90,7 @@ function normalizeDB(db) {
   if (!Array.isArray(db.categories) || db.categories.length === 0) {
     db.categories = [...DEFAULT_CATEGORIES];
   } else if (typeof db.categories[0] === 'object') {
-    db.categories = db.categories.map(c => c.strCategoryDescription || String(c));
+    db.categories = db.categories.map((c) => c.strCategoryDescription || String(c));
   }
 
   // Ensure every user has a unique ID; customers use YYYYMM + account creation order
@@ -108,7 +116,11 @@ function normalizeDB(db) {
 
   // Ensure every book has a clean unique bookId
   db.books = db.books.map((b, i) => {
-    const cleanId = b.bookId || (String(b.id || '').startsWith('BK-') ? String(b.id) : `BK-${String(100001 + i)}`);
+    const cleanId =
+      b.bookId ||
+      (String(b.id || '').startsWith('BK-')
+        ? String(b.id)
+        : `BK-${String(100001 + i)}`);
     return {
       ...b,
       id: cleanId,
@@ -117,9 +129,19 @@ function normalizeDB(db) {
       genre: b.genre || b.category || 'Uncategorized',
       category: b.genre || b.category || 'Uncategorized',
       author: b.author || 'Unknown Author',
-      price: Number(b.price !== undefined ? b.price : (b.curPrice || 0)),
-      published: b.published || b.publishedYear || b.dtePublished || b.year || String(new Date().getFullYear()),
-      publishedYear: b.publishedYear || b.published || b.dtePublished || b.year || new Date().getFullYear(),
+      price: Number(b.price !== undefined ? b.price : b.curPrice || 0),
+      published:
+        b.published ||
+        b.publishedYear ||
+        b.dtePublished ||
+        b.year ||
+        String(new Date().getFullYear()),
+      publishedYear:
+        b.publishedYear ||
+        b.published ||
+        b.dtePublished ||
+        b.year ||
+        new Date().getFullYear(),
       status: b.status || 'Available'
     };
   });
@@ -163,28 +185,25 @@ app.post('/api/signup', (req, res) => {
   if (!finalUsername) {
     if (finalRole === 'developer') {
       const cleanName = (firstName || 'dev').toLowerCase().replace(/[^a-z0-9]/g, '');
-      finalUsername = `@dev ${cleanName}`;
+      finalUsername = `@dev_${cleanName}`;
     } else {
-      const orderNum = db.users.filter(u => u.role !== 'developer').length + 1;
+      const orderNum = db.users.filter((u) => u.role !== 'developer').length + 1;
       finalUsername = `user_${String(orderNum).padStart(2, '0')}`;
     }
   }
 
-  const existingUser = db.users.find(u => {
+  const existingUser = db.users.find((u) => {
     if (!u || !u.username) return false;
-    return (
-      normalizeUsername(u.username).replace(/_/g, ' ').toLowerCase() ===
-      normalizeUsername(finalUsername).replace(/_/g, ' ').toLowerCase()
-    );
+    return normalizeUserLookupKey(u.username) === normalizeUserLookupKey(finalUsername);
   });
 
   if (!existingUser) {
     const requestedId = String(customerId || userId || '').trim();
-    const assignedCustomerId = requestedId || (
-      finalRole === 'developer'
+    const assignedCustomerId =
+      requestedId ||
+      (finalRole === 'developer'
         ? `DEV-${Math.floor(100 + Math.random() * 900)}`
-        : generateYearMonthCustomerId(db.users, createdTimestamp)
-    );
+        : generateYearMonthCustomerId(db.users, createdTimestamp));
 
     const newUser = {
       userId: assignedCustomerId,
@@ -207,7 +226,6 @@ app.post('/api/signup', (req, res) => {
 
     db.users.push(newUser);
     writeDB(db);
-
     return res.status(200).json({
       success: true,
       customerId: assignedCustomerId,
@@ -217,7 +235,7 @@ app.post('/api/signup', (req, res) => {
     });
   }
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     customerId: existingUser.customerId,
     username: existingUser.username,
@@ -230,20 +248,19 @@ app.post('/api/signup', (req, res) => {
 app.post('/api/login', (req, res) => {
   const db = readDB();
   const { username, password } = req.body;
-  const normalizedInput = String(username || '').replace(/_/g, ' ').trim().toLowerCase();
 
-  const user = db.users.find(u => {
+  const normalizedInput = normalizeUserLookupKey(username);
+  const user = db.users.find((u) => {
     if (!u || !u.username) return false;
-    const rawMatch = u.username.replace(/_/g, ' ').trim().toLowerCase() === normalizedInput;
-    const strippedMatch =
-      normalizeUsername(u.username).replace(/_/g, ' ').trim().toLowerCase() ===
-      normalizeUsername(username).replace(/_/g, ' ').trim().toLowerCase();
-    return (rawMatch || strippedMatch) && u.password === password;
+    return normalizeUserLookupKey(u.username) === normalizedInput && u.password === password;
   });
 
   if (user) {
     if (user.status === 'Suspended') {
-      return res.status(403).json({ success: false, error: 'Account is suspended. Contact administrator.' });
+      return res.status(403).json({
+        success: false,
+        error: 'Account is suspended. Contact administrator.'
+      });
     }
     return res.status(200).json({
       success: true,
@@ -258,10 +275,18 @@ app.post('/api/login', (req, res) => {
   }
 
   if (String(username || '').trim().startsWith('@dev')) {
-    return res.status(200).json({ success: true, username: username, role: 'developer', ageGroup: 'ADULT' });
+    return res.status(200).json({
+      success: true,
+      username: username,
+      role: 'developer',
+      ageGroup: 'ADULT'
+    });
   }
 
-  res.status(401).json({ success: false, error: 'Invalid username or password.' });
+  return res.status(401).json({
+    success: false,
+    error: 'Invalid username or password.'
+  });
 });
 
 // 3. GET FULL BACKEND STATE
@@ -311,6 +336,56 @@ app.post('/api/users', (req, res) => {
     writeDB(db);
   }
   res.status(200).json({ success: true });
+});
+
+// Support password reset (PUT) and profile updates (PATCH) on /api/users
+app.put('/api/users', (req, res) => {
+  const db = readDB();
+  const { username, customerId, password } = req.body || {};
+  const normUser = normalizeUserLookupKey(username);
+  const normId = String(customerId || '').trim().toUpperCase();
+
+  let updated = false;
+  db.users = db.users.map((u) => {
+    if (!u) return u;
+    const matchId = normId && String(u.customerId || u.userId || '').trim().toUpperCase() === normId;
+    const matchUser = normUser && normalizeUserLookupKey(u.username) === normUser;
+    if (matchId || matchUser) {
+      updated = true;
+      return { ...u, ...(password ? { password } : {}) };
+    }
+    return u;
+  });
+
+  if (updated) writeDB(db);
+  res.status(200).json({ success: true, updated });
+});
+
+app.patch('/api/users', (req, res) => {
+  const db = readDB();
+  const { customerId, previousUsername, username, photo, password } = req.body || {};
+  const normPrev = normalizeUserLookupKey(previousUsername || username);
+  const normId = String(customerId || '').trim().toUpperCase();
+
+  let updated = false;
+  db.users = db.users.map((u) => {
+    if (!u) return u;
+    const matchId = normId && String(u.customerId || u.userId || '').trim().toUpperCase() === normId;
+    const matchUser = normPrev && normalizeUserLookupKey(u.username) === normPrev;
+    if (matchId || matchUser) {
+      updated = true;
+      return {
+        ...u,
+        ...(username ? { username: normalizeUsername(username) } : {}),
+        ...(photo ? { photo } : {}),
+        ...(password ? { password } : {})
+      };
+    }
+    return u;
+  });
+
+  if (updated) writeDB(db);
+  res.status(200).json({ success: true, updated });
 });
 
 app.post('/api/categories', (req, res) => {
@@ -368,7 +443,7 @@ app.post('/api/orders', (req, res) => {
     return res.status(200).json({ success: true, orders: db.orders });
   }
 
-  const { customerId, bookId, duration, totalAmount, date, startAt, expiresAt } = req.body;
+  const { customerId, bookId, duration, totalAmount, date, startAt, expiresAt } = req.body || {};
   const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
   const orderDate = date || new Date().toISOString().split('T')[0];
   const days = parseInt(duration, 10) || 7;
@@ -390,7 +465,7 @@ app.post('/api/orders', (req, res) => {
 
   db.orders.push(newOrder);
   writeDB(db);
-  res.status(200).json({ success: true, order: newOrder });
+  return res.status(200).json({ success: true, order: newOrder });
 });
 
 // 6. GET ALL USERS
@@ -406,7 +481,6 @@ const paymentSessions = new Map();
 app.post('/api/payment-sessions', (req, res) => {
   const { ref, amount, channel, itemCount } = req.body || {};
   if (!ref) return res.status(400).json({ error: 'Missing payment ref' });
-
   const session = {
     ref: String(ref),
     amount: Number(amount) || 0,
@@ -416,16 +490,15 @@ app.post('/api/payment-sessions', (req, res) => {
     createdAt: Date.now(),
     updatedAt: Date.now()
   };
-
   paymentSessions.set(session.ref, session);
-  res.status(200).json(session);
+  return res.status(200).json(session);
 });
 
 // Check payment session status (polled by Device A & loaded by Device B)
 app.get('/api/payment-sessions/:ref', (req, res) => {
   const session = paymentSessions.get(String(req.params.ref));
   if (!session) return res.status(404).json({ error: 'Payment session not found' });
-  res.status(200).json(session);
+  return res.status(200).json(session);
 });
 
 // Confirm payment (called by Device B after scanning)
@@ -445,7 +518,7 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   session.paidAt = new Date().toISOString();
   session.updatedAt = Date.now();
   paymentSessions.set(ref, session);
-  res.status(200).json(session);
+  return res.status(200).json(session);
 });
 
 // Cancel payment (called by Device B after scanning)
@@ -457,7 +530,7 @@ app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
     session.updatedAt = Date.now();
     paymentSessions.set(ref, session);
   }
-  res.status(200).json({ ref, status: 'CANCELLED' });
+  return res.status(200).json({ ref, status: 'CANCELLED' });
 });
 
 function getLocalIPv4() {
@@ -474,7 +547,7 @@ function getLocalIPv4() {
 
 app.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLocalIPv4();
-  console.log(`Haraya Aklatan backend server running on:`);
+  console.log('Haraya Aklatan backend server running on:');
   console.log(`  Local:   http://localhost:${PORT}`);
   console.log(`  Network: http://${lanIp}:${PORT}`);
 });
