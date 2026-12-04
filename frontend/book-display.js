@@ -1,7 +1,6 @@
 // frontend/book-display.js
-// Split-screen Book Display: Left Half = Book Details (with General Rating + Rate Button + Clickable Author Bio)
-// & Dedicated Comments/Ratings View displaying Commenter Profile Picture + @username (filtering out hidden reviews);
-// Right Half = Zoomed Cover; with Section-Scoped Side-by-Side Previous/Next Arrows, Availability Guard, & 7/15/30/60/90 Day Tiers[cite: 301]
+// Split-screen Book Display: Left Half = Editorial Book Showcase (Rating + Rate Button + Clickable Author Bio + Compact Metadata + Rental Tiers)
+// & Dedicated Comments/Ratings View; Right Half = 3D Hardcover Stage with Ambient Cover Glow & Section-Scoped Arrows
 var activeModalBook = null;
 var selectedTierIndex = 0;
 
@@ -36,9 +35,26 @@ var selectedTierIndex = 0;
     style.textContent = `
       @media (min-width: 861px) {
         .book-split-dialog {
-          width: calc(100vw - 152px);
-          max-width: 1320px;
+          width: calc(100vw - 148px);
+          max-width: 1340px;
+          border: 1.5px solid rgba(168, 118, 69, 0.75);
+          box-shadow: 0 30px 80px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(245, 242, 235, 0.05);
         }
+      }
+
+      .book-split-dialog .book-split-close {
+        top: 16px;
+        right: 16px;
+        width: 36px;
+        height: 36px;
+        background: rgba(12, 10, 9, 0.78);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(168, 118, 69, 0.65);
+        font-size: 1.35rem;
+      }
+
+      .book-split-dialog .book-split-close:hover {
+        transform: rotate(90deg);
       }
 
       .book-nav-arrow {
@@ -49,16 +65,16 @@ var selectedTierIndex = 0;
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: rgba(20, 16, 13, 0.94);
+        background: rgba(18, 14, 11, 0.94);
         border: 1.5px solid var(--border-brown);
         color: var(--text-cream);
-        font-size: 1.55rem;
+        font-size: 1.45rem;
         line-height: 1;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.88);
         transition: all 0.22s ease;
         user-select: none;
       }
@@ -67,7 +83,7 @@ var selectedTierIndex = 0;
         background: var(--btn-brown);
         border-color: var(--accent-primary);
         color: var(--accent-primary);
-        box-shadow: 0 0 14px var(--accent-glow), 0 8px 24px rgba(0, 0, 0, 0.9);
+        box-shadow: 0 0 16px var(--accent-glow), 0 10px 28px rgba(0, 0, 0, 0.92);
         transform: translateY(-50%) scale(1.08);
       }
 
@@ -87,7 +103,7 @@ var selectedTierIndex = 0;
         .book-nav-arrow {
           width: 40px;
           height: 40px;
-          font-size: 1.25rem;
+          font-size: 1.2rem;
           background: rgba(14, 11, 9, 0.92);
         }
         .book-nav-arrow.prev {
@@ -98,24 +114,49 @@ var selectedTierIndex = 0;
         }
       }
 
-      /* TOP HEADER ROW IN BOOK DETAILS: GENRE PILL + GENERAL RATING + RATE ICON BUTTON */
+      /* ================= LEFT PANEL: EDITORIAL BOOK SHOWCASE ================= */
+      .book-split-dialog .book-split-left {
+        padding: 26px 32px 22px;
+        background: linear-gradient(165deg, #14100d 0%, #0d0a08 100%);
+        border-right: 1px solid rgba(140, 98, 57, 0.45);
+      }
+
       .book-detail-top-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
       }
 
-      .book-detail-top-row .book-detail-meta-pill {
-        margin-bottom: 0;
+      .book-eyebrow-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #e8cfa8;
+        background: rgba(92, 64, 51, 0.35);
+        border: 1px solid rgba(168, 118, 69, 0.55);
+      }
+
+      .book-eyebrow-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d99b52;
+        box-shadow: 0 0 8px rgba(217, 155, 82, 0.85);
       }
 
       .book-detail-rating-group {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
       }
 
@@ -124,15 +165,15 @@ var selectedTierIndex = 0;
         align-items: center;
         gap: 6px;
         padding: 5px 11px;
-        background: rgba(22, 18, 15, 0.92);
-        border: 1px solid rgba(140, 98, 57, 0.55);
-        border-radius: 8px;
+        background: rgba(24, 19, 15, 0.95);
+        border: 1px solid rgba(140, 98, 57, 0.45);
+        border-radius: 999px;
         white-space: nowrap;
       }
 
       .general-rating-stars {
-        color: #d99b52;
-        font-size: 0.9rem;
+        color: #e0a356;
+        font-size: 0.88rem;
         letter-spacing: 1px;
         line-height: 1;
       }
@@ -144,7 +185,7 @@ var selectedTierIndex = 0;
       }
 
       .general-rating-max {
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         font-weight: 500;
         color: var(--text-muted);
       }
@@ -152,14 +193,14 @@ var selectedTierIndex = 0;
       .book-reviews-icon-btn {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        padding: 6px 12px;
-        background: rgba(28, 22, 18, 0.95);
+        gap: 6px;
+        padding: 5px 12px;
+        background: rgba(34, 26, 20, 0.95);
         border: 1px solid var(--border-brown);
-        border-radius: 8px;
+        border-radius: 999px;
         color: var(--text-cream);
         font-family: 'Montserrat', sans-serif;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -170,22 +211,428 @@ var selectedTierIndex = 0;
         background: var(--btn-brown);
         border-color: var(--accent-primary);
         color: var(--accent-primary);
-        box-shadow: 0 0 10px var(--accent-glow);
+        box-shadow: 0 0 12px var(--accent-glow);
       }
 
       .book-reviews-icon-btn svg {
-        color: #d99b52;
+        color: #e0a356;
         flex-shrink: 0;
       }
 
       .book-reviews-icon-score {
-        color: #d99b52;
+        color: #e0a356;
         font-weight: 700;
       }
 
       .book-reviews-icon-count {
         color: var(--text-muted);
+        font-size: 0.72rem;
+      }
+
+      .book-split-dialog .book-detail-title {
+        font-size: 1.72rem;
+        font-weight: 700;
+        color: #fbf7f0;
+        line-height: 1.22;
+        letter-spacing: -0.2px;
+        margin-bottom: 6px;
+      }
+
+      .book-author-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+        font-size: 0.92rem;
+        color: var(--text-muted);
+      }
+
+      .book-author-link {
+        color: #e8cfa8;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        border-bottom: 1px dashed rgba(232, 207, 168, 0.55);
+        padding-bottom: 1px;
+        transition: all 0.2s ease;
+      }
+
+      .book-author-link:hover {
+        color: #ffffff;
+        border-bottom-color: #ffffff;
+      }
+
+      /* COMPACT INLINE METADATA RIBBON (REPLACES BULKY 3-ROW TABLE) */
+      .book-meta-ribbon {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 9px 12px;
+        margin-bottom: 14px;
+        background: rgba(24, 19, 15, 0.82);
+        border: 1px solid rgba(140, 98, 57, 0.35);
+        border-radius: 10px;
+      }
+
+      .book-meta-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.76rem;
+        color: var(--text-cream);
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: rgba(38, 29, 23, 0.75);
+      }
+
+      .book-meta-chip-label {
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      .book-meta-chip.audience-safe {
+        background: rgba(75, 181, 67, 0.14);
+        border: 1px solid rgba(75, 181, 67, 0.45);
+        color: #8ee087;
+      }
+
+      .book-meta-chip.audience-mature {
+        background: rgba(217, 83, 79, 0.16);
+        border: 1px solid rgba(217, 83, 79, 0.5);
+        color: #ff9c99;
+      }
+
+      .book-meta-chip.code-pill {
+        margin-left: auto;
+        font-family: monospace;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        background: rgba(14, 11, 9, 0.85);
+        border: 1px solid rgba(140, 98, 57, 0.3);
+      }
+
+      /* EDITORIAL SYNOPSIS CALLOUT */
+      .book-synopsis-card {
+        position: relative;
+        background: linear-gradient(90deg, rgba(42, 31, 23, 0.48) 0%, rgba(20, 16, 13, 0.65) 100%);
+        border-left: 3px solid #c98a4b;
+        border-radius: 0 10px 10px 0;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+      }
+
+      .book-synopsis-eyebrow {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #d99b52;
+        font-weight: 700;
+        margin-bottom: 5px;
+      }
+
+      .book-synopsis-text {
+        font-size: 0.85rem;
+        color: #dfd8cd;
+        line-height: 1.62;
+        margin: 0;
+      }
+
+      /* TACTILE RENTAL DURATION CARDS */
+      .book-rental-section {
+        margin-bottom: 12px;
+      }
+
+      .book-rental-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 9px;
+      }
+
+      .book-rental-title {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--text-muted);
+        font-weight: 700;
+      }
+
+      .book-rental-hint {
+        font-size: 0.72rem;
+        color: #cfa474;
+        font-weight: 600;
+      }
+
+      .book-split-dialog .rental-tier-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      @media (max-width: 1120px) {
+        .book-split-dialog .rental-tier-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .book-split-dialog .rental-tier-btn {
+        position: relative;
+        background: rgba(24, 19, 15, 0.92);
+        border: 1px solid rgba(140, 98, 57, 0.45);
+        border-radius: 10px;
+        padding: 10px 6px 9px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        transition: all 0.2s ease;
+        font-family: 'Montserrat', sans-serif;
+      }
+
+      .book-split-dialog .rental-tier-btn:hover {
+        transform: translateY(-2px);
+        border-color: #d99b52;
+        background: rgba(42, 31, 23, 0.95);
+      }
+
+      .book-split-dialog .rental-tier-btn.active {
+        background: linear-gradient(180deg, rgba(92, 64, 51, 0.95) 0%, rgba(56, 38, 29, 0.98) 100%);
+        border: 1.5px solid #e6b273;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 12px rgba(217, 155, 82, 0.28);
+        transform: translateY(-2px);
+      }
+
+      .tier-check-dot {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        font-size: 0.65rem;
+        color: #f3c68f;
+        font-weight: 700;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+
+      .rental-tier-btn.active .tier-check-dot {
+        opacity: 1;
+      }
+
+      .book-split-dialog .tier-days {
         font-size: 0.74rem;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      .book-split-dialog .rental-tier-btn.active .tier-days {
+        color: #f7e6cf;
+      }
+
+      .book-split-dialog .tier-price {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--accent-primary);
+      }
+
+      .tier-daily-rate {
+        font-size: 0.64rem;
+        color: rgba(191, 161, 129, 0.72);
+        font-weight: 500;
+      }
+
+      .rental-tier-btn.active .tier-daily-rate {
+        color: #e2be94;
+      }
+
+      /* PINNED BOTTOM ACTION BAR */
+      .book-pinned-footer {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid rgba(140, 98, 57, 0.3);
+        background: linear-gradient(180deg, rgba(13, 10, 8, 0) 0%, rgba(13, 10, 8, 0.98) 24%);
+      }
+
+      .book-split-dialog .book-action-feedback {
+        min-height: 16px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .book-split-dialog .book-action-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 0;
+      }
+
+      .book-split-dialog .rent-confirm-btn {
+        flex: 1.45;
+        min-width: 195px;
+        margin-top: 0;
+        padding: 12px 18px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #734f3e 0%, #52372b 100%);
+        border: 1.5px solid #e6b273;
+        color: #fffaf2;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+        transition: all 0.2s ease;
+      }
+
+      .book-split-dialog .rent-confirm-btn:hover {
+        background: linear-gradient(135deg, #875e4a 0%, #634334 100%);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8), 0 0 14px rgba(230, 178, 115, 0.35);
+        transform: translateY(-1px);
+      }
+
+      .book-split-dialog .wishlist-toggle-btn {
+        flex: 1;
+        min-width: 155px;
+        margin-top: 0;
+        padding: 12px 14px;
+        border-radius: 9px;
+        background: rgba(24, 19, 15, 0.95);
+        border: 1px solid var(--border-brown);
+        color: var(--text-cream);
+        font-weight: 600;
+        transition: all 0.2s ease;
+      }
+
+      .book-split-dialog .wishlist-toggle-btn:hover {
+        border-color: var(--accent-primary);
+        background: rgba(46, 35, 27, 0.95);
+      }
+
+      .book-split-dialog .wishlist-toggle-btn.active {
+        border-color: #8ee087;
+        background: rgba(75, 181, 67, 0.16);
+        color: #9ff098;
+      }
+
+      /* ================= RIGHT PANEL: 3D HARDCOVER SHOWCASE STAGE ================= */
+      .book-split-dialog .book-split-right {
+        position: relative;
+        background: #090706;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+        overflow: hidden;
+      }
+
+      .book-stage-ambient-bg {
+        position: absolute;
+        inset: -35px;
+        background-size: cover;
+        background-position: center;
+        filter: blur(44px) brightness(0.32) saturate(1.35);
+        transform: scale(1.15);
+        z-index: 0;
+        pointer-events: none;
+        transition: background-image 0.4s ease;
+      }
+
+      .book-stage-vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at center, rgba(255, 224, 184, 0.08) 0%, rgba(8, 6, 5, 0.82) 72%, rgba(5, 4, 3, 0.96) 100%);
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      .book-stage-showcase {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        width: 100%;
+        height: 100%;
+        perspective: 1200px;
+      }
+
+      .book-3d-object {
+        position: relative;
+        display: inline-flex;
+        border-radius: 4px 12px 12px 4px;
+        transform-style: preserve-3d;
+        transform: rotateY(-8deg) rotateX(2deg) scale(0.94);
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+        box-shadow:
+          6px 0 0 #dfd6c7,
+          9px 0 0 #8c6239,
+          -14px 24px 48px rgba(0, 0, 0, 0.92),
+          0 0 36px rgba(0, 0, 0, 0.75);
+      }
+
+      .book-split-modal.open .book-3d-object {
+        transform: rotateY(-7deg) rotateX(1.5deg) scale(1);
+      }
+
+      .book-3d-object:hover {
+        transform: rotateY(0deg) rotateX(0deg) scale(1.03);
+        box-shadow:
+          3px 0 0 #dfd6c7,
+          5px 0 0 #8c6239,
+          0 28px 60px rgba(0, 0, 0, 0.95),
+          0 0 28px rgba(217, 155, 82, 0.25);
+      }
+
+      .book-3d-cover-img {
+        display: block;
+        max-width: min(360px, 76vw);
+        max-height: 68vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 4px 12px 12px 4px;
+        border: 1px solid rgba(255, 240, 220, 0.18);
+      }
+
+      /* Realistic book spine crease & glossy sheen overlay */
+      .book-3d-spine-lighting {
+        position: absolute;
+        inset: 0;
+        border-radius: 4px 12px 12px 4px;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.26) 0%,
+            rgba(0, 0, 0, 0.42) 3.2%,
+            rgba(255, 255, 255, 0.16) 5.5%,
+            rgba(0, 0, 0, 0.08) 9%,
+            transparent 18%,
+            rgba(255, 255, 255, 0.06) 85%,
+            rgba(0, 0, 0, 0.22) 100%
+          );
+      }
+
+      .book-stage-caption-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(14, 11, 9, 0.78);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(168, 118, 69, 0.45);
+        font-size: 0.74rem;
+        color: #d8cbb8;
+        letter-spacing: 0.3px;
+      }
+
+      .book-stage-caption-pill strong {
+        color: #f3c68f;
+        font-weight: 700;
       }
 
       /* ================= CHAPTERS ONLY READER VIEW ================= */
@@ -1482,11 +1929,17 @@ var selectedTierIndex = 0;
     const genreText = b.genre || b.category || 'Uncategorized';
     const publishedText = resolveBookPublishedYear(b);
     const descText = b.desc || 'No description provided for this title.';
-    const ageText = b.mature ? '18+ Mature Content (Adults Only)' : 'All Age (General Patronage)';
+    const audienceShort = b.mature ? '18+ Mature' : 'All Ages';
     const bookKey = String(b.bookId || b.id);
+    const cleanCode = getBookReviewKey(b);
 
     const sectionBooks = getSectionNavigableBooks();
     const showArrows = sectionBooks.length > 1;
+    const currentSectionIdx = sectionBooks.findIndex((sb) => matchesBookKey(sb, bookKey));
+    const positionLabel =
+      showArrows && currentSectionIdx > -1
+        ? `Book <strong>${currentSectionIdx + 1}</strong> of <strong>${sectionBooks.length}</strong> in section`
+        : 'Haraya Aklatan Digital Edition';
 
     const ratingStats = window.getBookRatingStats(b);
 
@@ -1502,8 +1955,8 @@ var selectedTierIndex = 0;
       isBookActivelyRentedByCustomer(b) ||
       activeBooks.some((ab) => matchesBookKey(ab, bookKey));
     const rentBtnText = isAlreadyRented
-      ? 'Open Chapters'
-      : `Rent (${chosenTier.duration} — ₱${chosenTier.price.toFixed(2)})`;
+      ? 'Open Chapters ↗'
+      : `Rent • ${chosenTier.duration} — ₱${chosenTier.price.toFixed(2)}`;
     const primaryActionHandler = isAlreadyRented
       ? 'openBookChaptersOnlyView()'
       : 'proceedToOrderSummary()';
@@ -1529,7 +1982,10 @@ var selectedTierIndex = 0;
         <div class="book-split-left">
           <div class="book-detail-scroll">
             <div class="book-detail-top-row">
-              <div class="book-detail-meta-pill">${escapeReviewHTML(genreText)}</div>
+              <span class="book-eyebrow-badge">
+                <span class="book-eyebrow-dot"></span>
+                ${escapeReviewHTML(genreText)}
+              </span>
               <div class="book-detail-rating-group">
                 <div class="book-general-rating-display" title="General Book Rating (${ratingStats.averageText} out of 5)">
                   <span class="general-rating-stars">${formatStarsString(ratingStats.average)}</span>
@@ -1540,7 +1996,7 @@ var selectedTierIndex = 0;
                   onclick="openBookReviewsView()"
                   title="Open Comments & Ratings"
                   aria-label="Comments and Ratings">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                   </svg>
                   <span class="book-reviews-icon-score">★ Rate</span>
@@ -1550,65 +2006,80 @@ var selectedTierIndex = 0;
             </div>
 
             <h1 class="book-detail-title">${escapeReviewHTML(b.title)}</h1>
-            <div class="book-detail-author">
-              by <strong style="cursor:pointer; text-decoration:underline;" title="View Author Profile" onclick="if (typeof openReaderAuthorModal === 'function') openReaderAuthorModal('${escapeReviewAttr(safeAuthorArg)}')">${escapeReviewHTML(b.author || 'Unknown Author')}</strong>
+            <div class="book-author-row">
+              <span>by</span>
+              <span class="book-author-link" title="View Author Profile" onclick="if (typeof openReaderAuthorModal === 'function') openReaderAuthorModal('${escapeReviewAttr(safeAuthorArg)}')">
+                ${escapeReviewHTML(b.author || 'Unknown Author')}
+              </span>
             </div>
 
-            <div class="book-detail-grid">
-              <div class="book-detail-row">
-                <span class="detail-label">Genre</span>
-                <span class="detail-val">${escapeReviewHTML(genreText)}</span>
-              </div>
-              <div class="book-detail-row">
-                <span class="detail-label">Published Year</span>
-                <span class="detail-val">${escapeReviewHTML(publishedText)}</span>
-              </div>
-              <div class="book-detail-row">
-                <span class="detail-label">Target Audience</span>
-                <span class="detail-val ${b.mature ? 'age-mature' : 'age-safe'}">${ageText}</span>
-              </div>
+            <div class="book-meta-ribbon">
+              <span class="book-meta-chip">
+                <span class="book-meta-chip-label">Published</span>
+                ${escapeReviewHTML(publishedText)}
+              </span>
+              <span class="book-meta-chip ${b.mature ? 'audience-mature' : 'audience-safe'}">
+                ${audienceShort}
+              </span>
+              <span class="book-meta-chip code-pill">${escapeReviewHTML(cleanCode)}</span>
             </div>
 
-            <div class="book-detail-desc-box">
-              <div class="detail-label" style="margin-bottom: 6px;">Description</div>
-              <p class="book-detail-desc">${escapeReviewHTML(descText)}</p>
+            <div class="book-synopsis-card">
+              <div class="book-synopsis-eyebrow">Synopsis</div>
+              <p class="book-synopsis-text">${escapeReviewHTML(descText)}</p>
             </div>
 
-            <div class="book-rental-box">
-              <div class="detail-label" style="margin-bottom: 10px;">Select Rental Duration & Price</div>
+            <div class="book-rental-section">
+              <div class="book-rental-header">
+                <span class="book-rental-title">Choose Rental Duration</span>
+                <span class="book-rental-hint">${escapeReviewHTML(chosenTier.duration)} selected</span>
+              </div>
               <div class="rental-tier-grid">
                 ${tiers
-                  .map(
-                    (t, idx) => `
-                  <button type="button" class="rental-tier-btn ${idx === selectedTierIndex ? 'active' : ''}"
-                    onclick="selectRentalTier(${idx})">
-                    <span class="tier-days">${escapeReviewHTML(t.duration)}</span>
-                    <span class="tier-price">₱${Number(t.price).toFixed(2)}</span>
-                  </button>
-                `
-                  )
+                  .map((t, idx) => {
+                    const daysNum = Math.max(1, Number(t.days) || 7);
+                    const perDay = (Number(t.price) / daysNum).toFixed(2);
+                    return `
+                      <button type="button" class="rental-tier-btn ${idx === selectedTierIndex ? 'active' : ''}"
+                        onclick="selectRentalTier(${idx})">
+                        <span class="tier-check-dot">✓</span>
+                        <span class="tier-days">${escapeReviewHTML(t.duration)}</span>
+                        <span class="tier-price">₱${Number(t.price).toFixed(2)}</span>
+                        <span class="tier-daily-rate">₱${perDay}/day</span>
+                      </button>
+                    `;
+                  })
                   .join('')}
               </div>
             </div>
 
-            <div id="book-action-feedback" class="book-action-feedback"></div>
-
-            <div class="book-action-row">
-              <button type="button" class="form-btn rent-confirm-btn"
-                onclick="${primaryActionHandler}">
-                ${rentBtnText}
-              </button>
-              <button type="button" class="form-btn secondary wishlist-toggle-btn ${isWishlisted ? 'active' : ''}"
-                onclick="handleToggleWishlist()">
-                ${isWishlisted ? 'In Wishlist ✓' : '+ Add to Wishlist'}
-              </button>
+            <div class="book-pinned-footer">
+              <div id="book-action-feedback" class="book-action-feedback"></div>
+              <div class="book-action-row">
+                <button type="button" class="form-btn rent-confirm-btn"
+                  onclick="${primaryActionHandler}">
+                  ${rentBtnText}
+                </button>
+                <button type="button" class="form-btn secondary wishlist-toggle-btn ${isWishlisted ? 'active' : ''}"
+                  onclick="handleToggleWishlist()">
+                  ${isWishlisted ? '♥ Saved in Wishlist' : '♡ Add to Wishlist'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
         <div class="book-split-right">
-          <div class="zoomed-cover-wrapper">
-            <img src="${escapeReviewAttr(coverSrc)}" alt="${escapeReviewAttr(b.title)}" class="zoomed-cover-img"
-              onerror="this.src='${FALLBACK_COVER}'">
+          <div class="book-stage-ambient-bg" style="background-image: url('${escapeReviewAttr(coverSrc)}');"></div>
+          <div class="book-stage-vignette"></div>
+          <div class="book-stage-showcase">
+            <div class="book-3d-object">
+              <img src="${escapeReviewAttr(coverSrc)}" alt="${escapeReviewAttr(b.title)}" class="book-3d-cover-img"
+                onerror="this.src='${FALLBACK_COVER}'">
+              <div class="book-3d-spine-lighting"></div>
+            </div>
+            <div class="book-stage-caption-pill">
+              <span>${positionLabel}</span>
+            </div>
           </div>
         </div>
       </div>
