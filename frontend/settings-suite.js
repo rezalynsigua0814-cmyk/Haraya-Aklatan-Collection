@@ -133,7 +133,7 @@
   function findStoredAccountMatch() {
     const username = (sessionStorage.getItem('loggedInUser') || '').trim();
     const currentCustId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
-    const normUser = username.replace(/^@+/, '').replace(/_/g, ' ').toLowerCase();
+    const normUser = username.replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
 
     const storeUsers = typeof getRegisteredUsers === 'function' ? getRegisteredUsers() : [];
     let localReg = [];
