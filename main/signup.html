@@ -759,7 +759,6 @@
       <h2>Create Account</h2>
       <p class="intro">Who is this account for?</p>
       <div id="choices-list"></div>
-      <div class="note" id="choice-note"></div>
       <span id="step1-error" class="error-msg"></span>
       <div class="btn-container">
         <button type="button" class="form-btn secondary" onclick="window.location.href='index.html'">Cancel</button>
@@ -874,9 +873,9 @@
               </button>
             </div>
 
-            <!-- Option A: File Upload -->
-            <div id="upload-mode-panel">
-              <input type="file" id="id-front-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+            <!-- Option A: Hidden File Input triggered directly by Upload ID Photo -->
+            <div id="upload-mode-panel" style="display: none;">
+              <input type="file" id="id-front-file" accept="image/*" style="display: none;">
             </div>
 
             <!-- Option B: Live Camera Scan -->
@@ -993,8 +992,9 @@
               </button>
             </div>
 
-            <div id="guardian-upload-mode-panel">
-              <input type="file" id="guardian-id-front-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+            <!-- Hidden File Input triggered directly by Upload ID Photo -->
+            <div id="guardian-upload-mode-panel" style="display: none;">
+              <input type="file" id="guardian-id-front-file" accept="image/*" style="display: none;">
             </div>
 
             <div id="guardian-live-cam-panel" class="live-cam-panel">
@@ -1554,19 +1554,6 @@
         r.checked = (r.value === value);
         r.closest(".choice").classList.toggle("selected", r.value === value);
       });
-      const note = $("choice-note");
-      if (value === "MINOR_OWN") {
-        note.innerText = "Users under 18 will automatically have mature (18+) content filtered out. If your verified age is 18 or above, you will be prompted to confirm switching to the Adult section.";
-        note.style.display = "block";
-      } else if (value === "MINOR_GUARDIAN") {
-        note.innerText = "You will provide full details for both the Minor (under 18) and the Guardian (18+), verified using the Guardian's valid ID. Mature content stays hidden by default.";
-        note.style.display = "block";
-      } else if (value === "ADULT") {
-        note.innerText = "Requires verified age of 18 years old or above. Users below 18 will be prompted to switch to Minor or Minor + Guardian's Credentials.";
-        note.style.display = "block";
-      } else {
-        note.style.display = "none";
-      }
     }
 
     document.querySelectorAll('input[name="acct"]').forEach((radio) => {
@@ -3143,14 +3130,22 @@
         const isLive = mode === "live";
         $(cfg.uploadTabId).classList.toggle("active", !isLive);
         $(cfg.liveTabId).classList.toggle("active", isLive);
-        $(cfg.uploadPanelId).style.display = isLive ? "none" : "block";
         $(cfg.livePanelId).classList.toggle("open", isLive);
         if (!isLive) {
           stopCamera();
         }
       }
 
-      $(cfg.uploadTabId).addEventListener("click", () => switchScanMode("upload"));
+      // Clicking "Upload ID Photo" directly opens the photo picker
+      $(cfg.uploadTabId).addEventListener("click", () => {
+        switchScanMode("upload");
+        const fileInp = $(cfg.fileId);
+        if (fileInp) {
+          fileInp.value = "";
+          fileInp.click();
+        }
+      });
+
       $(cfg.liveTabId).addEventListener("click", () => switchScanMode("live"));
       $(cfg.liveStartBtnId).addEventListener("click", startCamera);
       $(cfg.liveStopBtnId).addEventListener("click", () => {
