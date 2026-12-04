@@ -7,201 +7,60 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #0b0a09;
-      --text-cream: #f5f2eb;
-      --text-muted: #b8a696;
-      --accent-primary: #f5f2eb;
-      --btn-brown: #5c4033;
-      --btn-brown-hover: #704f41;
-      --border-brown: #8c6239;
-      --status-ok: #4bb543;
-      --status-err: #d9534f;
+      --bg-dark: #0b0a09; --text-cream: #f5f2eb; --text-muted: #b8a696;
+      --accent-primary: #f5f2eb; --btn-brown: #5c4033; --btn-brown-hover: #704f41;
+      --border-brown: #8c6239; --status-ok: #4bb543; --status-err: #d9534f;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #1f1712 0%, #0b0a09 100%);
-      font-family: 'Montserrat', sans-serif;
-      color: var(--text-cream);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      min-height: 100vh; background: radial-gradient(circle at top, #1f1712 0%, #0b0a09 100%);
+      font-family: 'Montserrat', sans-serif; color: var(--text-cream);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
     }
-
     .pay-card {
-      width: 100%;
-      max-width: 420px;
-      background: rgba(16, 13, 11, 0.96);
-      border: 1.5px solid var(--border-brown);
-      border-radius: 14px;
-      padding: 26px 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
-      text-align: center;
+      width: 100%; max-width: 420px; background: rgba(16, 13, 11, 0.96);
+      border: 1.5px solid var(--border-brown); border-radius: 14px;
+      padding: 26px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9); text-align: center;
     }
-
-    .brand-title {
-      font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
-      font-size: 1.35rem;
-      color: var(--accent-primary);
-      margin-bottom: 4px;
-    }
-
-    .sub-label {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-muted);
-      font-weight: 700;
-      margin-bottom: 18px;
-    }
-
-    .amount-box {
-      background: rgba(24, 19, 15, 0.96);
-      border: 1px solid var(--border-brown);
-      border-radius: 10px;
-      padding: 18px 14px;
-      margin-bottom: 16px;
-    }
-
-    .amount-label {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .amount-value {
-      font-size: 2.15rem;
-      font-weight: 700;
-      color: var(--accent-primary);
-      margin: 6px 0;
-    }
-
+    .brand-title { font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive; font-size: 1.35rem; color: var(--accent-primary); margin-bottom: 4px; }
+    .sub-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; margin-bottom: 18px; }
+    .amount-box { background: rgba(24, 19, 15, 0.96); border: 1px solid var(--border-brown); border-radius: 10px; padding: 18px 14px; margin-bottom: 16px; }
+    .amount-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 600; }
+    .amount-value { font-size: 2.15rem; font-weight: 700; color: var(--accent-primary); margin: 6px 0; }
     .ref-pill {
-      display: inline-block;
-      font-family: monospace;
-      font-size: 0.78rem;
-      background: rgba(38, 29, 23, 0.95);
-      border: 1px solid var(--border-brown);
-      padding: 4px 10px;
-      border-radius: 5px;
-      color: var(--text-cream);
-      margin-top: 4px;
+      display: inline-block; font-family: monospace; font-size: 0.78rem;
+      background: rgba(38, 29, 23, 0.95); border: 1px solid var(--border-brown);
+      padding: 4px 10px; border-radius: 5px; color: var(--text-cream); margin-top: 4px;
     }
-
     .detail-list {
-      text-align: left;
-      background: rgba(20, 16, 13, 0.94);
-      border: 1px solid rgba(140, 98, 57, 0.45);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 18px;
+      text-align: left; background: rgba(20, 16, 13, 0.94);
+      border: 1px solid rgba(140, 98, 57, 0.45); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 18px;
     }
-
     .detail-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      padding: 6px 0;
-      border-bottom: 1px solid rgba(140, 98, 57, 0.22);
-      color: var(--text-muted);
+      display: flex; justify-content: space-between; font-size: 0.82rem;
+      padding: 6px 0; border-bottom: 1px solid rgba(140, 98, 57, 0.22); color: var(--text-muted);
     }
-
-    .detail-row:last-child {
-      border-bottom: none;
-    }
-
-    .detail-row strong {
-      color: var(--text-cream);
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 10px;
-    }
-
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row strong { color: var(--text-cream); }
+    .btn-row { display: flex; gap: 10px; }
     .btn {
-      flex: 1;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      flex: 1; padding: 12px 14px; border-radius: 8px; font-family: 'Montserrat', sans-serif;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
     }
-
-    .btn-confirm {
-      background: var(--btn-brown);
-      border: 1px solid var(--accent-primary);
-      color: var(--text-cream);
-    }
-
-    .btn-confirm:hover {
-      background: var(--btn-brown-hover);
-    }
-
-    .btn-cancel {
-      background: rgba(90, 25, 25, 0.85);
-      border: 1px solid var(--status-err);
-      color: #ffdada;
-    }
-
-    .btn-cancel:hover {
-      background: var(--status-err);
-      color: #111;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-
-    .error-banner {
-      margin-top: 12px;
-      font-size: 0.78rem;
-      color: #ffb3b0;
-      min-height: 16px;
-    }
-
+    .btn-confirm { background: var(--btn-brown); border: 1px solid var(--accent-primary); color: var(--text-cream); }
+    .btn-confirm:hover { background: var(--btn-brown-hover); }
+    .btn-cancel { background: rgba(90, 25, 25, 0.85); border: 1px solid var(--status-err); color: #ffdada; }
+    .btn-cancel:hover { background: var(--status-err); color: #111; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .error-banner { margin-top: 12px; font-size: 0.78rem; color: #ffb3b0; min-height: 16px; }
     .status-icon {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      margin: 0 auto 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.6rem;
-      font-weight: 700;
+      width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
     }
-
-    .status-icon.ok {
-      background: rgba(75, 181, 67, 0.18);
-      border: 2px solid var(--status-ok);
-      color: var(--status-ok);
-    }
-
-    .status-icon.err {
-      background: rgba(217, 83, 79, 0.18);
-      border: 2px solid var(--status-err);
-      color: var(--status-err);
-    }
-
-    .status-msg {
-      font-size: 0.86rem;
-      color: var(--text-muted);
-      line-height: 1.55;
-      margin-top: 8px;
-    }
+    .status-icon.ok { background: rgba(75, 181, 67, 0.18); border: 2px solid var(--status-ok); color: var(--status-ok); }
+    .status-icon.err { background: rgba(217, 83, 79, 0.18); border: 2px solid var(--status-err); color: var(--status-err); }
+    .status-msg { font-size: 0.86rem; color: var(--text-muted); line-height: 1.55; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -210,13 +69,17 @@
     <div class="sub-label">QR Payment</div>
     <p class="status-msg">Loading payment details...</p>
   </div>
-
   <script>
+    const isLocalEnv =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.protocol === 'file:';
+
     const API_BASE =
       window.HARAYA_API_BASE ||
-      (window.location.port === '3000'
-        ? window.location.origin
-        : `http://${window.location.hostname}:3000`);
+      (isLocalEnv
+        ? `http://${window.location.hostname || 'localhost'}:3000`
+        : window.location.origin);
 
     const params = new URLSearchParams(window.location.search);
     const ref = params.get('ref') || '';
@@ -242,18 +105,9 @@
           <div class="ref-pill">Ref: ${escapePayHTML(ref)}</div>
         </div>
         <div class="detail-list">
-          <div class="detail-row">
-            <span>Merchant</span>
-            <strong>Haraya Aklatan Collection</strong>
-          </div>
-          <div class="detail-row">
-            <span>Payment Channel</span>
-            <strong>${escapePayHTML(channel)}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Amount of Payment</span>
-            <strong>₱${formatted}</strong>
-          </div>
+          <div class="detail-row"><span>Merchant</span><strong>Haraya Aklatan Collection</strong></div>
+          <div class="detail-row"><span>Payment Channel</span><strong>${escapePayHTML(channel)}</strong></div>
+          <div class="detail-row"><span>Amount of Payment</span><strong>₱${formatted}</strong></div>
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-cancel" id="btn-cancel" onclick="handleCancel()">Cancel</button>
@@ -268,10 +122,7 @@
       const btnCancel = document.getElementById('btn-cancel');
       const errEl = document.getElementById('pay-error-msg');
       if (errEl) errEl.innerText = '';
-      if (btnConfirm) {
-        btnConfirm.disabled = true;
-        btnConfirm.innerText = 'Processing...';
-      }
+      if (btnConfirm) { btnConfirm.disabled = true; btnConfirm.innerText = 'Processing...'; }
       if (btnCancel) btnCancel.disabled = true;
 
       const paidAt = new Date().toISOString();
@@ -286,7 +137,6 @@
         serverConfirmed = res.ok;
       } catch (e) {}
 
-      // Also write to localStorage for same-device / cross-tab testing
       try {
         localStorage.setItem(
           `haraya_qr_payment_status_${ref}`,
@@ -294,11 +144,8 @@
         );
       } catch (e) {}
 
-      if (!serverConfirmed && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        // Still allow same-origin fallback, but warn if server.js was unreachable on another device
-        if (errEl) {
-          errEl.innerText = 'Warning: Could not reach server.js. Make sure both devices are on the same Wi-Fi and node server.js is running.';
-        }
+      if (!serverConfirmed && !isLocalEnv && errEl) {
+        errEl.innerText = 'Server took too long to respond. Wait 15 seconds and tap Payment again.';
       }
 
       root.innerHTML = `
@@ -315,16 +162,11 @@
     async function handleCancel() {
       const btnConfirm = document.getElementById('btn-confirm');
       const btnCancel = document.getElementById('btn-cancel');
-      if (btnCancel) {
-        btnCancel.disabled = true;
-        btnCancel.innerText = 'Cancelling...';
-      }
+      if (btnCancel) { btnCancel.disabled = true; btnCancel.innerText = 'Cancelling...'; }
       if (btnConfirm) btnConfirm.disabled = true;
 
       try {
-        await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/cancel`, {
-          method: 'POST'
-        });
+        await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/cancel`, { method: 'POST' });
       } catch (e) {}
 
       try {
