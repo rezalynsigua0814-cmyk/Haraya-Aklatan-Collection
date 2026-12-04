@@ -16,6 +16,9 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 
 // Serve the website files directly from Express (so frontend + API share port 3000)
 app.use(express.static(__dirname));
+app.get('/', (req, res) => {
+  res.redirect('/main/index.html');
+});
 
 // ================= NETWORK HELPER =================
 function getLocalIPv4() {
