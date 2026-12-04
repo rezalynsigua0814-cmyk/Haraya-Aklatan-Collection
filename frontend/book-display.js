@@ -113,7 +113,7 @@ var selectedTierIndex = 0;
 
       /* ================= LEFT PANEL: EDITORIAL SHOWCASE ================= */
       .book-split-dialog .book-split-left {
-        padding: 26px 32px 22px;
+        padding: 24px 30px 20px;
         background:
           radial-gradient(circle at top left, rgba(92, 64, 51, 0.22) 0%, transparent 48%),
           linear-gradient(165deg, #16110e 0%, #0c0907 100%);
@@ -126,7 +126,7 @@ var selectedTierIndex = 0;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
 
       .book-eyebrow-badge {
@@ -219,12 +219,12 @@ var selectedTierIndex = 0;
 
       .book-split-dialog .book-detail-title {
         font-family: Georgia, 'Times New Roman', serif;
-        font-size: 1.82rem;
+        font-size: 1.72rem;
         font-weight: 700;
         color: #fcf8f0;
         line-height: 1.22;
         letter-spacing: -0.2px;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
       }
 
       .book-author-row {
@@ -232,8 +232,8 @@ var selectedTierIndex = 0;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
-        font-size: 0.92rem;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
         color: var(--text-muted);
       }
 
@@ -251,52 +251,31 @@ var selectedTierIndex = 0;
         border-bottom-color: #ffffff;
       }
 
-      /* COMPACT INLINE METADATA RIBBON */
-      .book-meta-ribbon {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 9px 12px;
-        margin-bottom: 14px;
-        background: rgba(25, 19, 15, 0.86);
-        border: 1px solid rgba(140, 98, 57, 0.38);
+      /* KEPT METADATA TABLE WITH EDITORIAL STYLING */
+      .book-split-dialog .book-detail-grid {
+        background: rgba(24, 19, 15, 0.92);
+        border: 1px solid rgba(168, 118, 69, 0.5);
         border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04);
       }
 
-      .book-meta-chip {
-        display: inline-flex;
+      .book-split-dialog .book-detail-row {
+        display: flex;
+        justify-content: space-between;
         align-items: center;
-        gap: 6px;
-        font-size: 0.76rem;
-        color: var(--text-cream);
-        font-weight: 600;
-        padding: 3px 9px;
-        border-radius: 6px;
-        background: rgba(40, 30, 23, 0.8);
+        font-size: 0.85rem;
+        border-bottom: 1px solid rgba(140, 98, 57, 0.25);
+        padding-bottom: 7px;
       }
 
-      .book-meta-chip-label { color: var(--text-muted); font-weight: 500; }
-
-      .book-meta-chip.audience-safe {
-        background: rgba(75, 181, 67, 0.14);
-        border: 1px solid rgba(75, 181, 67, 0.45);
-        color: #8ee087;
-      }
-
-      .book-meta-chip.audience-mature {
-        background: rgba(217, 83, 79, 0.16);
-        border: 1px solid rgba(217, 83, 79, 0.5);
-        color: #ff9c99;
-      }
-
-      .book-meta-chip.code-pill {
-        margin-left: auto;
-        font-family: monospace;
-        font-size: 0.72rem;
-        color: var(--text-muted);
-        background: rgba(14, 11, 9, 0.88);
-        border: 1px solid rgba(140, 98, 57, 0.3);
+      .book-split-dialog .book-detail-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
       }
 
       /* EDITORIAL SYNOPSIS CALLOUT */
@@ -305,8 +284,8 @@ var selectedTierIndex = 0;
         background: linear-gradient(90deg, rgba(48, 35, 25, 0.52) 0%, rgba(20, 16, 13, 0.68) 100%);
         border-left: 3px solid #d49450;
         border-radius: 0 10px 10px 0;
-        padding: 12px 16px;
-        margin-bottom: 16px;
+        padding: 11px 15px;
+        margin-bottom: 14px;
       }
 
       .book-synopsis-eyebrow {
@@ -315,24 +294,24 @@ var selectedTierIndex = 0;
         letter-spacing: 1px;
         color: #e0a356;
         font-weight: 700;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
       }
 
       .book-synopsis-text {
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         color: #e2dbd0;
-        line-height: 1.62;
+        line-height: 1.58;
         margin: 0;
       }
 
       /* RENTAL TIER CARDS */
-      .book-rental-section { margin-bottom: 12px; }
+      .book-rental-section { margin-bottom: 10px; }
 
       .book-rental-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 9px;
+        margin-bottom: 8px;
       }
 
       .book-rental-title {
@@ -366,12 +345,12 @@ var selectedTierIndex = 0;
         background: rgba(24, 19, 15, 0.92);
         border: 1px solid rgba(140, 98, 57, 0.45);
         border-radius: 10px;
-        padding: 10px 6px 9px;
+        padding: 9px 6px 8px;
         cursor: pointer;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
+        gap: 2px;
         transition: all 0.2s ease;
         font-family: 'Montserrat', sans-serif;
       }
@@ -403,14 +382,14 @@ var selectedTierIndex = 0;
       .rental-tier-btn.active .tier-check-dot { opacity: 1; }
       .book-split-dialog .tier-days { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
       .book-split-dialog .rental-tier-btn.active .tier-days { color: #f7e6cf; }
-      .book-split-dialog .tier-price { font-size: 0.98rem; font-weight: 700; color: var(--accent-primary); }
+      .book-split-dialog .tier-price { font-size: 0.96rem; font-weight: 700; color: var(--accent-primary); }
       .tier-daily-rate { font-size: 0.64rem; color: rgba(191, 161, 129, 0.72); font-weight: 500; }
       .rental-tier-btn.active .tier-daily-rate { color: #e2be94; }
 
       /* PINNED BOTTOM ACTION BAR */
       .book-pinned-footer {
         margin-top: auto;
-        padding-top: 12px;
+        padding-top: 10px;
         border-top: 1px solid rgba(140, 98, 57, 0.3);
       }
 
@@ -432,7 +411,7 @@ var selectedTierIndex = 0;
         flex: 1.45;
         min-width: 195px;
         margin-top: 0;
-        padding: 12px 18px;
+        padding: 11px 18px;
         border-radius: 9px;
         background: linear-gradient(135deg, #785240 0%, #52372b 100%);
         border: 1.5px solid #ecc086;
@@ -453,7 +432,7 @@ var selectedTierIndex = 0;
         flex: 1;
         min-width: 155px;
         margin-top: 0;
-        padding: 12px 14px;
+        padding: 11px 14px;
         border-radius: 9px;
         background: rgba(24, 19, 15, 0.95);
         border: 1px solid var(--border-brown);
@@ -1642,9 +1621,8 @@ var selectedTierIndex = 0;
     const genreText = b.genre || b.category || 'Uncategorized';
     const publishedText = resolveBookPublishedYear(b);
     const descText = b.desc || 'No description provided for this title.';
-    const audienceShort = b.mature ? '18+ Mature' : 'All Ages';
+    const ageText = b.mature ? '18+ Mature Content (Adults Only)' : 'All Age (General Patronage)';
     const bookKey = String(b.bookId || b.id);
-    const cleanCode = getBookReviewKey(b);
 
     const sectionBooks = getSectionNavigableBooks();
     const showArrows = sectionBooks.length > 1;
@@ -1726,15 +1704,19 @@ var selectedTierIndex = 0;
               </span>
             </div>
 
-            <div class="book-meta-ribbon">
-              <span class="book-meta-chip">
-                <span class="book-meta-chip-label">Published</span>
-                ${escapeReviewHTML(publishedText)}
-              </span>
-              <span class="book-meta-chip ${b.mature ? 'audience-mature' : 'audience-safe'}">
-                ${audienceShort}
-              </span>
-              <span class="book-meta-chip code-pill">${escapeReviewHTML(cleanCode)}</span>
+            <div class="book-detail-grid">
+              <div class="book-detail-row">
+                <span class="detail-label">Genre</span>
+                <span class="detail-val">${escapeReviewHTML(genreText)}</span>
+              </div>
+              <div class="book-detail-row">
+                <span class="detail-label">Published Year</span>
+                <span class="detail-val">${escapeReviewHTML(publishedText)}</span>
+              </div>
+              <div class="book-detail-row">
+                <span class="detail-label">Target Audience</span>
+                <span class="detail-val ${b.mature ? 'age-mature' : 'age-safe'}">${ageText}</span>
+              </div>
             </div>
 
             <div class="book-synopsis-card">
