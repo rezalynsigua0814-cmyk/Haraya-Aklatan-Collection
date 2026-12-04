@@ -372,8 +372,9 @@
             <button type="button" class="recovery-mode-tab" id="rec-tab-live">Live Camera Scan</button>
           </div>
 
-          <div id="rec-upload-panel">
-            <input type="file" id="rec-id-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+          <!-- Hidden File Input triggered directly by Upload ID Photo -->
+          <div id="rec-upload-panel" style="display: none;">
+            <input type="file" id="rec-id-file" accept="image/*" style="display: none;">
           </div>
 
           <div id="rec-live-panel" class="rec-cam-panel">
@@ -1021,7 +1022,6 @@
         setStatus('', '');
         $r('rec-tab-upload').classList.add('active');
         $r('rec-tab-live').classList.remove('active');
-        $r('rec-upload-panel').style.display = 'block';
         $r('rec-live-panel').classList.remove('open');
       }
 
@@ -1735,19 +1735,23 @@
         }
       }
 
+      // Clicking "Upload ID Photo" directly opens the photo picker
       $r('rec-tab-upload').addEventListener('click', () => {
         stopCamera();
         $r('rec-tab-upload').classList.add('active');
         $r('rec-tab-live').classList.remove('active');
-        $r('rec-upload-panel').style.display = 'block';
         $r('rec-live-panel').classList.remove('open');
+        const fileInp = $r('rec-id-file');
+        if (fileInp) {
+          fileInp.value = '';
+          fileInp.click();
+        }
       });
 
       $r('rec-tab-live').addEventListener('click', () => {
         $r('rec-tab-live').classList.add('active');
         $r('rec-tab-upload').classList.remove('active');
         $r('rec-live-panel').classList.add('open');
-        $r('rec-upload-panel').style.display = 'none';
       });
 
       $r('rec-cam-start').addEventListener('click', startRecCamera);
