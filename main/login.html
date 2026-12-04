@@ -4,10 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Log In — Haraya Aklatan Collection</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="../shared/catalog-data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
+    body {
+      justify-content: center !important;
+      padding: 20px !important;
+    }
+
+    .form-container {
+      max-width: 560px !important;
+      width: 92% !important;
+      padding: 36px 44px !important;
+    }
+
     .forgot-trigger-wrap {
       margin-top: 8px;
       margin-bottom: 4px;
@@ -52,7 +63,7 @@
       border: 1.5px solid var(--border-brown, #8c6239);
       border-radius: 12px;
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 22px 24px;
@@ -316,7 +327,7 @@
     <div class="recovery-modal-card" onclick="event.stopPropagation()">
       <div class="recovery-modal-header">
         <div>
-          <div class="recovery-step-pill" id="rec-step-pill">Step 1 of 3 • Account Lookup</div>
+          <div class="recovery-step-pill" id="rec-step-pill">Step 1 of 3 • Full Name</div>
           <h3>Forgot Password</h3>
         </div>
         <button type="button" class="recovery-close-btn" id="close-forgot-password-btn" title="Close" aria-label="Close">×</button>
@@ -1089,7 +1100,6 @@
           return { account: null, deleted: wasDeleted };
         }
 
-        // Merge records belonging to the same matched account (preferring the most recent record if multiple exist)
         const latest = matchedRecords[matchedRecords.length - 1];
         const latestId = String(latest.customerId || latest.userId || '').trim().toUpperCase();
         const latestUser = normalizeUsernameLookup(latest.username);
@@ -1380,7 +1390,6 @@
         return cands[0];
       }
 
-      // High-contrast + adaptive preprocessing (handles PhilSys guilloche background patterns cleanly)
       async function buildScanCanvas(blob, mode) {
         const url = URL.createObjectURL(blob);
         const img = new Image();
@@ -1420,7 +1429,6 @@
           hist[g]++;
         }
 
-        // Histogram contrast stretch (2%–98%) to suppress faint background patterns
         const total = w * h;
         let acc = 0, lo = 0, hi = 255;
         for (let v = 0; v < 256; v++) {
@@ -1465,7 +1473,6 @@
           return c;
         }
 
-        // Local adaptive thresholding (isolates dark printed text from security watermarks)
         const stride = w + 1;
         const integral = new Float64Array(stride * (h + 1));
         for (let y = 1; y <= h; y++) {
@@ -1551,7 +1558,6 @@
             const res = await worker.recognize(c);
             texts.push((res && res.data && res.data.text) ? res.data.text : '');
 
-            // Stop early if both ID type and full name are already confirmed
             const earlyType = detectIdTypeInOcr(texts);
             const earlyName = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
             if (earlyType === selectedIdType && earlyName.matched) {
@@ -1609,7 +1615,6 @@
             `ID verified for ${expectedNames.label}! Proceeding to Change Password...`
           );
 
-          // Automatically proceed to Step 3 (Change Password) once ID is accurate
           setTimeout(() => {
             if (myToken === scanToken && isIdentityVerified) {
               goToChangePasswordStep();
