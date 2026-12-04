@@ -1,5 +1,6 @@
 // frontend/payment-qr.js
 (function () {
+  const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
   const isLocalEnv =
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
@@ -9,12 +10,13 @@
     window.HARAYA_API_BASE ||
     (isLocalEnv
       ? `http://${window.location.hostname || 'localhost'}:3000`
-      : window.location.origin);
+      : RENDER_API_BASE);
 
   let pendingPaymentPayload = null;
   let selectedPaymentChannel = 'QRPh';
   let pollTimerId = null;
   let detectedLanIp = null;
+  let connectionNote = 'Connecting to payment server...';
 
   function injectQRPaymentStyles() {
     if (document.getElementById('haraya-qr-payment-styles')) return;
@@ -63,7 +65,9 @@
         0%, 100% { opacity: 0.3; transform: scale(0.85); }
         50% { opacity: 1; transform: scale(1.15); }
       }
-      .qr-pay-note { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-top: 10px; }
+      .qr-server-status { font-size: 0.72rem; color: #9fd69a; margin-top: 8px; font-weight: 600; }
+      .qr-server-status.warn { color: #ffb3b0; }
+      .qr-pay-note { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-top: 8px; }
       .qr-action-pair { display: flex; gap: 10px; width: 100%; }
       .qr-action-pair .form-btn { flex: 1; margin-top: 0; }
     `;
@@ -71,6 +75,15 @@
   }
 
   injectQRPaymentStyles();
+
+  function setServerStatusText(text, isWarn = false) {
+    connectionNote = text;
+    const el = document.getElementById('qr-server-status-line');
+    if (el) {
+      el.textContent = text;
+      el.className = isWarn ? 'qr-server-status warn' : 'qr-server-status';
+    }
+  }
 
   function stopPaymentPolling() {
     if (pollTimerId) {
@@ -101,14 +114,17 @@
   }
 
   function buildPayPageUrl(ref, totalAmount, itemCount, channel) {
-    const baseUrl = new URL('pay.html', window.location.href);
-    const isLocalHost = baseUrl.hostname === 'localhost' || baseUrl.hostname === '127.0.0.1';
-    if (isLocalHost && detectedLanIp) {
+    const baseUrl = isLocalEnv
+      ? new URL('pay.html', window.location.href)
+      : new URL('/frontend/pay.html', RENDER_API_BASE);
+
+    if (isLocalEnv && detectedLanIp) {
       baseUrl.protocol = 'http:';
       baseUrl.hostname = detectedLanIp;
       baseUrl.port = '3000';
       baseUrl.pathname = '/frontend/pay.html';
     }
+
     baseUrl.searchParams.set('ref', ref);
     baseUrl.searchParams.set('amount', Number(totalAmount || 0).toFixed(2));
     baseUrl.searchParams.set('channel', channel);
@@ -145,7 +161,7 @@
     if (!pendingPaymentPayload) return;
     const { paymentRef, totalAmount, itemCount } = pendingPaymentPayload;
     try {
-      await fetch(`${API_BASE}/api/payment-sessions`, {
+      const res = await fetch(`${API_BASE}/api/payment-sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -155,7 +171,14 @@
           itemCount: itemCount
         })
       });
-    } catch (e) {}
+      if (res.ok) {
+        setServerStatusText('Connected to live payment server. Ready to scan.');
+      } else {
+        setServerStatusText(`Server returned HTTP ${res.status}. Check Render deploy status.`, true);
+      }
+    } catch (e) {
+      setServerStatusText('Waking up Render server (may take ~50s on free plan)...', true);
+    }
   }
 
   function checkLocalPaymentFallback(ref) {
@@ -191,12 +214,17 @@
           `${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}?_=${Date.now()}`,
           { cache: 'no-store' }
         );
+        if (res.status === 404) {
+          await registerPaymentSessionOnServer();
+          return;
+        }
         if (!res.ok) return;
+        setServerStatusText('Connected to live payment server. Ready to scan.');
         const data = await res.json();
         if (data.status === 'CONFIRMED') finalizeConfirmedPayment(data.channel, data.paidAt);
         else if (data.status === 'CANCELLED') finalizeCancelledPayment();
       } catch (e) {}
-    }, 1200);
+    }, 1500);
   }
 
   window.addEventListener('storage', (e) => {
@@ -233,6 +261,7 @@
           <div class="qr-pay-frame"><img src="${qrImgUrl}" alt="Haraya Aklatan Payment QR Code"></div>
           <div><span class="qr-pay-ref-pill">Ref: ${paymentRef} • ${selectedPaymentChannel}</span></div>
           <div><span class="qr-waiting-pill"><span class="qr-waiting-dot"></span>Waiting for payment confirmation...</span></div>
+          <div id="qr-server-status-line" class="qr-server-status">${connectionNote}</div>
           <p class="qr-pay-note">
             Merchant: <strong>Haraya Aklatan Collection</strong><br>
             Once confirmed on the scanning device, your final e-receipt will appear here automatically.
@@ -249,6 +278,7 @@
 
   window.openQRPaymentView = async function ({ totalAmount, itemCount = 1, onBack, onPaymentConfirmed }) {
     stopPaymentPolling();
+    connectionNote = 'Connecting to payment server...';
     pendingPaymentPayload = {
       totalAmount: Number(totalAmount) || 0,
       itemCount: Number(itemCount) || 1,
