@@ -2,9 +2,13 @@
 // Step 2 of Checkout: Cross-Device QR Code Payment
 // Device A displays the QR code -> Device B scans it to open pay.html (Amount + Confirm/Cancel)
 // Device A polls /api/payment-sessions/:ref and automatically releases the Final E-Receipt on confirmation.
-
 (function () {
-  const API_BASE = `http://${window.location.hostname}:3000`;
+  const API_BASE =
+    window.HARAYA_API_BASE ||
+    (window.location.port === '3000'
+      ? window.location.origin
+      : `http://${window.location.hostname}:3000`);
+
   let pendingPaymentPayload = null;
   let selectedPaymentChannel = 'QRPh';
   let pollTimerId = null;
@@ -186,7 +190,6 @@
         const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}`);
         if (!res.ok) return;
         const data = await res.json();
-
         if (data.status === 'CONFIRMED') {
           stopPaymentPolling();
           const callback = pendingPaymentPayload.onPaymentConfirmed;
@@ -236,12 +239,12 @@
           ${['QRPh', 'GCash', 'Maya']
             .map(
               (ch) => `
-              <button type="button"
-                class="qr-pay-channel-btn ${selectedPaymentChannel === ch ? 'active' : ''}"
-                onclick="selectQRPaymentChannel('${ch}')">
-                ${ch}
-              </button>
-            `
+            <button type="button"
+              class="qr-pay-channel-btn ${selectedPaymentChannel === ch ? 'active' : ''}"
+              onclick="selectQRPaymentChannel('${ch}')">
+              ${ch}
+            </button>
+          `
             )
             .join('')}
         </div>
@@ -250,28 +253,24 @@
           <div class="qr-pay-frame">
             <img src="${qrImgUrl}" alt="Haraya Aklatan Payment QR Code">
           </div>
-
           <div>
             <span class="qr-pay-ref-pill">Ref: ${paymentRef} • ${selectedPaymentChannel}</span>
           </div>
-
           <div>
             <span class="qr-waiting-pill">
               <span class="qr-waiting-dot"></span>
               Waiting for payment confirmation from scanning device...
             </span>
           </div>
-
           <p class="qr-pay-note">
             Merchant: <strong>Haraya Aklatan Collection</strong><br>
             Once confirmed on the other device, your official e-receipt will appear here automatically.
           </p>
-
           ${
             isLocalhost
               ? `<div class="qr-localhost-hint">
                   <strong>Tip for Phone Scanning:</strong> You are currently on <code>localhost</code>. To scan from a phone on the same Wi-Fi, open this website using your PC's local IP (e.g., <code>http://192.168.x.x:5500</code>).
-                 </div>`
+                </div>`
               : ''
           }
         </div>
@@ -319,3 +318,8 @@
     }
   };
 })();
+```[cite: 404, 405, 406, 407, 408, 409, 410, 411]
+
+---
+
+Reply **"next"** for File 3 of 4 (**`frontend/pay.html`**).
