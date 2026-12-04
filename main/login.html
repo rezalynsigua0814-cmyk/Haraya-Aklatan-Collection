@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In — Haraya Aklatan Collection</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="../shared/catalog-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        .forgot-trigger-wrap {
+            margin-top: 8px;
+            margin-bottom: 4px;
+            text-align: right;
+        }
+        .forgot-link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent-primary, #f5f2eb);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .forgot-link-btn:hover {
+            color: #e6c89c;
+        }
+
+        /* ================= FORGOT PASSWORD MODAL ================= */
+        .recovery-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 4, 4, 0.86);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 2200;
+        }
+        .recovery-modal-overlay.open {
+            display: flex;
+        }
+        .recovery-modal-card {
+            background: #14100d;
+            border: 1.5px solid var(--border-brown, #8c6239);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 540px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.94);
+            color: var(--text-cream, #f5f2eb);
+        }
+        .recovery-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(140, 98, 57, 0.45);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .recovery-modal-header h3 {
+            margin: 0;
+            font-size: 1.12rem;
+            color: var(--accent-primary, #f5f2eb);
+        }
+        .recovery-close-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            background: rgba(38, 29, 23, 0.95);
+            border: 1px solid var(--border-brown, #8c6239);
+            color: var(--text-cream, #f5f2eb);
+            font-size: 1.2rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .recovery-close-btn:hover {
+            background: var(--btn-brown, #5c4033);
+        }
+        .recovery-sub {
+            font-size: 0.8rem;
+            color: #bfa181;
+            line-height: 1.48;
+            margin-bottom: 14px;
+        }
+        .recovery-matched-pill {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: rgba(75, 181, 67, 0.14);
+            border: 1px solid rgba(75, 181, 67, 0.65);
+            color: #9be894;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        .recovery-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .recovery-mode-tab {
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1px solid rgba(140, 98, 57, 0.65);
+            background: rgba(22, 18, 15, 0.92);
+            color: #bfa181;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .recovery-mode-tab.active {
+            background: var(--btn-brown, #5c4033);
+            border-color: var(--accent-primary, #f5f2eb);
+            color: var(--text-cream, #f5f2eb);
+        }
+        .rec-cam-panel {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(16, 13, 11, 0.95);
+            border: 1px solid rgba(140, 98, 57, 0.6);
+        }
+        .rec-cam-panel.open {
+            display: block;
+        }
+        .rec-cam-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1.586 / 1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #0b0908;
+            border: 1.5px solid rgba(140, 98, 57, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rec-cam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+        .rec-cam-video.active {
+            display: block;
+        }
+        .rec-cam-placeholder {
+            text-align: center;
+            padding: 14px;
+            color: #bfa181;
+            font-size: 0.78rem;
+        }
+        .rec-cam-guide {
+            position: absolute;
+            inset: 7%;
+            pointer-events: none;
+            display: none;
+        }
+        .rec-cam-guide.active {
+            display: block;
+        }
+        .rec-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: #f5f2eb;
+            border-style: solid;
+            border-width: 0;
+        }
+        .rec-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 4px; }
+        .rec-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 4px; }
+        .rec-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 4px; }
+        .rec-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 4px; }
+        .rec-cam-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 8px;
+        }
+        .rec-cam-btn {
+            flex: 1 1 auto;
+            padding: 7px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border-brown, #8c6239);
+            background: rgba(32, 25, 20, 0.95);
+            color: var(--text-cream, #f5f2eb);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .rec-cam-btn.primary {
+            background: var(--btn-brown, #5c4033);
+            border-color: var(--accent-primary, #f5f2eb);
+        }
+        .rec-cam-btn.toggle-on {
+            border-color: var(--status-ok, #4bb543);
+            color: #9be894;
+        }
+        .rec-cam-btn.danger {
+            border-color: rgba(217, 83, 79, 0.75);
+            color: #ffb3b0;
+        }
+        .rec-status-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 7px;
+            background: rgba(20, 16, 13, 0.92);
+            border: 1px solid rgba(140, 98, 57, 0.55);
+            font-size: 0.78rem;
+            line-height: 1.48;
+            display: none;
+        }
+        .rec-status-box.visible {
+            display: block;
+        }
+        .rec-status-box.ok {
+            border-color: rgba(75, 181, 67, 0.75);
+            color: #9be894;
+        }
+        .rec-status-box.err {
+            border-color: rgba(217, 83, 79, 0.8);
+            color: #ffb3b0;
+        }
+        .rec-status-box.warn {
+            border-color: #d9822b;
+            color: #f7c38a;
+        }
+        .rec-fallback-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(22, 18, 15, 0.85);
+            border: 1px dashed rgba(140, 98, 57, 0.6);
+        }
+        .rec-fallback-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #bfa181;
+            margin-bottom: 8px;
+        }
+        .recovery-actions-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .recovery-actions-row .form-btn {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Welcome Back</h2>
+        <form id="login-form">
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required placeholder="Enter your username" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
+            </div>
+            <div class="forgot-trigger-wrap">
+                <button type="button" class="forgot-link-btn" id="open-forgot-password-btn">Forgot Password?</button>
+            </div>
+            <div id="login-error" class="error-msg"></div>
+            <button type="submit" class="form-btn">Log In</button>
+        </form>
+        <p class="switch-text">Don't have an account? <a href="signup.html">Sign Up</a></p>
+        <p class="switch-text"><a href="index.html">Back to Home</a></p>
+    </div>
+
+    <!-- FORGOT PASSWORD MODAL (ID UPLOAD / LIVE SCAN + FALLBACK) -->
+    <div id="forgot-password-modal" class="recovery-modal-overlay">
+        <div class="recovery-modal-card" onclick="event.stopPropagation()">
+            <div class="recovery-modal-header">
+                <h3>Recover Password via ID Verification</h3>
+                <button type="button" class="recovery-close-btn" id="close-forgot-password-btn" title="Close" aria-label="Close">×</button>
+            </div>
+
+            <!-- STEP A: FIND ACCOUNT BY USERNAME -->
+            <div id="rec-lookup-step">
+                <p class="recovery-sub">Enter your account username to begin ID verification.</p>
+                <div class="input-group">
+                    <label for="rec-username">Account Username</label>
+                    <input type="text" id="rec-username" placeholder="Enter your username" autocomplete="off">
+                </div>
+                <div id="rec-lookup-error" class="error-msg"></div>
+                <div class="recovery-actions-row">
+                    <button type="button" class="form-btn secondary" id="rec-cancel-btn">Cancel</button>
+                    <button type="button" class="form-btn" id="rec-find-account-btn">Continue to ID Scan</button>
+                </div>
+            </div>
+
+            <!-- STEP B: ID SCAN / UPLOAD VERIFICATION -->
+            <div id="rec-verify-step" style="display: none;">
+                <div class="recovery-matched-pill" id="rec-account-badge"></div>
+                <p class="recovery-sub" id="rec-verify-instruction">
+                    Select your ID type and upload a clear photo or use Live Camera Scan to verify your identity and birthdate.
+                </p>
+
+                <div class="input-group">
+                    <label for="rec-id-type">ID Type</label>
+                    <select id="rec-id-type">
+                        <option value="" disabled selected>Select ID type</option>
+                        <option value="PhilSys National ID">PhilSys National ID</option>
+                        <option value="Philippine Passport">Philippine Passport</option>
+                        <option value="Driver's License">Driver's License (LTO)</option>
+                        <option value="UMID">UMID (Unified Multi-Purpose ID)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Verification Scan Method</label>
+                    <div class="recovery-mode-tabs">
+                        <button type="button" class="recovery-mode-tab active" id="rec-tab-upload">Upload ID Photo</button>
+                        <button type="button" class="recovery-mode-tab" id="rec-tab-live">Live Camera Scan</button>
+                    </div>
+
+                    <div id="rec-upload-panel">
+                        <input type="file" id="rec-id-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+                    </div>
+
+                    <div id="rec-live-panel" class="rec-cam-panel">
+                        <div class="rec-cam-stage">
+                            <video id="rec-cam-video" class="rec-cam-video" autoplay playsinline muted></video>
+                            <div id="rec-cam-placeholder" class="rec-cam-placeholder">
+                                Tap <strong>Start Camera</strong> and align the front of the ID inside the frame.
+                            </div>
+                            <div id="rec-cam-guide" class="rec-cam-guide">
+                                <span class="rec-corner tl"></span>
+                                <span class="rec-corner tr"></span>
+                                <span class="rec-corner bl"></span>
+                                <span class="rec-corner br"></span>
+                            </div>
+                        </div>
+                        <div class="rec-cam-controls">
+                            <button type="button" class="rec-cam-btn primary" id="rec-cam-start">Start Camera</button>
+                            <button type="button" class="rec-cam-btn primary" id="rec-cam-capture" style="display: none;">Capture & Verify</button>
+                            <button type="button" class="rec-cam-btn toggle-on" id="rec-cam-auto" style="display: none;">Auto-Scan: ON</button>
+                            <button type="button" class="rec-cam-btn" id="rec-cam-flip" style="display: none;">Flip Cam</button>
+                            <button type="button" class="rec-cam-btn danger" id="rec-cam-stop" style="display: none;">Stop</button>
+                        </div>
+                    </div>
+
+                    <div class="preview-container" id="rec-preview-wrap">
+                        <img id="rec-preview-img" class="preview-img" alt="Recovery ID Preview">
+                    </div>
+                </div>
+
+                <div id="rec-scan-status" class="rec-status-box"></div>
+
+                <!-- Fallback if ID photo is blurry/glared or DOB is stored as "Verified via ID" -->
+                <div class="rec-fallback-box">
+                    <div class="rec-fallback-title">Alternative Match (If Scan Is Unclear)</div>
+                    <div class="input-group" style="margin-bottom: 8px;">
+                        <label for="rec-fallback-custid">Customer ID on Account</label>
+                        <input type="text" id="rec-fallback-custid" placeholder="e.g., 202611001" autocomplete="off">
+                    </div>
+                    <div class="input-group" id="rec-fallback-guardian-group" style="display: none; margin-bottom: 8px;">
+                        <label for="rec-fallback-guardian">Guardian's Full Name</label>
+                        <input type="text" id="rec-fallback-guardian" placeholder="Guardian's first and last name" autocomplete="off">
+                    </div>
+                    <div class="input-group" style="margin-bottom: 0;">
+                        <label for="rec-fallback-dob">Date of Birth (if recorded on account)</label>
+                        <input type="text" id="rec-fallback-dob" placeholder="e.g., January 1, 2000 or 2000-01-01" autocomplete="off">
+                    </div>
+                    <button type="button" class="rec-cam-btn" style="margin-top: 10px; width: 100%;" id="rec-fallback-verify-btn">Verify Account Details Instead</button>
+                </div>
+
+                <div id="rec-verify-error" class="error-msg"></div>
+                <div class="recovery-actions-row">
+                    <button type="button" class="form-btn secondary" id="rec-back-to-lookup-btn">Back</button>
+                    <button type="button" class="form-btn" id="rec-proceed-reset-btn" disabled>Set New Password</button>
+                </div>
+            </div>
+
+            <!-- STEP C: SET NEW PASSWORD -->
+            <div id="rec-reset-step" style="display: none;">
+                <div class="recovery-matched-pill ok" id="rec-verified-summary">ID Identity Verified</div>
+                <p class="recovery-sub">Create a new password for your account.</p>
+
+                <div class="input-group">
+                    <label for="rec-new-pass">New Password</label>
+                    <input type="password" id="rec-new-pass" placeholder="Enter a strong password" autocomplete="new-password">
+                    <ul class="password-checklist">
+                        <li id="rec-req-length">At least 8 characters</li>
+                        <li id="rec-req-upper">Upper case letter</li>
+                        <li id="rec-req-lower">Lower case letter</li>
+                        <li id="rec-req-number">Number</li>
+                        <li id="rec-req-special">Special Character</li>
+                    </ul>
+                </div>
+
+                <div class="input-group">
+                    <label for="rec-confirm-pass">Confirm New Password</label>
+                    <input type="password" id="rec-confirm-pass" placeholder="Re-enter new password" autocomplete="new-password">
+                </div>
+
+                <div id="rec-reset-error" class="error-msg"></div>
+                <div id="rec-reset-success" style="color: #9be894; font-size: 0.84rem; font-weight: 600; margin-top: 6px;"></div>
+                <div class="recovery-actions-row">
+                    <button type="button" class="form-btn secondary" id="rec-back-to-verify-btn">Back</button>
+                    <button type="button" class="form-btn" id="rec-save-pass-btn" disabled>Save New Password</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DELETED_ACCOUNT_NOTICE =
+            'Your account has already been deleted. You may sign up again using your information to create a new account.';
+
+        const DEV_BYPASS_ACCOUNTS = {
+            backend: {
+                usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin'],
+                password: 'password123',
+                displayUser: '@dev admin',
+                role: 'developer',
+                redirect: '../backend/developer.html'
+            },
+            frontend: {
+                usernames: ['@dev cust', 'dev cust', 'dev_cust', '@dev_cust'],
+                password: 'password123',
+                displayUser: '@dev cust',
+                role: 'customer',
+                redirect: '../frontend/collection.html'
+            }
+        };
+
+        function normalizeDevBypassName(val) {
+            return String(val || '').trim().toLowerCase().replace(/[\s_]+/g, ' ');
+        }
+
+        function tryDevBypassLogin(rawUsername, rawPassword) {
+            const normUser = normalizeDevBypassName(rawUsername);
+            const pw = String(rawPassword || '');
+
+            for (const [mode, acct] of Object.entries(DEV_BYPASS_ACCOUNTS)) {
+                const matched = acct.usernames.map(normalizeDevBypassName).includes(normUser);
+                if (matched && pw === acct.password) {
+                    sessionStorage.clear();
+                    sessionStorage.setItem('loggedInUser', acct.displayUser);
+                    sessionStorage.setItem('loggedInRole', acct.role);
+
+                    if (mode === 'frontend') {
+                        sessionStorage.setItem('loggedInCustomerId', 'DEV-CUST');
+                        sessionStorage.setItem('loggedInFirstName', 'Developer');
+                        sessionStorage.setItem('loggedInLastName', 'Customer');
+                        sessionStorage.setItem('loggedInGender', 'Not Specified');
+                        sessionStorage.setItem('loggedInDOB', 'Verified via ID');
+                        sessionStorage.setItem('verifiedAge', '25');
+                        sessionStorage.setItem('ageGroup', 'ADULT');
+                        sessionStorage.setItem('accountChoice', 'ADULT');
+                        sessionStorage.setItem('loggedInAccountType', 'ADULT');
+                        sessionStorage.setItem('loggedInIdType', 'Developer Access');
+                    }
+
+                    window.location.href = acct.redirect;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        (function syncLatestSignup() {
+            const recentUser = sessionStorage.getItem('temp_userid');
+            if (recentUser) {
+                document.getElementById('username').value = recentUser;
+            }
+        })();
+
+        function normalizeUsernameLookup(val) {
+            return String(val || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
+        }
+
+        function computeLiveAgeFromDOB(dobInput) {
+            if (!dobInput) return null;
+            const raw = String(dobInput).trim();
+            if (!raw || /verified/i.test(raw)) return null;
+
+            let y = NaN, m = NaN, d = NaN;
+            const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (iso) {
+                y = parseInt(iso[1], 10);
+                m = parseInt(iso[2], 10) - 1;
+                d = parseInt(iso[3], 10);
+            } else {
+                const dt = new Date(raw);
+                if (!isNaN(dt.getTime())) {
+                    y = dt.getFullYear();
+                    m = dt.getMonth();
+                    d = dt.getDate();
+                }
+            }
+            if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+
+            const today = new Date();
+            let age = today.getFullYear() - y;
+            if (today.getMonth() < m || (today.getMonth() === m && today.getDate() < d)) {
+                age--;
+            }
+            return (age >= 0 && age <= 130) ? age : null;
+        }
+
+        function resolveAccountTypeLabel(accountChoice, ageGroup, idType) {
+            if (ageGroup === 'ADULT' || accountChoice === 'ADULT') return 'ADULT';
+            if (
+                accountChoice === 'MINOR_GUARDIAN' ||
+                String(idType || '').toLowerCase().includes('guardian')
+            ) {
+                return "MINOR + Guardian's Credentials";
+            }
+            return 'MINOR';
+        }
+
+        function pickEarliestValidTimestamp(...candidates) {
+            let bestMs = NaN;
+            candidates.forEach((val) => {
+                if (!val) return;
+                const ms = new Date(val).getTime();
+                if (!isNaN(ms) && (isNaN(bestMs) || ms < bestMs)) {
+                    bestMs = ms;
+                }
+            });
+            return isNaN(bestMs) ? undefined : new Date(bestMs).toISOString();
+        }
+
+        function isAccountDeactivated(u) {
+            if (!u) return false;
+            const st = String(u.accountStatus || '').trim().toUpperCase();
+            if (
+                u.isActivated === false ||
+                st === 'DEACTIVATED' ||
+                st === 'INACTIVE' ||
+                st === 'NOT_ACTIVATED'
+            ) {
+                return true;
+            }
+            const rawSignup = u.signupDate || u.createdAt;
+            const signupDate = rawSignup ? new Date(rawSignup) : null;
+            if (signupDate && !isNaN(signupDate.getTime())) {
+                const cleanUser = normalizeUsernameLookup(u.username);
+                let lastActivatedYear = Math.max(Number(u.lastActivatedYear) || 0, signupDate.getFullYear());
+                try {
+                    const rawAct =
+                        localStorage.getItem(`haraya_annual_activation_${String(u.username || '').trim().toLowerCase()}`) ||
+                        localStorage.getItem(`haraya_annual_activation_${cleanUser}`);
+                    if (rawAct) {
+                        const parsed = JSON.parse(rawAct);
+                        if (parsed && typeof parsed.lastActivatedYear === 'number') {
+                            lastActivatedYear = Math.max(lastActivatedYear, parsed.lastActivatedYear);
+                        }
+                    }
+                } catch (e) {}
+                const anniv = new Date(
+                    lastActivatedYear + 1,
+                    signupDate.getMonth(),
+                    signupDate.getDate(),
+                    23,
+                    59,
+                    59
+                );
+                const diffDays = Math.ceil((anniv.getTime() - Date.now()) / 86400000);
+                if (diffDays < -3) return true;
+            }
+            return false;
+        }
+
+        function findDeletedAccountRecord(usernameInput) {
+            const normalizedInput = normalizeUsernameLookup(usernameInput);
+            let deletedAccounts = [];
+            try {
+                deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
+            } catch (e) {}
+            const matches = deletedAccounts.filter(
+                (d) => d && d.username && normalizeUsernameLookup(d.username) === normalizedInput
+            );
+            if (!matches.length) return null;
+            return matches[matches.length - 1];
+        }
+
+        function getCombinedLocalUsers() {
+            let users = [];
+            let backups = [];
+            try {
+                users = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
+            } catch (e) {}
+            try {
+                backups = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]');
+            } catch (e) {}
+            return [...(Array.isArray(users) ? users : []), ...(Array.isArray(backups) ? backups : [])];
+        }
+
+        function hasLocalActiveUsername(usernameInput) {
+            const normalizedInput = normalizeUsernameLookup(usernameInput);
+            return getCombinedLocalUsers().some(
+                (u) =>
+                    u &&
+                    u.username &&
+                    normalizeUsernameLookup(u.username) === normalizedInput &&
+                    !isAccountDeactivated(u)
+            );
+        }
+
+        function findLocalActiveAccount(usernameInput, passwordInput) {
+            const normalizedInput = normalizeUsernameLookup(usernameInput);
+            return (
+                getCombinedLocalUsers().find(
+                    (u) =>
+                        u &&
+                        u.username &&
+                        normalizeUsernameLookup(u.username) === normalizedInput &&
+                        u.password === passwordInput &&
+                        !isAccountDeactivated(u)
+                ) || null
+            );
+        }
+
+        function findLocalDeactivatedAccount(usernameInput) {
+            const normalizedInput = normalizeUsernameLookup(usernameInput);
+            return (
+                getCombinedLocalUsers().find(
+                    (u) =>
+                        u &&
+                        u.username &&
+                        normalizeUsernameLookup(u.username) === normalizedInput &&
+                        isAccountDeactivated(u)
+                ) || null
+            );
+        }
+
+        function syncUserRecordLocally(userRecord) {
+            if (!userRecord || !userRecord.username) return;
+            if (normalizeDevBypassName(userRecord.username).startsWith('dev ')) return;
+            const normTarget = normalizeUsernameLookup(userRecord.username);
+            const targetId = String(userRecord.customerId || userRecord.userId || '').trim().toUpperCase();
+
+            ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
+                try {
+                    const list = JSON.parse(localStorage.getItem(key) || '[]');
+                    if (!Array.isArray(list)) return;
+                    const idx = list.findIndex((u) => {
+                        if (!u || isAccountDeactivated(u)) return false;
+                        const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+                        if (targetId && uId) return uId === targetId;
+                        return u.username && normalizeUsernameLookup(u.username) === normTarget;
+                    });
+                    if (idx > -1) {
+                        const existing = list[idx];
+                        const earliestDate = pickEarliestValidTimestamp(
+                            existing.signupDate,
+                            existing.createdAt,
+                            userRecord.signupDate,
+                            userRecord.createdAt
+                        );
+                        list[idx] = {
+                            ...existing,
+                            ...userRecord,
+                            ...(earliestDate ? { signupDate: earliestDate, createdAt: earliestDate } : {})
+                        };
+                    } else {
+                        list.push(userRecord);
+                    }
+                    localStorage.setItem(key, JSON.stringify(list));
+                } catch (e) {}
+            });
+        }
+
+        async function cancelPendingDeletionIfNeeded(userObj, fallbackLocal) {
+            const merged = { ...(fallbackLocal || {}), ...(userObj || {}) };
+            if (!merged.pendingDeletion) return false;
+
+            const schedMs = new Date(merged.deletionScheduledAt || 0).getTime();
+            if (!isNaN(schedMs) && Date.now() >= schedMs) {
+                return false;
+            }
+
+            const targetId = String(merged.customerId || merged.userId || '').trim().toUpperCase();
+            const normTargetUser = normalizeUsernameLookup(merged.username);
+
+            const clearDeletion = (u) => {
+                if (!u) return u;
+                const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+                const uUser = normalizeUsernameLookup(u.username);
+                const matched = (targetId && uId === targetId) || (normTargetUser && uUser === normTargetUser);
+                if (!matched) return u;
+                return {
+                    ...u,
+                    pendingDeletion: false,
+                    deletionRequestedAt: '',
+                    deletionScheduledAt: '',
+                    accountStatus: 'ACTIVATED',
+                    isActivated: true
+                };
+            };
+
+            ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
+                try {
+                    const list = JSON.parse(localStorage.getItem(key) || '[]');
+                    if (Array.isArray(list)) {
+                        localStorage.setItem(key, JSON.stringify(list.map(clearDeletion)));
+                    }
+                } catch (e) {}
+            });
+
+            if (typeof window.getRegisteredUsers === 'function' && typeof window.saveRegisteredUsers === 'function') {
+                try {
+                    const store = window.getRegisteredUsers();
+                    if (Array.isArray(store)) {
+                        await window.saveRegisteredUsers(store.map(clearDeletion));
+                    }
+                } catch (e) {}
+            }
+
+            return true;
+        }
+
+        async function completeLoginSession(rawUser, fallbackLocal) {
+            const wasPendingDeletion = await cancelPendingDeletionIfNeeded(rawUser, fallbackLocal);
+            if (wasPendingDeletion) {
+                alert('Welcome back! Your scheduled account deletion has been canceled.');
+            }
+
+            const merged = { ...(fallbackLocal || {}), ...(rawUser || {}) };
+            const cleanRole = String(merged.role || '').toLowerCase();
+            const rawUsername = String(merged.username || '').trim();
+
+            if (cleanRole === 'developer' || rawUsername.toLowerCase().startsWith('@dev')) {
+                sessionStorage.setItem('loggedInUser', rawUsername || '@dev admin');
+                sessionStorage.setItem('loggedInRole', 'developer');
+                window.location.href = '../backend/developer.html';
+                return;
+            }
+
+            const dobVal = merged.dob || '';
+            const computedAge = computeLiveAgeFromDOB(dobVal);
+            const finalAge =
+                computedAge !== null
+                    ? computedAge
+                    : (parseInt(merged.age, 10) || 18);
+            const ageGroup = finalAge < 18 ? 'MINOR' : 'ADULT';
+            const accountChoice =
+                ageGroup === 'ADULT'
+                    ? 'ADULT'
+                    : (merged.accountChoice ||
+                        (String(merged.idType || '').toLowerCase().includes('guardian')
+                            ? 'MINOR_GUARDIAN'
+                            : 'MINOR_OWN'));
+            const accountTypeLabel = resolveAccountTypeLabel(accountChoice, ageGroup, merged.idType);
+            const earliestSignup = pickEarliestValidTimestamp(
+                merged.signupDate,
+                merged.createdAt,
+                fallbackLocal && fallbackLocal.signupDate,
+                fallbackLocal && fallbackLocal.createdAt
+            );
+
+            const cleanUsername = rawUsername.replace(/^@+/, '');
+            const syncedUser = {
+                ...merged,
+                username: cleanUsername,
+                age: finalAge,
+                ageGroup: ageGroup,
+                accountChoice: accountChoice,
+                accountTypeLabel: accountTypeLabel,
+                pendingDeletion: false,
+                deletionRequestedAt: '',
+                deletionScheduledAt: '',
+                accountStatus: 'ACTIVATED',
+                isActivated: true,
+                ...(earliestSignup ? { signupDate: earliestSignup, createdAt: earliestSignup } : {})
+            };
+
+            syncUserRecordLocally(syncedUser);
+
+            sessionStorage.setItem('loggedInUser', cleanUsername);
+            sessionStorage.setItem('loggedInRole', 'customer');
+            sessionStorage.setItem('loggedInCustomerId', syncedUser.customerId || syncedUser.userId || 'CUST-001');
+            sessionStorage.setItem('loggedInFirstName', syncedUser.firstName || '');
+            sessionStorage.setItem('loggedInLastName', syncedUser.lastName || '');
+            sessionStorage.setItem('loggedInGender', syncedUser.gender || 'Not Specified');
+            sessionStorage.setItem('loggedInDOB', dobVal);
+            sessionStorage.setItem('verifiedAge', String(finalAge));
+            sessionStorage.setItem('ageGroup', ageGroup);
+            sessionStorage.setItem('accountChoice', accountChoice);
+            sessionStorage.setItem('loggedInAccountType', accountTypeLabel);
+            sessionStorage.setItem('loggedInIdType', syncedUser.idType || 'Valid ID');
+            if (earliestSignup) {
+                sessionStorage.setItem('loggedInSignupDate', earliestSignup);
+            }
+            sessionStorage.removeItem('temp_userid');
+
+            window.location.href = '../frontend/collection.html';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const usernameInput = document.getElementById('username').value.trim();
+            const passwordInput = document.getElementById('password').value.trim();
+            const errorEl = document.getElementById('login-error');
+            errorEl.innerText = '';
+
+            // Immediate developer access bypass (Backend: @dev admin / Frontend: @dev cust)
+            if (tryDevBypassLogin(usernameInput, passwordInput)) {
+                return;
+            }
+
+            // Finalize any accounts whose 3-day deletion grace period has expired
+            if (typeof window.processExpiredPendingDeletions === 'function') {
+                await window.processExpiredPendingDeletions();
+            }
+
+            const activeUsernameExists = hasLocalActiveUsername(usernameInput);
+            const localActive = findLocalActiveAccount(usernameInput, passwordInput);
+            const deletedRecord = findDeletedAccountRecord(usernameInput);
+            const localDeactivated = findLocalDeactivatedAccount(usernameInput);
+
+            // Block deleted/non-reactivated accounts unless the customer created a new active account
+            if ((deletedRecord || localDeactivated) && !activeUsernameExists) {
+                errorEl.innerText = DELETED_ACCOUNT_NOTICE;
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (response.ok && (data.success || data.user || data.role)) {
+                    const userObj = data.user || data;
+                    const isDev =
+                        String(userObj.role || '').toLowerCase() === 'developer' ||
+                        String(userObj.username || usernameInput).trim().toLowerCase().startsWith('@dev');
+
+                    if (!isDev && isAccountDeactivated(userObj)) {
+                        errorEl.innerText = DELETED_ACCOUNT_NOTICE;
+                        return;
+                    }
+
+                    await completeLoginSession(
+                        { ...userObj, username: userObj.username || usernameInput, password: passwordInput },
+                        localActive
+                    );
+                    return;
+                }
+
+                if (localActive) {
+                    await completeLoginSession(localActive, localActive);
+                    return;
+                }
+
+                errorEl.innerText = data.message || 'Invalid username or password.';
+            } catch (err) {
+                if (localActive) {
+                    await completeLoginSession(localActive, localActive);
+                    return;
+                }
+                errorEl.innerText = 'Invalid username or password, or server is offline.';
+            }
+        });
+
+        // ================= FORGOT PASSWORD VIA ID SCAN / UPLOAD =================
+        (function setupForgotPasswordIdRecovery() {
+            const $r = (id) => document.getElementById(id);
+
+            const ID_LABELS = {
+                'PhilSys National ID': 'PhilSys National ID',
+                'Philippine Passport': 'Philippine Passport',
+                "Driver's License": "Driver's License (LTO)",
+                'UMID': 'UMID (Unified Multi-Purpose ID)'
+            };
+            const MONTH_CORE = '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)';
+            const MONTH_IDX = {
+                JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+                JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+            };
+
+            let targetAccount = null;
+            let isIdentityVerified = false;
+            let lastPreviewUrl = '';
+            let scanToken = 0;
+
+            let camStream = null;
+            let camFacing = 'environment';
+            let camAutoScan = true;
+            let camTimer = null;
+            let camWorker = null;
+            let camBusy = false;
+            let camSession = 0;
+
+            function setStatus(cls, html) {
+                const box = $r('rec-scan-status');
+                if (!html) {
+                    box.className = 'rec-status-box';
+                    box.innerHTML = '';
+                    return;
+                }
+                box.className = 'rec-status-box visible ' + (cls || '');
+                box.innerHTML = html;
+            }
+
+            function markVerified(verified, summaryText) {
+                isIdentityVerified = Boolean(verified);
+                $r('rec-proceed-reset-btn').disabled = !isIdentityVerified;
+                if (summaryText) {
+                    $r('rec-verified-summary').innerText = summaryText;
+                }
+            }
+
+            function stopCamera() {
+                camSession++;
+                if (camTimer) {
+                    clearTimeout(camTimer);
+                    camTimer = null;
+                }
+                camBusy = false;
+                if (camStream) {
+                    camStream.getTracks().forEach((t) => {
+                        try { t.stop(); } catch (e) {}
+                    });
+                    camStream = null;
+                }
+                const vid = $r('rec-cam-video');
+                if (vid) {
+                    vid.pause();
+                    vid.srcObject = null;
+                    vid.classList.remove('active');
+                }
+                $r('rec-cam-placeholder').style.display = 'block';
+                $r('rec-cam-guide').classList.remove('active');
+                $r('rec-cam-start').style.display = 'inline-block';
+                $r('rec-cam-capture').style.display = 'none';
+                $r('rec-cam-auto').style.display = 'none';
+                $r('rec-cam-flip').style.display = 'none';
+                $r('rec-cam-stop').style.display = 'none';
+                if (camWorker) {
+                    const w = camWorker;
+                    camWorker = null;
+                    w.terminate().catch(() => {});
+                }
+            }
+
+            function resetRecoveryModal() {
+                scanToken++;
+                stopCamera();
+                targetAccount = null;
+                markVerified(false, 'ID Identity Verified');
+                if (lastPreviewUrl) {
+                    URL.revokeObjectURL(lastPreviewUrl);
+                    lastPreviewUrl = '';
+                }
+                $r('rec-lookup-step').style.display = 'block';
+                $r('rec-verify-step').style.display = 'none';
+                $r('rec-reset-step').style.display = 'none';
+                $r('rec-lookup-error').innerText = '';
+                $r('rec-verify-error').innerText = '';
+                $r('rec-reset-error').innerText = '';
+                $r('rec-reset-success').innerText = '';
+                $r('rec-id-type').value = '';
+                $r('rec-id-file').value = '';
+                $r('rec-preview-wrap').style.display = 'none';
+                $r('rec-fallback-custid').value = '';
+                $r('rec-fallback-guardian').value = '';
+                $r('rec-fallback-dob').value = '';
+                $r('rec-new-pass').value = '';
+                $r('rec-confirm-pass').value = '';
+                $r('rec-save-pass-btn').disabled = true;
+                ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special'].forEach((id) => {
+                    $r(id).classList.remove('valid');
+                });
+                setStatus('', '');
+                $r('rec-tab-upload').classList.add('active');
+                $r('rec-tab-live').classList.remove('active');
+                $r('rec-upload-panel').style.display = 'block';
+                $r('rec-live-panel').classList.remove('open');
+            }
+
+            function openRecoveryModal() {
+                resetRecoveryModal();
+                const currentLoginUser = $r('username').value.trim();
+                if (currentLoginUser) {
+                    $r('rec-username').value = currentLoginUser;
+                }
+                $r('forgot-password-modal').classList.add('open');
+            }
+
+            function closeRecoveryModal() {
+                stopCamera();
+                $r('forgot-password-modal').classList.remove('open');
+            }
+
+            $r('open-forgot-password-btn').addEventListener('click', openRecoveryModal);
+            $r('close-forgot-password-btn').addEventListener('click', closeRecoveryModal);
+            $r('rec-cancel-btn').addEventListener('click', closeRecoveryModal);
+            $r('forgot-password-modal').addEventListener('click', closeRecoveryModal);
+            window.addEventListener('beforeunload', stopCamera);
+
+            async function findAccountByUsername(rawUsername) {
+                const norm = normalizeUsernameLookup(rawUsername);
+                if (!norm || norm.startsWith('dev ')) return null;
+                let serverUsers = [];
+                try {
+                    const res = await fetch('/api/users');
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) serverUsers = data;
+                    }
+                } catch (e) {}
+
+                const localAll = getCombinedLocalUsers().filter(
+                    (u) => u && u.username && normalizeUsernameLookup(u.username) === norm && !isAccountDeactivated(u)
+                );
+                const serverMatches = serverUsers.filter(
+                    (u) => u && u.username && normalizeUsernameLookup(u.username) === norm && !isAccountDeactivated(u)
+                );
+                const all = [...localAll, ...serverMatches];
+                if (!all.length) return null;
+
+                return all.reduce((acc, item) => {
+                    if (!acc) return { ...item };
+                    const clean = Object.fromEntries(
+                        Object.entries(item).filter(([, v]) => v !== undefined && v !== '' && v !== null)
+                    );
+                    const mergedGuardian =
+                        (acc.guardian || item.guardian)
+                            ? { ...(acc.guardian || {}), ...(item.guardian || {}) }
+                            : undefined;
+                    return {
+                        ...acc,
+                        ...clean,
+                        ...(mergedGuardian ? { guardian: mergedGuardian } : {})
+                    };
+                }, null);
+            }
+
+            function getExpectedVerificationNames(acct) {
+                const isGuardian =
+                    acct.accountChoice === 'MINOR_GUARDIAN' ||
+                    String(acct.accountType || '').toLowerCase().includes('guardian') ||
+                    String(acct.idType || '').toLowerCase().includes('guardian');
+                if (isGuardian) {
+                    const g = acct.guardian || {};
+                    const gFirst = (g.firstName || acct.guardianFirstName || '').trim();
+                    const gLast = (g.lastName || acct.guardianLastName || '').trim();
+                    const gFull = (g.fullName || acct.guardianFullName || (gFirst + ' ' + gLast)).trim();
+                    const parts = gFull.split(/\s+/).filter(Boolean);
+                    return {
+                        isGuardian: true,
+                        firstName: gFirst || parts[0] || '',
+                        lastName: gLast || parts.slice(1).join(' ') || '',
+                        label: 'Guardian (' + (gFull || 'Guardian') + ')'
+                    };
+                }
+                const fn = (acct.firstName || '').trim();
+                const ln = (acct.lastName || '').trim();
+                const full = (acct.fullName || acct.customerName || (fn + ' ' + ln)).trim();
+                const parts = full.split(/\s+/).filter(Boolean);
+                return {
+                    isGuardian: false,
+                    firstName: fn || parts[0] || '',
+                    lastName: ln || parts.slice(1).join(' ') || '',
+                    label: full || acct.username
+                };
+            }
+
+            function mapRecordedIdTypeToSupported(rawIdType) {
+                const s = String(rawIdType || '').replace(/^guardian'?s\s+/i, '').trim().toLowerCase();
+                if (!s) return '';
+                if (s.includes('philsys') || s.includes('identification card')) return 'PhilSys National ID';
+                if (s.includes('passport')) return 'Philippine Passport';
+                if (s.includes('driver') || s.includes('lto')) return "Driver's License";
+                if (s.includes('umid')) return 'UMID';
+                return '';
+            }
+
+            $r('rec-find-account-btn').addEventListener('click', async () => {
+                const uname = $r('rec-username').value.trim();
+                const errEl = $r('rec-lookup-error');
+                errEl.innerText = '';
+
+                if (!uname) {
+                    errEl.innerText = 'Please enter your username.';
+                    return;
+                }
+
+                if (typeof window.processExpiredPendingDeletions === 'function') {
+                    await window.processExpiredPendingDeletions();
+                }
+
+                const deleted = findDeletedAccountRecord(uname);
+                const found = await findAccountByUsername(uname);
+                if (!found) {
+                    errEl.innerText = deleted
+                        ? DELETED_ACCOUNT_NOTICE
+                        : 'No active account was found with that username.';
+                    return;
+                }
+
+                targetAccount = found;
+                const expectedNames = getExpectedVerificationNames(found);
+                const mappedId = mapRecordedIdTypeToSupported(
+                    (found.guardian && found.guardian.idType) || found.guardianIdType || found.idType
+                );
+                if (mappedId) {
+                    $r('rec-id-type').value = mappedId;
+                }
+
+                $r('rec-account-badge').innerText =
+                    'Account: @' + found.username + ' • Verify ' + expectedNames.label;
+                $r('rec-fallback-guardian-group').style.display = expectedNames.isGuardian ? 'block' : 'none';
+
+                $r('rec-lookup-step').style.display = 'none';
+                $r('rec-verify-step').style.display = 'block';
+            });
+
+            $r('rec-back-to-lookup-btn').addEventListener('click', () => {
+                stopCamera();
+                markVerified(false);
+                $r('rec-verify-error').innerText = '';
+                $r('rec-verify-step').style.display = 'none';
+                $r('rec-lookup-step').style.display = 'block';
+            });
+
+            function normalizeAlpha(str) {
+                return String(str || '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toUpperCase()
+                    .replace(/P<PHL/g, 'P PHL ')
+                    .replace(/</g, ' ')
+                    .replace(/0/g, 'O')
+                    .replace(/[1|!]/g, 'I')
+                    .replace(/5/g, 'S')
+                    .replace(/8/g, 'B')
+                    .replace(/[^A-Z\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+
+            function levenshtein(a, b) {
+                const m = a.length, n = b.length;
+                if (!m) return n;
+                if (!n) return m;
+                let prev = new Array(n + 1), curr = new Array(n + 1);
+                for (let j = 0; j <= n; j++) prev[j] = j;
+                for (let i = 1; i <= m; i++) {
+                    curr[0] = i;
+                    for (let j = 1; j <= n; j++) {
+                        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+                    }
+                    [prev, curr] = [curr, prev];
+                }
+                return prev[n];
+            }
+
+            function wordPresent(targetWord, tokens, squashed) {
+                if (!targetWord) return true;
+                if (tokens.includes(targetWord)) return true;
+                if (targetWord.length >= 4 && squashed.includes(targetWord)) return true;
+                const maxDist = targetWord.length <= 3 ? 0 : (targetWord.length <= 6 ? 1 : 2);
+                if (maxDist === 0) return false;
+                for (let i = 0; i < tokens.length; i++) {
+                    if (Math.abs(tokens[i].length - targetWord.length) <= maxDist && levenshtein(targetWord, tokens[i]) <= maxDist) {
+                        return true;
+                    }
+                }
+                for (let i = 0; i < tokens.length - 1; i++) {
+                    const joined = tokens[i] + tokens[i + 1];
+                    if (Math.abs(joined.length - targetWord.length) <= maxDist && levenshtein(targetWord, joined) <= maxDist) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function namePartMatches(part, tokens, squashed) {
+                const clean = normalizeAlpha(part);
+                if (!clean) return false;
+                const sq = clean.replace(/\s+/g, '');
+                if (sq.length >= 4 && squashed.includes(sq)) return true;
+                const words = clean.split(' ').filter(Boolean);
+                const suffixes = new Set(['JR', 'SR', 'II', 'III', 'IV', 'V']);
+                const core = words.filter((w) => !suffixes.has(w));
+                const list = core.length ? core : words;
+                return list.every((w) => wordPresent(w, tokens, squashed));
+            }
+
+            function verifyNameInOcr(rawTexts, firstName, lastName) {
+                const joined = (Array.isArray(rawTexts) ? rawTexts.join(' ') : String(rawTexts || ''));
+                const norm = normalizeAlpha(joined);
+                const tokens = norm ? norm.split(' ').filter(Boolean) : [];
+                const squashed = tokens.join('');
+                const fnOk = namePartMatches(firstName, tokens, squashed);
+                const lnOk = namePartMatches(lastName, tokens, squashed);
+                return { firstMatched: fnOk, lastMatched: lnOk, matched: fnOk && lnOk };
+            }
+
+            function detectIdTypeInOcr(rawTexts) {
+                const flat = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || '')).toUpperCase().replace(/\s+/g, ' ');
+                const compact = flat.replace(/\s+/g, '');
+                const scores = {
+                    'PhilSys National ID': 0,
+                    'Philippine Passport': 0,
+                    "Driver's License": 0,
+                    'UMID': 0
+                };
+                const rules = {
+                    'PhilSys National ID': [
+                        [/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50],
+                        [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35], [/GITNANG\s+APELYIDO/, 35],
+                        [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]
+                    ],
+                    'Philippine Passport': [
+                        [/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40],
+                        [/PAGKAKALOOB/, 40], [/PAGKAWALANG\s+BISA/, 40], [/\bDFA\b/, 35],
+                        [/PANGGITNANG/, 35], [/LUGAR\s+NG\s+KAPANGANAKAN/, 30]
+                    ],
+                    "Driver's License": [
+                        [/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50],
+                        [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45], [/\bLTO\b/, 40],
+                        [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30]
+                    ],
+                    'UMID': [
+                        [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50],
+                        [/\bCRN\b/, 45], [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]
+                    ]
+                };
+                Object.keys(rules).forEach((type) => {
+                    rules[type].forEach(([re, w]) => {
+                        if (re.test(flat)) scores[type] += w;
+                    });
+                });
+                if (/P<PHL|PHL\d{6}\d[MFX<]/.test(compact)) scores['Philippine Passport'] += 65;
+                const ranked = Object.keys(scores).map((t) => ({ type: t, score: scores[t] })).sort((a, b) => b.score - a.score);
+                return ranked[0].score >= 25 ? ranked[0].type : null;
+            }
+
+            function parseComparableDate(input) {
+                if (!input) return null;
+                const str = String(input).trim();
+                if (!str || /verified/i.test(str)) return null;
+                const iso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+                if (iso) {
+                    const dt = new Date(+iso[1], +iso[2] - 1, +iso[3]);
+                    if (dt.getFullYear() === +iso[1] && dt.getMonth() === +iso[2] - 1 && dt.getDate() === +iso[3]) {
+                        return { y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() };
+                    }
+                }
+                const dt = new Date(str);
+                if (!isNaN(dt.getTime())) {
+                    return { y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() };
+                }
+                return null;
+            }
+
+            function extractDobFromOcr(rawTexts, idType) {
+                const upper = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || '')).toUpperCase();
+                const text = upper.replace(/[ \t]+/g, ' ');
+                const cands = [];
+                let mt;
+
+                function add(y, m, d, prio) {
+                    if (isNaN(y) || isNaN(m) || isNaN(d)) return;
+                    const dt = new Date(y, m, d);
+                    if (dt.getFullYear() !== y || dt.getMonth() !== m || dt.getDate() !== d) return;
+                    if (dt > new Date()) return;
+                    cands.push({ y, m, d, prio });
+                }
+
+                const mrz = upper.replace(/\s+/g, '').match(/P[HMN][L1I]([0-9O]{2})([0-9O]{2})([0-9O]{2})[0-9O][MFX<]/);
+                if (mrz) {
+                    let yy = +mrz[1].replace(/O/g, '0');
+                    const cy = new Date().getFullYear();
+                    yy = Math.floor(cy / 100) * 100 + yy;
+                    if (yy > cy) yy -= 100;
+                    add(yy, +mrz[2].replace(/O/g, '0') - 1, +mrz[3].replace(/O/g, '0'), 100);
+                }
+
+                const rMdy = new RegExp('(?:^|[^A-Z])' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
+                while ((mt = rMdy.exec(text))) {
+                    add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
+                }
+
+                const rDmy = new RegExp('(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
+                while ((mt = rDmy.exec(text))) {
+                    add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
+                }
+
+                const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
+                while ((mt = rYmd.exec(text))) {
+                    add(+mt[1], +mt[2] - 1, +mt[3], (idType === "Driver's License" || idType === 'UMID') ? 75 : 45);
+                }
+
+                if (!cands.length) return null;
+                cands.sort((a, b) => b.prio - a.prio);
+                return cands[0];
+            }
+
+            async function buildScanCanvas(blob, mode) {
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                await new Promise((res, rej) => {
+                    img.onload = res;
+                    img.onerror = rej;
+                    img.src = url;
+                });
+                URL.revokeObjectURL(url);
+
+                const targetW = mode === 'sharp' ? 2200 : 1700;
+                const scale = Math.min(3, Math.max(1, targetW / img.width));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, w, h);
+                if (mode === 'original') return c;
+
+                const data = ctx.getImageData(0, 0, w, h);
+                const px = data.data;
+                for (let i = 0; i < px.length; i += 4) {
+                    const g = mode === 'ink'
+                        ? Math.max(px[i], px[i + 1], px[i + 2])
+                        : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+                    px[i] = px[i + 1] = px[i + 2] = g;
+                }
+                ctx.putImageData(data, 0, 0);
+                return c;
+            }
+
+            async function evaluateRecoveredBlob(blob) {
+                if (!targetAccount || !blob) return;
+                const selectedIdType = $r('rec-id-type').value;
+                $r('rec-verify-error').innerText = '';
+                markVerified(false);
+
+                if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+                lastPreviewUrl = URL.createObjectURL(blob);
+                $r('rec-preview-img').src = lastPreviewUrl;
+                $r('rec-preview-wrap').style.display = 'block';
+
+                if (!selectedIdType) {
+                    setStatus('warn', 'Please select an ID Type first so we can verify your ID format.');
+                    return;
+                }
+                if (typeof Tesseract === 'undefined') {
+                    setStatus('warn', 'Scanner offline. Use Alternative Match below or upload when online.');
+                    return;
+                }
+
+                const myToken = ++scanToken;
+                setStatus('', 'Scanning ID for format, name, and birthdate...');
+
+                let worker;
+                try {
+                    worker = await Tesseract.createWorker('eng');
+                    await worker.setParameters({ preserve_interword_spaces: '1' });
+                    const modes = ['original', 'ink', 'sharp'];
+                    const texts = [];
+
+                    for (let i = 0; i < modes.length; i++) {
+                        if (myToken !== scanToken) return;
+                        setStatus('', 'Scanning ID (' + (i + 1) + ' of ' + modes.length + ')...');
+                        const c = await buildScanCanvas(blob, modes[i]);
+                        const res = await worker.recognize(c);
+                        texts.push((res && res.data && res.data.text) ? res.data.text : '');
+                    }
+                    if (myToken !== scanToken) return;
+
+                    const detectedType = detectIdTypeInOcr(texts);
+                    if (!detectedType || detectedType !== selectedIdType) {
+                        setStatus(
+                            'err',
+                            detectedType
+                                ? 'ID mismatch: Detected "' + (ID_LABELS[detectedType] || detectedType) + '" instead of "' + (ID_LABELS[selectedIdType] || selectedIdType) + '".'
+                                : 'Could not confirm "' + (ID_LABELS[selectedIdType] || selectedIdType) + '" format. Try a clearer photo or Alternative Match below.'
+                        );
+                        return;
+                    }
+
+                    const expectedNames = getExpectedVerificationNames(targetAccount);
+                    const nameRes = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
+                    if (!nameRes.matched) {
+                        setStatus(
+                            'err',
+                            'Name on ID did not match ' + expectedNames.label + ' for @' + targetAccount.username + '.'
+                        );
+                        return;
+                    }
+
+                    const recordedDobRaw = expectedNames.isGuardian
+                        ? ((targetAccount.guardian && targetAccount.guardian.dob) || targetAccount.guardianDob || targetAccount.dob || '')
+                        : (targetAccount.dob || '');
+                    const recordedDobParsed = parseComparableDate(recordedDobRaw);
+                    const scannedDob = extractDobFromOcr(texts, selectedIdType);
+
+                    if (recordedDobParsed && scannedDob) {
+                        const sameDob =
+                            recordedDobParsed.y === scannedDob.y &&
+                            recordedDobParsed.m === scannedDob.m &&
+                            recordedDobParsed.d === scannedDob.d;
+                        if (!sameDob) {
+                            setStatus(
+                                'err',
+                                'Birthdate on ID (' + (scannedDob.m + 1) + '/' + scannedDob.d + '/' + scannedDob.y + ') does not match the birthdate on file.'
+                            );
+                            return;
+                        }
+                    }
+
+                    markVerified(true, 'Verified: ' + expectedNames.label + ' (' + (ID_LABELS[selectedIdType] || selectedIdType) + ')');
+                    setStatus(
+                        'ok',
+                        'ID format and ' + expectedNames.label + ' verified! Click <strong>Set New Password</strong> below.'
+                    );
+                } catch (err) {
+                    setStatus('warn', 'Could not read ID clearly. Try a clearer photo or use Alternative Match below.');
+                } finally {
+                    if (worker) {
+                        try { await worker.terminate(); } catch (e2) {}
+                    }
+                }
+            }
+
+            $r('rec-id-file').addEventListener('change', async (e) => {
+                stopCamera();
+                const file = e.target.files[0];
+                if (!file) {
+                    $r('rec-preview-wrap').style.display = 'none';
+                    markVerified(false);
+                    setStatus('', '');
+                    return;
+                }
+                await evaluateRecoveredBlob(file);
+            });
+
+            function captureRecFrame(videoEl) {
+                return new Promise((resolve, reject) => {
+                    const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+                    if (!vw || !vh) return reject(new Error('Camera not ready'));
+                    const ratio = 1.586;
+                    const vRatio = vw / vh;
+                    let sx = 0, sy = 0, sw = vw, sh = vh;
+                    if (vRatio > ratio) {
+                        sw = Math.round(vh * ratio);
+                        sx = Math.round((vw - sw) / 2);
+                    } else {
+                        sh = Math.round(vw / ratio);
+                        sy = Math.round((vh - sh) / 2);
+                    }
+                    const c = document.createElement('canvas');
+                    c.width = Math.min(1600, Math.max(1000, sw));
+                    c.height = Math.round(c.width / ratio);
+                    c.getContext('2d').drawImage(videoEl, sx, sy, sw, sh, 0, 0, c.width, c.height);
+                    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Capture failed'))), 'image/jpeg', 0.9);
+                });
+            }
+
+            async function startRecCamera() {
+                stopCamera();
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    setStatus('warn', 'Camera not available here. Use Upload ID Photo or Alternative Match.');
+                    return;
+                }
+                const mySess = ++camSession;
+                try {
+                    camStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: false
+                    });
+                    if (mySess !== camSession) {
+                        camStream.getTracks().forEach((t) => t.stop());
+                        return;
+                    }
+                    const vid = $r('rec-cam-video');
+                    vid.srcObject = camStream;
+                    await vid.play();
+                    vid.classList.add('active');
+                    $r('rec-cam-placeholder').style.display = 'none';
+                    $r('rec-cam-guide').classList.add('active');
+                    $r('rec-cam-start').style.display = 'none';
+                    $r('rec-cam-capture').style.display = 'inline-block';
+                    $r('rec-cam-auto').style.display = 'inline-block';
+                    $r('rec-cam-flip').style.display = 'inline-block';
+                    $r('rec-cam-stop').style.display = 'inline-block';
+
+                    const scheduleAuto = () => {
+                        if (camTimer) clearTimeout(camTimer);
+                        if (!camStream || !camAutoScan || mySess !== camSession) return;
+                        camTimer = setTimeout(async () => {
+                            if (!camStream || !camAutoScan || mySess !== camSession || camBusy) {
+                                scheduleAuto();
+                                return;
+                            }
+                            camBusy = true;
+                            try {
+                                if (!camWorker && typeof Tesseract !== 'undefined') {
+                                    camWorker = await Tesseract.createWorker('eng');
+                                    await camWorker.setParameters({ preserve_interword_spaces: '1' });
+                                }
+                                if (camWorker && vid.readyState >= 2 && $r('rec-id-type').value && targetAccount) {
+                                    const frame = await captureRecFrame(vid);
+                                    const c = await buildScanCanvas(frame, 'ink');
+                                    const r = await camWorker.recognize(c);
+                                    const txt = (r && r.data && r.data.text) ? r.data.text : '';
+                                    const selectedIdType = $r('rec-id-type').value;
+                                    const expectedNames = getExpectedVerificationNames(targetAccount);
+                                    const detectedType = detectIdTypeInOcr([txt]);
+                                    const nameRes = verifyNameInOcr([txt], expectedNames.firstName, expectedNames.lastName);
+                                    if (detectedType === selectedIdType && nameRes.matched) {
+                                        stopCamera();
+                                        await evaluateRecoveredBlob(frame);
+                                        return;
+                                    }
+                                }
+                            } catch (e) {}
+                            camBusy = false;
+                            scheduleAuto();
+                        }, 1100);
+                    };
+                    scheduleAuto();
+                } catch (err) {
+                    stopCamera();
+                    setStatus('warn', 'Could not open camera. Please use Upload ID Photo or Alternative Match.');
+                }
+            }
+
+            $r('rec-tab-upload').addEventListener('click', () => {
+                stopCamera();
+                $r('rec-tab-upload').classList.add('active');
+                $r('rec-tab-live').classList.remove('active');
+                $r('rec-upload-panel').style.display = 'block';
+                $r('rec-live-panel').classList.remove('open');
+            });
+
+            $r('rec-tab-live').addEventListener('click', () => {
+                $r('rec-tab-live').classList.add('active');
+                $r('rec-tab-upload').classList.remove('active');
+                $r('rec-live-panel').classList.add('open');
+                $r('rec-upload-panel').style.display = 'none';
+            });
+
+            $r('rec-cam-start').addEventListener('click', startRecCamera);
+            $r('rec-cam-stop').addEventListener('click', stopCamera);
+            $r('rec-cam-flip').addEventListener('click', () => {
+                camFacing = camFacing === 'environment' ? 'user' : 'environment';
+                if (camStream) startRecCamera();
+            });
+            $r('rec-cam-auto').addEventListener('click', () => {
+                camAutoScan = !camAutoScan;
+                $r('rec-cam-auto').innerText = camAutoScan ? 'Auto-Scan: ON' : 'Auto-Scan: OFF';
+                $r('rec-cam-auto').classList.toggle('toggle-on', camAutoScan);
+            });
+            $r('rec-cam-capture').addEventListener('click', async () => {
+                const vid = $r('rec-cam-video');
+                if (!camStream || !vid.videoWidth) return;
+                try {
+                    const blob = await captureRecFrame(vid);
+                    stopCamera();
+                    await evaluateRecoveredBlob(blob);
+                } catch (e) {
+                    setStatus('warn', 'Capture failed. Try again or upload an ID image.');
+                }
+            });
+
+            $r('rec-fallback-verify-btn').addEventListener('click', () => {
+                if (!targetAccount) return;
+                $r('rec-verify-error').innerText = '';
+                const enteredCustId = $r('rec-fallback-custid').value.trim().toUpperCase();
+                const enteredDob = $r('rec-fallback-dob').value.trim();
+                const enteredGuardian = normalizeAlpha($r('rec-fallback-guardian').value);
+                const expectedNames = getExpectedVerificationNames(targetAccount);
+
+                const acctCustId = String(targetAccount.customerId || targetAccount.userId || '').trim().toUpperCase();
+                if (!enteredCustId || !acctCustId || enteredCustId !== acctCustId) {
+                    $r('rec-verify-error').innerText = 'Customer ID does not match this account.';
+                    return;
+                }
+
+                if (expectedNames.isGuardian) {
+                    const acctGuardianNorm = normalizeAlpha(expectedNames.label.replace(/^Guardian\s*\(|\)$/g, ''));
+                    if (!enteredGuardian || !acctGuardianNorm || enteredGuardian !== acctGuardianNorm) {
+                        $r('rec-verify-error').innerText = "Guardian's Full Name does not match this account.";
+                        return;
+                    }
+                }
+
+                const acctDobRaw = expectedNames.isGuardian
+                    ? ((targetAccount.guardian && targetAccount.guardian.dob) || targetAccount.guardianDob || targetAccount.dob || '')
+                    : (targetAccount.dob || '');
+                const acctDobParsed = parseComparableDate(acctDobRaw);
+                const userDobParsed = parseComparableDate(enteredDob);
+
+                if (acctDobParsed) {
+                    if (!userDobParsed || acctDobParsed.y !== userDobParsed.y || acctDobParsed.m !== userDobParsed.m || acctDobParsed.d !== userDobParsed.d) {
+                        $r('rec-verify-error').innerText = 'Date of Birth does not match the birthdate on file.';
+                        return;
+                    }
+                } else if (!enteredDob) {
+                    $r('rec-verify-error').innerText = 'Please enter the Date of Birth used during registration.';
+                    return;
+                }
+
+                markVerified(true, 'Verified via Account Details: @' + targetAccount.username);
+                setStatus('ok', 'Account details verified! Click <strong>Set New Password</strong> below.');
+            });
+
+            function checkRecoveryPasswordStrength() {
+                const val = $r('rec-new-pass').value;
+                $r('rec-req-length').classList.toggle('valid', val.length >= 8);
+                $r('rec-req-upper').classList.toggle('valid', /[A-Z]/.test(val));
+                $r('rec-req-lower').classList.toggle('valid', /[a-z]/.test(val));
+                $r('rec-req-number').classList.toggle('valid', /\d/.test(val));
+                $r('rec-req-special').classList.toggle('valid', /[^A-Za-z0-9]/.test(val));
+
+                const allRulesOk = ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special']
+                    .every((id) => $r(id).classList.contains('valid'));
+                const matchOk = val.length > 0 && val === $r('rec-confirm-pass').value;
+                $r('rec-save-pass-btn').disabled = !(isIdentityVerified && allRulesOk && matchOk);
+            }
+
+            $r('rec-proceed-reset-btn').addEventListener('click', () => {
+                if (!isIdentityVerified) return;
+                stopCamera();
+                $r('rec-reset-error').innerText = '';
+                $r('rec-reset-success').innerText = '';
+                $r('rec-verify-step').style.display = 'none';
+                $r('rec-reset-step').style.display = 'block';
+            });
+
+            $r('rec-back-to-verify-btn').addEventListener('click', () => {
+                $r('rec-reset-step').style.display = 'none';
+                $r('rec-verify-step').style.display = 'block';
+            });
+
+            $r('rec-new-pass').addEventListener('input', checkRecoveryPasswordStrength);
+            $r('rec-confirm-pass').addEventListener('input', checkRecoveryPasswordStrength);
+
+            $r('rec-save-pass-btn').addEventListener('click', async () => {
+                if (!isIdentityVerified || !targetAccount) return;
+                const newPass = $r('rec-new-pass').value.trim();
+                const confirmPass = $r('rec-confirm-pass').value.trim();
+                $r('rec-reset-error').innerText = '';
+                $r('rec-reset-success').innerText = '';
+
+                if (newPass !== confirmPass) {
+                    $r('rec-reset-error').innerText = 'Passwords do not match.';
+                    return;
+                }
+
+                const normTargetUser = normalizeUsernameLookup(targetAccount.username);
+                const targetCustId = String(targetAccount.customerId || targetAccount.userId || '').trim();
+
+                const updateList = (storageKey) => {
+                    try {
+                        const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                        if (!Array.isArray(list)) return;
+                        let changed = false;
+                        list.forEach((u) => {
+                            if (!u || isAccountDeactivated(u)) return;
+                            const sameUser = u.username && normalizeUsernameLookup(u.username) === normTargetUser;
+                            const sameId = targetCustId && String(u.customerId || u.userId || '').trim() === targetCustId;
+                            if (sameUser || sameId) {
+                                u.password = newPass;
+                                changed = true;
+                            }
+                        });
+                        if (changed) localStorage.setItem(storageKey, JSON.stringify(list));
+                    } catch (e) {}
+                };
+
+                updateList('haraya_registered_users');
+                updateList('haraya_user_profiles');
+
+                try {
+                    await fetch('/api/users', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: targetAccount.username,
+                            customerId: targetCustId,
+                            password: newPass
+                        })
+                    });
+                } catch (e) {}
+
+                $r('username').value = targetAccount.username;
+                $r('password').value = '';
+                $r('rec-save-pass-btn').disabled = true;
+                $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in.';
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,3992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Haraya Aklatan Collection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="../shared/catalog-data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    .signup-box {
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .signup-box.wide-guardian {
+      max-width: 620px;
+      width: 94%;
+    }
+    .sub-section-card {
+      background: rgba(20, 16, 13, 0.72);
+      border: 1px solid rgba(140, 98, 57, 0.55);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .sub-section-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent-primary, #f5f2eb);
+      border-bottom: 1px solid rgba(140, 98, 57, 0.35);
+      padding-bottom: 7px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sub-section-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(92, 64, 51, 0.5);
+      border: 1px solid var(--border-brown, #8c6239);
+      color: var(--text-cream, #f5f2eb);
+    }
+    .age-rule-banner {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+    .age-rule-banner.info {
+      display: block;
+      background: rgba(92, 64, 51, 0.28);
+      border: 1px solid var(--border-brown, #8c6239);
+      color: #f0dfd0;
+    }
+    .age-rule-banner.warn {
+      display: block;
+      background: rgba(217, 130, 43, 0.18);
+      border: 1px solid #d9822b;
+      color: #f7c38a;
+    }
+    .age-rule-banner.err {
+      display: block;
+      background: rgba(217, 83, 79, 0.18);
+      border: 1px solid var(--status-err, #d9534f);
+      color: #ffb3b0;
+    }
+    .age-rule-banner.ok {
+      display: block;
+      background: rgba(75, 181, 67, 0.16);
+      border: 1px solid var(--status-ok, #4bb543);
+      color: #9be894;
+    }
+    .ok-field {
+      border-color: var(--status-ok, #4bb543) !important;
+      box-shadow: 0 0 6px rgba(75, 181, 67, 0.35) !important;
+    }
+    .low-field {
+      border-color: #d9822b !important;
+      box-shadow: 0 0 6px rgba(217, 130, 43, 0.35) !important;
+    }
+    .err-field {
+      border-color: var(--status-err, #d9534f) !important;
+      box-shadow: 0 0 6px rgba(217, 83, 79, 0.45) !important;
+    }
+
+    /* ================= UPLOAD VS LIVE SCAN MODE TABS ================= */
+    .id-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .id-mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(140, 98, 57, 0.65);
+      background: rgba(22, 18, 15, 0.9);
+      color: #bfa181;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .id-mode-tab:hover {
+      border-color: var(--accent-primary, #f5f2eb);
+      color: var(--text-cream, #f5f2eb);
+    }
+    .id-mode-tab.active {
+      background: var(--btn-brown, #5c4033);
+      border-color: var(--accent-primary, #f5f2eb);
+      color: var(--text-cream, #f5f2eb);
+      box-shadow: 0 0 10px rgba(140, 98, 57, 0.4);
+    }
+
+    /* ================= LIVE CAMERA SCANNER VIEWPORT ================= */
+    .live-cam-panel {
+      display: none;
+      margin-bottom: 10px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(16, 13, 11, 0.95);
+      border: 1px solid rgba(140, 98, 57, 0.6);
+    }
+    .live-cam-panel.open {
+      display: block;
+    }
+    .live-cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.586 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0b0908;
+      border: 1.5px solid rgba(140, 98, 57, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .live-cam-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .live-cam-video.active {
+      display: block;
+    }
+    .live-cam-placeholder {
+      text-align: center;
+      padding: 18px 16px;
+      color: #bfa181;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-cam-guide {
+      position: absolute;
+      inset: 7%;
+      pointer-events: none;
+      display: none;
+    }
+    .live-cam-guide.active {
+      display: block;
+    }
+    .cam-corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: #f5f2eb;
+      border-style: solid;
+      border-width: 0;
+      filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.9));
+    }
+    .cam-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 5px; }
+    .cam-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 5px; }
+    .cam-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 5px; }
+    .cam-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 5px; }
+    .live-scan-beam {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #9be894, transparent);
+      box-shadow: 0 0 10px rgba(75, 181, 67, 0.9);
+      top: 6%;
+      display: none;
+      animation: scanBeamMove 2.2s ease-in-out infinite;
+    }
+    .live-scan-beam.scanning {
+      display: block;
+    }
+    @keyframes scanBeamMove {
+      0%, 100% { top: 8%; opacity: 0.85; }
+      50% { top: 90%; opacity: 1; }
+    }
+    .live-cam-badge {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(12, 10, 9, 0.82);
+      border: 1px solid rgba(140, 98, 57, 0.8);
+      color: #f5f2eb;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-cam-badge.active {
+      display: inline-flex;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4bb543;
+      box-shadow: 0 0 6px #4bb543;
+      animation: livePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .live-cam-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 3px 10px;
+      border-radius: 4px;
+      background: rgba(12, 10, 9, 0.78);
+      color: #f0dfd0;
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+    }
+    .live-cam-hint.active {
+      display: block;
+    }
+    .live-cam-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .live-cam-btn {
+      flex: 1 1 auto;
+      min-width: 92px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-brown, #8c6239);
+      background: rgba(32, 25, 20, 0.95);
+      color: var(--text-cream, #f5f2eb);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .live-cam-btn:hover:not(:disabled) {
+      background: var(--btn-brown, #5c4033);
+      border-color: var(--accent-primary, #f5f2eb);
+    }
+    .live-cam-btn.primary {
+      background: var(--btn-brown, #5c4033);
+      border-color: var(--accent-primary, #f5f2eb);
+    }
+    .live-cam-btn.primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .live-cam-btn.toggle-on {
+      border-color: var(--status-ok, #4bb543);
+      color: #9be894;
+      background: rgba(75, 181, 67, 0.14);
+    }
+    .live-cam-btn.danger {
+      border-color: rgba(217, 83, 79, 0.75);
+      color: #ffb3b0;
+      background: rgba(90, 25, 25, 0.65);
+    }
+    .live-cam-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ================= THREE-STAGE ID SCAN MONITOR ================= */
+    .scan-monitor {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: rgba(20, 16, 13, 0.9);
+      border: 1px solid rgba(140, 98, 57, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    .scan-stage-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      color: #bfa181;
+    }
+    .scan-stage-icon {
+      font-weight: 700;
+      width: 15px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .scan-stage-row.active {
+      color: #f5f2eb;
+      font-weight: 600;
+    }
+    .scan-stage-row.ok {
+      color: #9be894;
+      font-weight: 600;
+    }
+    .scan-stage-row.warn {
+      color: #f7c38a;
+      font-weight: 600;
+    }
+    .scan-stage-row.err {
+      color: #ffb3b0;
+      font-weight: 600;
+    }
+    .scan-stage-detail {
+      margin-top: 2px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(140, 98, 57, 0.35);
+      font-size: 0.75rem;
+      color: #d6c8ba;
+    }
+    .scan-stage-detail.err {
+      color: #ffb3b0;
+    }
+    .scan-stage-detail.ok {
+      color: #9be894;
+    }
+    .scan-stage-detail.warn {
+      color: #f7c38a;
+    }
+
+    .summary-divider-heading {
+      margin: 12px 0 6px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(140, 98, 57, 0.5);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #bfa181;
+    }
+
+    /* ================= CENTERED PROFILE CIRCLE (STEP 4) ================= */
+    .avatar-center-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0 18px;
+      gap: 8px;
+    }
+    .avatar-circle-trigger {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .avatar-circle-trigger:hover {
+      transform: scale(1.04);
+    }
+    .avatar-circle-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--border-brown, #8c6239);
+      background: rgba(20, 16, 13, 0.88);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(140, 98, 57, 0.28);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .avatar-circle-trigger:hover .avatar-circle-inner {
+      border-color: var(--accent-primary, #f5f2eb);
+      box-shadow: 0 0 18px rgba(140, 98, 57, 0.55);
+    }
+    .avatar-circle-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .avatar-empty-svg {
+      color: rgba(191, 161, 129, 0.55);
+      transition: color 0.2s ease;
+    }
+    .avatar-circle-trigger:hover .avatar-empty-svg {
+      color: var(--accent-primary, #f5f2eb);
+    }
+    .avatar-edge-plus {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #14100d;
+      border: 2px solid var(--border-brown, #8c6239);
+      color: var(--text-cream, #f5f2eb);
+      font-size: 1.25rem;
+      font-weight: 500;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+      transition: all 0.2s ease;
+    }
+    .avatar-circle-trigger:hover .avatar-edge-plus {
+      border-color: var(--accent-primary, #f5f2eb);
+      background: var(--btn-brown, #5c4033);
+      transform: scale(1.08);
+    }
+    .avatar-trigger-hint {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #bfa181;
+      letter-spacing: 0.2px;
+    }
+
+    /* ================= AVATAR POP-OUT MODAL ================= */
+    .avatar-popout-card {
+      max-width: 470px;
+      padding: 20px 22px 22px;
+    }
+    .avatar-popout-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .avatar-popout-header h3 {
+      margin-bottom: 0;
+    }
+    .avatar-popout-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: rgba(38, 29, 23, 0.95);
+      border: 1px solid var(--border-brown, #8c6239);
+      color: var(--text-cream, #f5f2eb);
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .avatar-popout-close:hover {
+      background: var(--btn-brown, #5c4033);
+      border-color: var(--accent-primary, #f5f2eb);
+    }
+    .avatar-popout-sub {
+      font-size: 0.8rem;
+      color: #bfa181;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .avatar-popout-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .avatar-thumb-btn {
+      padding: 0;
+      background: #17120e;
+      border: 2px solid rgba(140, 98, 57, 0.55);
+      border-radius: 50%;
+      width: 68px;
+      height: 68px;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      animation: avatarPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .avatar-thumb-btn:hover {
+      transform: scale(1.09);
+      border-color: var(--accent-primary, #f5f2eb);
+    }
+    .avatar-thumb-btn.selected {
+      border-color: var(--accent-primary, #f5f2eb);
+      box-shadow: 0 0 0 2px rgba(245, 242, 235, 0.3), 0 0 14px rgba(140, 98, 57, 0.75);
+      transform: scale(1.07);
+    }
+    .avatar-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .avatar-upload-circle-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px dashed var(--border-brown, #8c6239);
+      background: rgba(30, 23, 18, 0.9);
+      color: var(--text-cream, #f5f2eb);
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      animation: avatarPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .avatar-upload-circle-btn:hover {
+      transform: scale(1.09);
+      border-color: var(--accent-primary, #f5f2eb);
+      background: var(--btn-brown, #5c4033);
+      box-shadow: 0 0 12px rgba(140, 98, 57, 0.55);
+    }
+    .avatar-upload-circle-btn .upload-plus-glyph {
+      font-size: 1.75rem;
+      line-height: 1;
+      font-weight: 400;
+    }
+    @keyframes avatarPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.72);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .summary-avatar-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .summary-avatar-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px solid var(--border-brown, #8c6239);
+      overflow: hidden;
+      background: #17120e;
+      box-shadow: 0 0 14px rgba(140, 98, 57, 0.4);
+    }
+    .summary-avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* ================= MODALS (SHARED OVERLAY) ================= */
+    .signup-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 4, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+    }
+    .signup-modal-overlay.open {
+      display: flex;
+    }
+    .signup-modal-card {
+      background: #14100d;
+      border: 1.5px solid var(--border-brown, #8c6239);
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.92);
+      color: var(--text-cream, #f5f2eb);
+    }
+    .signup-modal-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      color: var(--accent-primary, #f5f2eb);
+    }
+    .signup-modal-card p {
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #d6c8ba;
+      margin-bottom: 18px;
+    }
+    .signup-modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .signup-modal-actions .form-btn {
+      margin-top: 0;
+      width: auto;
+      padding: 9px 16px;
+      font-size: 0.82rem;
+    }
+    .signup-modal-actions.stacked {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .signup-modal-actions.stacked .form-btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container signup-box" id="signup-container">
+
+    <!-- STEP 1: ACCOUNT TYPE -->
+    <div id="step-1-view">
+      <div class="progress-indicator">Step 1 of 4</div>
+      <h2>Create Account</h2>
+      <p class="intro">Who is this account for?</p>
+      <div id="choices-list"></div>
+      <div class="note" id="choice-note"></div>
+      <span id="step1-error" class="error-msg"></span>
+      <div class="btn-container">
+        <button type="button" class="form-btn secondary" onclick="window.location.href='index.html'">Cancel</button>
+        <button type="button" class="form-btn" id="btn-to-step-2">Next: Your Details</button>
+      </div>
+      <p class="switch-text">Already have an account? <a href="login.html">Log In</a></p>
+    </div>
+
+    <!-- STEP 2: PERSONAL DETAILS -->
+    <div id="step-2-view" style="display: none;">
+      <div class="progress-indicator">Step 2 of 4</div>
+      <h2 id="step2-heading">Your Details</h2>
+      <p class="intro" id="step2-intro">Enter your name and gender to continue your registration.</p>
+
+      <div id="primary-details-block">
+        <div class="sub-section-title" id="primary-details-title" style="display: none;">
+          <span>Minor's Information</span>
+          <span class="sub-section-badge">Under 18</span>
+        </div>
+        <div class="row-group">
+          <div class="input-group">
+            <label for="firstname" id="label-firstname">First Name</label>
+            <input type="text" id="firstname" required placeholder="First name" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label for="lastname" id="label-lastname">Last Name</label>
+            <input type="text" id="lastname" required placeholder="Last name" autocomplete="off">
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="gender" id="label-gender">Gender</label>
+          <select id="gender" required>
+            <option value="" disabled selected>Select gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Prefer Not to say">Prefer Not to say</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="guardian-details-block" class="sub-section-card" style="display: none;">
+        <div class="sub-section-title">
+          <span>Guardian's Information</span>
+          <span class="sub-section-badge">18+ Required</span>
+        </div>
+        <div class="row-group">
+          <div class="input-group">
+            <label for="guardian-firstname">Guardian's First Name</label>
+            <input type="text" id="guardian-firstname" placeholder="Guardian's first name" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label for="guardian-lastname">Guardian's Last Name</label>
+            <input type="text" id="guardian-lastname" placeholder="Guardian's last name" autocomplete="off">
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="guardian-gender">Guardian's Gender</label>
+          <select id="guardian-gender">
+            <option value="" disabled selected>Select guardian's gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Prefer Not to say">Prefer Not to say</option>
+          </select>
+        </div>
+      </div>
+
+      <span id="step2-error" class="error-msg"></span>
+      <div class="btn-container">
+        <button type="button" class="form-btn secondary" onclick="showStep(1)">Back</button>
+        <button type="button" class="form-btn" id="btn-to-step-3">Next: Verify ID</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: ID SCANNING & AGE -->
+    <div id="step-3-view" style="display: none;">
+      <div class="progress-indicator">Step 3 of 4</div>
+      <h2 id="step3-heading">ID & Verification</h2>
+      <p class="intro" id="step3-intro">Select your ID type first, then upload a photo or use Live Camera Scan. We verify the ID format, check your name, and auto-fill your birthdate and age.</p>
+
+      <div id="switch-notice-banner" class="age-rule-banner"></div>
+
+      <!-- STANDARD (ADULT or MINOR_OWN) SECTION -->
+      <div id="standard-verify-section">
+        <div id="id-scanning-section">
+          <div class="input-group">
+            <label for="id-type">ID Type (Select Before Scanning)</label>
+            <select id="id-type">
+              <option value="" disabled selected>Select ID type</option>
+              <option value="PhilSys National ID">PhilSys National ID</option>
+              <option value="Philippine Passport">Philippine Passport</option>
+              <option value="Driver's License">Driver's License (LTO)</option>
+              <option value="UMID">UMID (Unified Multi-Purpose ID)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>Scan Method</label>
+            <div class="id-mode-tabs">
+              <button type="button" class="id-mode-tab active" id="mode-upload-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Upload ID Photo</span>
+              </button>
+              <button type="button" class="id-mode-tab" id="mode-live-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Live Camera Scan</span>
+              </button>
+            </div>
+
+            <!-- Option A: File Upload -->
+            <div id="upload-mode-panel">
+              <input type="file" id="id-front-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+            </div>
+
+            <!-- Option B: Live Camera Scan -->
+            <div id="live-cam-panel" class="live-cam-panel">
+              <div class="live-cam-stage">
+                <video id="live-cam-video" class="live-cam-video" autoplay playsinline muted></video>
+                <div id="live-cam-placeholder" class="live-cam-placeholder">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>Tap <strong>Start Camera</strong> and align the front of your ID inside the frame.</span>
+                </div>
+                <div id="live-cam-guide" class="live-cam-guide">
+                  <span class="cam-corner tl"></span>
+                  <span class="cam-corner tr"></span>
+                  <span class="cam-corner bl"></span>
+                  <span class="cam-corner br"></span>
+                  <div id="live-scan-beam" class="live-scan-beam"></div>
+                </div>
+                <div id="live-cam-badge" class="live-cam-badge">
+                  <span class="live-dot"></span>
+                  <span id="live-cam-badge-text">LIVE</span>
+                </div>
+                <div id="live-cam-hint" class="live-cam-hint">Hold ID steady inside frame • Good lighting</div>
+              </div>
+              <div class="live-cam-controls">
+                <button type="button" class="live-cam-btn primary" id="live-start-btn">Start Camera</button>
+                <button type="button" class="live-cam-btn primary" id="live-capture-btn" style="display: none;">Capture & Scan</button>
+                <button type="button" class="live-cam-btn toggle-on" id="live-autoscan-btn" style="display: none;">Auto-Scan: ON</button>
+                <button type="button" class="live-cam-btn" id="live-flip-btn" style="display: none;">Flip Cam</button>
+                <button type="button" class="live-cam-btn danger" id="live-stop-btn" style="display: none;">Stop</button>
+              </div>
+            </div>
+
+            <div class="preview-container" id="preview-wrap">
+              <img id="front-preview" class="preview-img" alt="Front ID Preview">
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Date of Birth</label>
+          <div class="dob-group">
+            <select id="dob-month"></select>
+            <select id="dob-day"></select>
+            <select id="dob-year"></select>
+          </div>
+          <div id="scan-status" class="scan-status"></div>
+        </div>
+
+        <div class="input-group">
+          <label for="age-display">Age</label>
+          <input type="text" id="age-display" readonly placeholder="Auto-calculated from DOB" style="background: rgba(35,30,25,0.95); cursor: default;">
+          <div id="age-rule-notice" class="age-rule-banner"></div>
+        </div>
+      </div>
+
+      <!-- MINOR + GUARDIAN VERIFICATION SECTION -->
+      <div id="guardian-verify-section" style="display: none;">
+        <!-- Minor DOB & Age -->
+        <div class="sub-section-card">
+          <div class="sub-section-title">
+            <span>Minor's Birthdate & Age</span>
+            <span class="sub-section-badge">Must be Under 18</span>
+          </div>
+          <div class="input-group">
+            <label>Minor's Date of Birth</label>
+            <div class="dob-group">
+              <select id="minor-dob-month"></select>
+              <select id="minor-dob-day"></select>
+              <select id="minor-dob-year"></select>
+            </div>
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <label for="minor-age-display">Minor's Age</label>
+            <input type="text" id="minor-age-display" readonly placeholder="Auto-calculated from Minor's DOB" style="background: rgba(35,30,25,0.95); cursor: default;">
+            <div id="minor-age-rule-notice" class="age-rule-banner"></div>
+          </div>
+        </div>
+
+        <!-- Guardian Valid ID + DOB & Age -->
+        <div class="sub-section-card">
+          <div class="sub-section-title">
+            <span>Guardian's Valid ID & Birthdate</span>
+            <span class="sub-section-badge">Must be 18+</span>
+          </div>
+          <div class="input-group">
+            <label for="guardian-id-type">Guardian's ID Type (Select Before Scanning)</label>
+            <select id="guardian-id-type">
+              <option value="" disabled selected>Select guardian's valid ID type</option>
+              <option value="PhilSys National ID">PhilSys National ID</option>
+              <option value="Philippine Passport">Philippine Passport</option>
+              <option value="Driver's License">Driver's License (LTO)</option>
+              <option value="UMID">UMID (Unified Multi-Purpose ID)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>Guardian Scan Method</label>
+            <div class="id-mode-tabs">
+              <button type="button" class="id-mode-tab active" id="guardian-mode-upload-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Upload ID Photo</span>
+              </button>
+              <button type="button" class="id-mode-tab" id="guardian-mode-live-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Live Camera Scan</span>
+              </button>
+            </div>
+
+            <div id="guardian-upload-mode-panel">
+              <input type="file" id="guardian-id-front-file" accept="image/*" style="font-size: 0.8rem; color: #bfa181; padding: 6px;">
+            </div>
+
+            <div id="guardian-live-cam-panel" class="live-cam-panel">
+              <div class="live-cam-stage">
+                <video id="guardian-live-cam-video" class="live-cam-video" autoplay playsinline muted></video>
+                <div id="guardian-live-cam-placeholder" class="live-cam-placeholder">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>Tap <strong>Start Camera</strong> and align the front of the Guardian's ID inside the frame.</span>
+                </div>
+                <div id="guardian-live-cam-guide" class="live-cam-guide">
+                  <span class="cam-corner tl"></span>
+                  <span class="cam-corner tr"></span>
+                  <span class="cam-corner bl"></span>
+                  <span class="cam-corner br"></span>
+                  <div id="guardian-live-scan-beam" class="live-scan-beam"></div>
+                </div>
+                <div id="guardian-live-cam-badge" class="live-cam-badge">
+                  <span class="live-dot"></span>
+                  <span id="guardian-live-cam-badge-text">LIVE</span>
+                </div>
+                <div id="guardian-live-cam-hint" class="live-cam-hint">Hold Guardian's ID steady inside frame</div>
+              </div>
+              <div class="live-cam-controls">
+                <button type="button" class="live-cam-btn primary" id="guardian-live-start-btn">Start Camera</button>
+                <button type="button" class="live-cam-btn primary" id="guardian-live-capture-btn" style="display: none;">Capture & Scan</button>
+                <button type="button" class="live-cam-btn toggle-on" id="guardian-live-autoscan-btn" style="display: none;">Auto-Scan: ON</button>
+                <button type="button" class="live-cam-btn" id="guardian-live-flip-btn" style="display: none;">Flip Cam</button>
+                <button type="button" class="live-cam-btn danger" id="guardian-live-stop-btn" style="display: none;">Stop</button>
+              </div>
+            </div>
+
+            <div class="preview-container" id="guardian-preview-wrap">
+              <img id="guardian-front-preview" class="preview-img" alt="Guardian ID Preview">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Guardian's Date of Birth</label>
+            <div class="dob-group">
+              <select id="guardian-dob-month"></select>
+              <select id="guardian-dob-day"></select>
+              <select id="guardian-dob-year"></select>
+            </div>
+            <div id="guardian-scan-status" class="scan-status"></div>
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <label for="guardian-age-display">Guardian's Age</label>
+            <input type="text" id="guardian-age-display" readonly placeholder="Auto-calculated from Guardian's DOB" style="background: rgba(35,30,25,0.95); cursor: default;">
+            <div id="guardian-age-rule-notice" class="age-rule-banner"></div>
+          </div>
+        </div>
+      </div>
+
+      <label class="checkbox-container">
+        <input type="checkbox" id="confirm-check">
+        <span id="confirm-check-label">I confirm that the details above are correct</span>
+      </label>
+      <span id="step3-error" class="error-msg"></span>
+      <div class="btn-container">
+        <button type="button" class="form-btn secondary" onclick="showStep(2)">Back</button>
+        <button type="button" class="form-btn" id="btn-to-step-4">Next: Credentials</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: PROFILE PICTURE, CREDENTIALS & SUMMARY -->
+    <div id="step-4-view" style="display: none;">
+      <div class="progress-indicator" id="step-indicator">Step 4 of 4</div>
+      <h2 id="main-heading">Profile & Credentials</h2>
+      <p class="intro" id="main-intro">Tap the profile circle to choose an avatar or upload your own photo, then create your username and password.</p>
+
+      <div id="credentials-wrapper">
+        <div class="avatar-center-stage">
+          <button type="button" class="avatar-circle-trigger" id="open-avatar-picker-btn" title="Click to choose or change profile picture" aria-label="Choose profile picture">
+            <span class="avatar-circle-inner">
+              <img id="signup-avatar-preview" src="" alt="Profile Picture Preview" style="display: none;">
+              <svg id="signup-avatar-empty-icon" class="avatar-empty-svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <span class="avatar-edge-plus" aria-hidden="true">+</span>
+          </button>
+          <div class="avatar-trigger-hint" id="avatar-trigger-hint">Add Profile Picture</div>
+          <input type="file" id="signup-avatar-file" accept="image/*" style="display: none;">
+        </div>
+
+        <div class="input-group">
+          <label for="new_acct_id">Create Username</label>
+          <input type="text" id="new_acct_id" placeholder="Choose a unique username" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="input-group">
+          <label for="new_acct_pass">Create Password</label>
+          <input type="password" id="new_acct_pass" placeholder="Enter a strong password" autocomplete="new-password">
+          <ul class="password-checklist">
+            <li id="req-length">At least 8 characters</li>
+            <li id="req-upper">Upper case letter</li>
+            <li id="req-lower">Lower case letter</li>
+            <li id="req-number">Number</li>
+            <li id="req-special">Special Character</li>
+          </ul>
+        </div>
+        <div class="input-group">
+          <label for="new_acct_confirm">Confirm Password</label>
+          <input type="password" id="new_acct_confirm" placeholder="Re-enter your password" autocomplete="new-password">
+        </div>
+        <span id="pw-error" class="error-msg"></span>
+        <div class="btn-container">
+          <button type="button" class="form-btn secondary" onclick="showStep(3)">Back</button>
+          <button type="button" class="form-btn" id="complete-btn" disabled>Complete Sign Up</button>
+        </div>
+      </div>
+
+      <!-- SUMMARY VIEW -->
+      <div id="summary-wrapper" style="display: none;">
+        <div class="summary-box">
+          <div class="summary-avatar-wrap">
+            <div class="summary-avatar-circle">
+              <img id="display-avatar" src="" alt="Selected Profile Picture">
+            </div>
+          </div>
+          <div style="text-align: center; color: #bfa181; font-size: 0.85rem; margin-bottom: 10px;">Important Login Credentials</div>
+          <div class="credentials-box">
+            <div class="summary-row">
+              <span class="summary-label">Customer ID:</span>
+              <span class="user-id-highlight" id="display-userid">-</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Username:</span>
+              <span class="user-id-highlight" id="display-username"></span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Password:</span>
+              <span class="user-id-highlight" id="display-password"></span>
+            </div>
+          </div>
+
+          <div class="summary-row">
+            <span class="summary-label">Full Name:</span>
+            <span class="summary-value" id="display-name"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Gender:</span>
+            <span class="summary-value" id="display-gender"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Date of Birth:</span>
+            <span class="summary-value" id="display-dob"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Age:</span>
+            <span class="summary-value" id="display-age"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Account Type:</span>
+            <span class="summary-value" id="display-account-type"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Type of ID:</span>
+            <span class="summary-value" id="display-idtype"></span>
+          </div>
+
+          <div id="summary-guardian-block" style="display: none;">
+            <div class="summary-divider-heading">Guardian's Information</div>
+            <div class="summary-row">
+              <span class="summary-label">Guardian Full Name:</span>
+              <span class="summary-value" id="display-guardian-name"></span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Guardian Gender:</span>
+              <span class="summary-value" id="display-guardian-gender"></span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Guardian Date of Birth:</span>
+              <span class="summary-value" id="display-guardian-dob"></span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Guardian Age:</span>
+              <span class="summary-value" id="display-guardian-age"></span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Guardian ID Type:</span>
+              <span class="summary-value" id="display-guardian-idtype"></span>
+            </div>
+          </div>
+
+          <div class="summary-row">
+            <span class="summary-label">Content Filter:</span>
+            <span class="summary-value" id="display-content-filter"></span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Sign-Up Date:</span>
+            <span class="summary-value" id="display-signup-date"></span>
+          </div>
+        </div>
+        <div class="btn-container">
+          <button type="button" class="form-btn secondary" id="back-to-edit-btn">Edit</button>
+          <button type="button" class="form-btn" id="final-login-btn">Proceed to Login</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-OUT MODAL: AVATAR & DEVICE UPLOAD PICKER -->
+  <div id="avatar-picker-modal" class="signup-modal-overlay">
+    <div class="signup-modal-card avatar-popout-card" onclick="event.stopPropagation()">
+      <div class="avatar-popout-header">
+        <h3>Choose Profile Picture</h3>
+        <button type="button" class="avatar-popout-close" id="close-avatar-picker-btn" title="Close" aria-label="Close">×</button>
+      </div>
+      <div class="avatar-popout-sub">Select an anonymous avatar below or tap the <strong>+</strong> circle to upload a photo from your device.</div>
+      <div class="avatar-popout-grid" id="avatar-popout-grid"></div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL: MINOR AGE >= 18 -> SWITCH TO ADULT SECTION -->
+  <div id="adult-switch-modal" class="signup-modal-overlay">
+    <div class="signup-modal-card">
+      <h3>Switch to Adult Account Section?</h3>
+      <p id="adult-switch-modal-msg"></p>
+      <div class="signup-modal-actions">
+        <button type="button" class="form-btn secondary" id="cancel-switch-adult-btn">Cancel</button>
+        <button type="button" class="form-btn" id="confirm-switch-adult-btn">Confirm & Switch to Adult</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL: ADULT AGE < 18 -> SWITCH TO MINOR SECTION -->
+  <div id="minor-switch-modal" class="signup-modal-overlay">
+    <div class="signup-modal-card">
+      <h3>Switch to Minor Account Section?</h3>
+      <p id="minor-switch-modal-msg"></p>
+      <div class="signup-modal-actions stacked">
+        <button type="button" class="form-btn" id="confirm-switch-minor-own-btn">Minor</button>
+        <button type="button" class="form-btn" id="confirm-switch-minor-guardian-btn">Minor + Guardian's Credentials</button>
+        <button type="button" class="form-btn secondary" id="cancel-switch-minor-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const AVATAR_DIRS = ["../shared/avatars/", "../shared/avatars.jpg/", "../shared/avatars.png/"];
+
+    const PRESET_AVATARS = [
+      { id: "av1", label: "Avatar 1", group: "female", file: "avatar-1.jpg", dirIdx: 0, src: "../shared/avatars/avatar-1.jpg" },
+      { id: "av2", label: "Avatar 2", group: "female", file: "avatar-2.jpg", dirIdx: 0, src: "../shared/avatars/avatar-2.jpg" },
+      { id: "av3", label: "Avatar 3", group: "female", file: "avatar-3.jpg", dirIdx: 0, src: "../shared/avatars/avatar-3.jpg" },
+      { id: "av4", label: "Avatar 4", group: "female", file: "avatar-4.jpg", dirIdx: 0, src: "../shared/avatars/avatar-4.jpg" },
+      { id: "av5", label: "Avatar 5", group: "male", file: "avatar-5.jpg", dirIdx: 0, src: "../shared/avatars/avatar-5.jpg" },
+      { id: "av6", label: "Avatar 6", group: "male", file: "avatar-6.jpg", dirIdx: 0, src: "../shared/avatars/avatar-6.jpg" },
+      { id: "av7", label: "Avatar 7", group: "male", file: "avatar-7.jpg", dirIdx: 0, src: "../shared/avatars/avatar-7.jpg" },
+      { id: "av8", label: "Avatar 8", group: "male", file: "avatar-8.jpg", dirIdx: 0, src: "../shared/avatars/avatar-8.jpg" },
+      { id: "av9", label: "Avatar 9", group: "kid", file: "avatar-9.jpg", dirIdx: 0, src: "../shared/avatars/avatar-9.jpg" },
+      { id: "av10", label: "Avatar 10", group: "kid", file: "avatar-10.jpg", dirIdx: 0, src: "../shared/avatars/avatar-10.jpg" },
+      { id: "av11", label: "Avatar 11", group: "kid", file: "avatar-11.jpg", dirIdx: 0, src: "../shared/avatars/avatar-11.jpg" },
+      { id: "av12", label: "Avatar 12", group: "kid", file: "avatar-12.jpg", dirIdx: 0, src: "../shared/avatars/avatar-12.jpg" }
+    ];
+
+    const regState = {
+      accountChoice: "",
+      ageCategory: "",
+      firstName: "",
+      lastName: "",
+      gender: "",
+      idType: "",
+      finalDOB: "",
+      verifiedAge: "",
+      ageGroup: "",
+      guardianFirstName: "",
+      guardianLastName: "",
+      guardianGender: "",
+      guardianIdType: "",
+      guardianDOB: "",
+      guardianAge: "",
+      profilePhoto: "",
+      profilePhotoType: "",
+      selectedPresetId: "",
+      idScanStatus: "idle",
+      idLastVerifiedKey: "",
+      idCapturedBlob: null,
+      guardianIdScanStatus: "idle",
+      guardianIdLastVerifiedKey: "",
+      guardianIdCapturedBlob: null
+    };
+
+    const scannerControllers = [];
+    let pendingAdultSwitchCallback = null;
+
+    function stopAllLiveCameras() {
+      scannerControllers.forEach((ctrl) => {
+        if (ctrl && typeof ctrl.stopCamera === "function") ctrl.stopCamera();
+      });
+    }
+
+    function resolveAccountTypeLabel(choice, ageGroup) {
+      if (choice === "MINOR_GUARDIAN") return "MINOR + Guardian's Credentials";
+      if (choice === "MINOR_OWN" || ageGroup === "MINOR") return "MINOR";
+      return "ADULT";
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str === undefined || str === null ? "" : str);
+      return div.innerHTML;
+    }
+
+    // ================= PROFILE CIRCLE & POP-OUT AVATAR PICKER =================
+    function tryFallbackAvatarDir(av, imgEl) {
+      if (!av || !imgEl) return;
+      const currentIdx = parseInt(imgEl.dataset.dirIdx || String(av.dirIdx || 0), 10);
+      const nextIdx = currentIdx + 1;
+      if (nextIdx >= AVATAR_DIRS.length) {
+        imgEl.onerror = null;
+        return;
+      }
+      imgEl.dataset.dirIdx = String(nextIdx);
+      const nextSrc = AVATAR_DIRS[nextIdx] + av.file;
+      if (nextIdx > av.dirIdx) {
+        av.dirIdx = nextIdx;
+        av.src = nextSrc;
+      }
+      imgEl.src = nextSrc;
+
+      if (regState.profilePhotoType === "preset" && regState.selectedPresetId === av.id) {
+        regState.profilePhoto = av.src;
+        const preview = $("signup-avatar-preview");
+        if (preview && preview !== imgEl) {
+          preview.dataset.dirIdx = String(av.dirIdx);
+          preview.src = av.src;
+        }
+      }
+    }
+
+    $("signup-avatar-preview").addEventListener("error", function () {
+      if (regState.profilePhotoType !== "preset") return;
+      const av = PRESET_AVATARS.find((a) => a.id === regState.selectedPresetId);
+      if (av) tryFallbackAvatarDir(av, this);
+    });
+
+    function updateProfileCircleDisplay() {
+      const preview = $("signup-avatar-preview");
+      const emptyIcon = $("signup-avatar-empty-icon");
+      const hint = $("avatar-trigger-hint");
+
+      if (regState.profilePhoto) {
+        const av = PRESET_AVATARS.find((a) => a.id === regState.selectedPresetId);
+        preview.dataset.dirIdx = av ? String(av.dirIdx) : "0";
+        preview.src = regState.profilePhoto;
+        preview.style.display = "block";
+        emptyIcon.style.display = "none";
+        hint.innerText = "Click circle to change photo";
+      } else {
+        preview.src = "";
+        preview.style.display = "none";
+        emptyIcon.style.display = "block";
+        hint.innerText = "Add Profile Picture";
+      }
+    }
+
+    function setSelectedAvatar(src, type, presetId) {
+      regState.profilePhoto = src;
+      regState.profilePhotoType = type;
+      regState.selectedPresetId = presetId || "";
+      updateProfileCircleDisplay();
+      closeAvatarPickerModal();
+    }
+
+    function renderAvatarPopoutGrid() {
+      const grid = $("avatar-popout-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      PRESET_AVATARS.forEach((av, idx) => {
+        const isSel = regState.profilePhotoType === "preset" && regState.selectedPresetId === av.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "avatar-thumb-btn" + (isSel ? " selected" : "");
+        btn.style.animationDelay = (idx * 18) + "ms";
+        btn.title = av.label;
+        btn.setAttribute("aria-label", av.label);
+
+        const img = document.createElement("img");
+        img.src = av.src;
+        img.alt = av.label;
+        img.dataset.dirIdx = String(av.dirIdx);
+        img.onerror = function () {
+          tryFallbackAvatarDir(av, img);
+        };
+
+        btn.appendChild(img);
+        btn.addEventListener("click", () => {
+          setSelectedAvatar(av.src, "preset", av.id);
+        });
+        grid.appendChild(btn);
+      });
+
+      const uploadBtn = document.createElement("button");
+      uploadBtn.type = "button";
+      uploadBtn.className = "avatar-upload-circle-btn";
+      uploadBtn.style.animationDelay = (PRESET_AVATARS.length * 18) + "ms";
+      uploadBtn.title = "Upload photo from your device";
+      uploadBtn.setAttribute("aria-label", "Upload photo from your device");
+      uploadBtn.innerHTML = '<span class="upload-plus-glyph">+</span>';
+      uploadBtn.addEventListener("click", () => {
+        const fileInp = $("signup-avatar-file");
+        if (fileInp) {
+          fileInp.value = "";
+          fileInp.click();
+        }
+      });
+      grid.appendChild(uploadBtn);
+    }
+
+    function openAvatarPickerModal() {
+      renderAvatarPopoutGrid();
+      $("avatar-picker-modal").classList.add("open");
+    }
+
+    function closeAvatarPickerModal() {
+      $("avatar-picker-modal").classList.remove("open");
+    }
+
+    $("open-avatar-picker-btn").addEventListener("click", openAvatarPickerModal);
+    $("close-avatar-picker-btn").addEventListener("click", closeAvatarPickerModal);
+    $("avatar-picker-modal").addEventListener("click", closeAvatarPickerModal);
+
+    function pickFallbackRandomAvatar() {
+      let pool = PRESET_AVATARS;
+      const ageNum = parseInt(regState.verifiedAge || "18", 10);
+      if (!isNaN(ageNum) && ageNum < 10) {
+        pool = PRESET_AVATARS.filter((a) => a.group === "kid");
+      } else if (regState.gender === "Female") {
+        pool = PRESET_AVATARS.filter((a) => a.group === "female");
+      } else if (regState.gender === "Male") {
+        pool = PRESET_AVATARS.filter((a) => a.group === "male");
+      }
+      if (!pool.length) pool = PRESET_AVATARS;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      regState.profilePhoto = chosen.src;
+      regState.profilePhotoType = "preset";
+      regState.selectedPresetId = chosen.id;
+      updateProfileCircleDisplay();
+    }
+
+    function compressAvatarImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read file."));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image file."));
+          img.onload = () => {
+            try {
+              const size = 320;
+              const side = Math.min(img.width, img.height);
+              const sx = Math.floor((img.width - side) / 2);
+              const sy = Math.floor((img.height - side) / 2);
+              const canvas = document.createElement("canvas");
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext("2d");
+              ctx.imageSmoothingQuality = "high";
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+              resolve(canvas.toDataURL("image/jpeg", 0.84));
+            } catch (e) {
+              resolve(ev.target.result);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    $("signup-avatar-file").addEventListener("change", async function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressAvatarImageFile(file);
+        setSelectedAvatar(dataUrl, "custom", "");
+      } catch (err) {
+        $("pw-error").innerText = "Could not load the selected image. Please try another photo.";
+      }
+    });
+
+    function showStep(stepNum) {
+      if (stepNum !== 3) {
+        stopAllLiveCameras();
+      }
+      [1, 2, 3, 4].forEach((n) => {
+        $("step-" + n + "-view").style.display = (n === stepNum) ? "block" : "none";
+      });
+      const box = $("signup-container");
+      const isGuardianMode = regState.accountChoice === "MINOR_GUARDIAN" && (stepNum === 2 || stepNum === 3);
+      if (box) box.classList.toggle("wide-guardian", isGuardianMode);
+
+      if (stepNum === 4) {
+        updateProfileCircleDisplay();
+      }
+    }
+
+    function applyAccountModeUI() {
+      const choice = regState.accountChoice;
+      const isGuardian = choice === "MINOR_GUARDIAN";
+
+      $("step2-heading").innerText = isGuardian ? "Minor & Guardian Details" : "Your Details";
+      $("step2-intro").innerText = isGuardian
+        ? "Enter the same personal details for both the Minor (under 18) and the Guardian (18+)."
+        : "Enter your name and gender to continue your registration.";
+
+      $("primary-details-block").classList.toggle("sub-section-card", isGuardian);
+      $("primary-details-title").style.display = isGuardian ? "flex" : "none";
+      $("label-firstname").innerText = isGuardian ? "Minor's First Name" : "First Name";
+      $("label-lastname").innerText = isGuardian ? "Minor's Last Name" : "Last Name";
+      $("label-gender").innerText = isGuardian ? "Minor's Gender" : "Gender";
+      $("guardian-details-block").style.display = isGuardian ? "block" : "none";
+
+      $("step3-heading").innerText = isGuardian
+        ? "Minor & Guardian Verification"
+        : (choice === "ADULT" ? "Adult ID & Age Verification" : "Minor ID & Age Verification");
+
+      if (isGuardian) {
+        $("step3-intro").innerText = "Provide the Minor's birthdate (under 18), select the Guardian's ID type, then upload a photo or use Live Camera Scan.";
+      } else if (choice === "ADULT") {
+        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan. We verify the ID format, check your name, and auto-fill your birthdate and age (18+ required).";
+      } else {
+        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan (PhilSys National ID or Philippine Passport).";
+      }
+
+      $("standard-verify-section").style.display = isGuardian ? "none" : "block";
+      $("guardian-verify-section").style.display = isGuardian ? "block" : "none";
+      $("confirm-check-label").innerText = isGuardian
+        ? "I confirm that both the Minor's and Guardian's details above are accurate"
+        : "I confirm that the details above are correct";
+
+      $("step3-error").innerText = "";
+    }
+
+    const CHOICES = [
+      ["ADULT", "Adult (18+)", "18 years old and above. Verify with your PhilSys National ID, Philippine Passport, Driver's License, or UMID."],
+      ["MINOR_OWN", "Minor (Under 18)", "Under 18 with your own PhilSys National ID or Philippine Passport. Mature content is automatically filtered out."],
+      ["MINOR_GUARDIAN", "Minor + Guardian's Credentials", "Under 18 using your guardian's valid ID. Collects personal details for both Minor and Guardian."]
+    ];
+
+    $("choices-list").innerHTML = CHOICES.map(([v, title, desc]) => {
+      return (
+        '<label class="choice">' +
+          '<input type="radio" name="acct" value="' + v + '">' +
+          '<div><strong>' + title + '</strong><span>' + desc + '</span></div>' +
+        '</label>'
+      );
+    }).join("");
+
+    function syncStep1SelectionVisual(value) {
+      document.querySelectorAll('input[name="acct"]').forEach((r) => {
+        r.checked = (r.value === value);
+        r.closest(".choice").classList.toggle("selected", r.value === value);
+      });
+      const note = $("choice-note");
+      if (value === "MINOR_OWN") {
+        note.innerText = "Users under 18 will automatically have mature (18+) content filtered out. If your verified age is 18 or above, you will be prompted to confirm switching to the Adult section.";
+        note.style.display = "block";
+      } else if (value === "MINOR_GUARDIAN") {
+        note.innerText = "You will provide full details for both the Minor (under 18) and the Guardian (18+), verified using the Guardian's valid ID. Mature content stays hidden by default.";
+        note.style.display = "block";
+      } else if (value === "ADULT") {
+        note.innerText = "Requires verified age of 18 years old or above. Users below 18 will be prompted to switch to Minor or Minor + Guardian's Credentials.";
+        note.style.display = "block";
+      } else {
+        note.style.display = "none";
+      }
+    }
+
+    document.querySelectorAll('input[name="acct"]').forEach((radio) => {
+      radio.addEventListener("change", () => syncStep1SelectionVisual(radio.value));
+    });
+
+    $("btn-to-step-2").addEventListener("click", () => {
+      const sel = document.querySelector('input[name="acct"]:checked');
+      if (!sel) {
+        $("step1-error").innerText = "Please choose an account type.";
+        return;
+      }
+      $("step1-error").innerText = "";
+      regState.accountChoice = sel.value;
+      regState.ageCategory = sel.value === "ADULT" ? "ADULT" : "MINOR";
+      $("switch-notice-banner").className = "age-rule-banner";
+      $("switch-notice-banner").innerText = "";
+      applyAccountModeUI();
+      showStep(2);
+    });
+
+    $("btn-to-step-3").addEventListener("click", () => {
+      const fn = $("firstname").value.trim();
+      const ln = $("lastname").value.trim();
+      const gen = $("gender").value;
+
+      if (!fn || !ln || !gen) {
+        $("step2-error").innerText = regState.accountChoice === "MINOR_GUARDIAN"
+          ? "Please fill out the Minor's first name, last name, and gender."
+          : "Please fill out your name and gender before proceeding.";
+        return;
+      }
+
+      if (regState.accountChoice === "MINOR_GUARDIAN") {
+        const gFn = $("guardian-firstname").value.trim();
+        const gLn = $("guardian-lastname").value.trim();
+        const gGen = $("guardian-gender").value;
+        if (!gFn || !gLn || !gGen) {
+          $("step2-error").innerText = "Please fill out the Guardian's first name, last name, and gender.";
+          return;
+        }
+        regState.guardianFirstName = gFn;
+        regState.guardianLastName = gLn;
+        regState.guardianGender = gGen;
+      } else {
+        regState.guardianFirstName = "";
+        regState.guardianLastName = "";
+        regState.guardianGender = "";
+      }
+
+      $("step2-error").innerText = "";
+      regState.firstName = fn;
+      regState.lastName = ln;
+      regState.gender = gen;
+      applyAccountModeUI();
+      showStep(3);
+
+      // Re-verify existing uploaded or captured ID if Name changed in Step 2
+      if (regState.accountChoice === "MINOR_GUARDIAN") {
+        updateMinorAge();
+        updateGuardianAge();
+        const gKey = ($("guardian-id-type").value + "|" + regState.guardianFirstName + "|" + regState.guardianLastName).toLowerCase();
+        const guardCtrl = scannerControllers[1];
+        if (guardCtrl && guardCtrl.hasImage() && regState.guardianIdLastVerifiedKey !== gKey) {
+          guardCtrl.rescanCurrentImage();
+        }
+      } else {
+        updateStandardAge();
+        const uKey = ($("id-type").value + "|" + regState.firstName + "|" + regState.lastName).toLowerCase();
+        const stdCtrl = scannerControllers[0];
+        if (stdCtrl && stdCtrl.hasImage() && regState.idLastVerifiedKey !== uKey) {
+          stdCtrl.rescanCurrentImage();
+        }
+      }
+    });
+
+    // ================= DOB DROPDOWNS =================
+    const MONTHS = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const currentYear = new Date().getFullYear();
+
+    function populateDobSelects(monthId, dayId, yearId) {
+      $(monthId).innerHTML = '<option value="" disabled selected>Month</option>' +
+        MONTHS.map((m, i) => '<option value="' + i + '">' + m + '</option>').join("");
+      $(dayId).innerHTML = '<option value="" disabled selected>Day</option>' +
+        Array.from({ length: 31 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join("");
+      let yearOpts = '<option value="" disabled selected>Year</option>';
+      for (let y = currentYear; y >= currentYear - 100; y--) {
+        yearOpts += '<option value="' + y + '">' + y + '</option>';
+      }
+      $(yearId).innerHTML = yearOpts;
+    }
+
+    populateDobSelects("dob-month", "dob-day", "dob-year");
+    populateDobSelects("minor-dob-month", "minor-dob-day", "minor-dob-year");
+    populateDobSelects("guardian-dob-month", "guardian-dob-day", "guardian-dob-year");
+
+    function computeAgeFromSelects(monthId, dayId, yearId) {
+      const m = $(monthId).value;
+      const d = $(dayId).value;
+      const y = $(yearId).value;
+      if (m === "" || d === "" || y === "") {
+        return { status: "empty", age: null, formattedDOB: "" };
+      }
+      const mi = +m;
+      const di = +d;
+      const yi = +y;
+      const check = new Date(yi, mi, di);
+      if (check.getFullYear() !== yi || check.getMonth() !== mi || check.getDate() !== di) {
+        return { status: "invalid", age: null, formattedDOB: "" };
+      }
+      const today = new Date();
+      if (check > today) {
+        return { status: "future", age: null, formattedDOB: "" };
+      }
+      let age = today.getFullYear() - yi;
+      if (today.getMonth() < mi || (today.getMonth() === mi && today.getDate() < di)) {
+        age--;
+      }
+      return {
+        status: "valid",
+        age: age,
+        formattedDOB: MONTHS[mi] + " " + di + ", " + yi
+      };
+    }
+
+    function setBanner(elId, cls, msg) {
+      const el = $(elId);
+      if (!el) return;
+      el.className = "age-rule-banner" + (cls ? " " + cls : "");
+      el.innerText = msg || "";
+    }
+
+    function updateStandardAge() {
+      const res = computeAgeFromSelects("dob-month", "dob-day", "dob-year");
+      const disp = $("age-display");
+      disp.classList.remove("err-field");
+      setBanner("age-rule-notice", "", "");
+
+      if (res.status === "empty") {
+        disp.value = "";
+        regState.verifiedAge = "";
+        regState.finalDOB = "";
+        return;
+      }
+      if (res.status === "invalid") {
+        disp.value = "Invalid date";
+        disp.classList.add("err-field");
+        regState.verifiedAge = "";
+        return;
+      }
+      if (res.status === "future") {
+        disp.value = "Future date";
+        disp.classList.add("err-field");
+        regState.verifiedAge = "";
+        return;
+      }
+
+      disp.value = res.age + " years old";
+      regState.verifiedAge = String(res.age);
+      regState.finalDOB = res.formattedDOB;
+      regState.ageGroup = res.age < 18 ? "MINOR" : "ADULT";
+
+      if (regState.accountChoice === "ADULT") {
+        if (res.age < 18) {
+          disp.classList.add("err-field");
+          setBanner(
+            "age-rule-notice",
+            "warn",
+            "Age " + res.age + " is below 18. Click Next to switch to Minor or Minor + Guardian's Credentials."
+          );
+        } else {
+          setBanner(
+            "age-rule-notice",
+            "ok",
+            "Verified Adult age (" + res.age + " years old). Full catalog access enabled."
+          );
+        }
+      } else if (regState.accountChoice === "MINOR_OWN") {
+        if (res.age >= 18) {
+          setBanner(
+            "age-rule-notice",
+            "warn",
+            "Calculated age is " + res.age + " (18 or above). Click Next to confirm switching to the Adult account section."
+          );
+        } else {
+          setBanner(
+            "age-rule-notice",
+            "info",
+            "Minor account verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out."
+          );
+        }
+      }
+    }
+
+    function updateMinorAge() {
+      const res = computeAgeFromSelects("minor-dob-month", "minor-dob-day", "minor-dob-year");
+      const disp = $("minor-age-display");
+      disp.classList.remove("err-field");
+      setBanner("minor-age-rule-notice", "", "");
+
+      if (res.status === "empty") {
+        disp.value = "";
+        regState.verifiedAge = "";
+        regState.finalDOB = "";
+        return;
+      }
+      if (res.status === "invalid" || res.status === "future") {
+        disp.value = res.status === "invalid" ? "Invalid date" : "Future date";
+        disp.classList.add("err-field");
+        regState.verifiedAge = "";
+        return;
+      }
+
+      disp.value = res.age + " years old";
+      regState.verifiedAge = String(res.age);
+      regState.finalDOB = res.formattedDOB;
+      regState.ageGroup = res.age < 18 ? "MINOR" : "ADULT";
+
+      if (res.age >= 18) {
+        setBanner(
+          "minor-age-rule-notice",
+          "warn",
+          "Entered age is " + res.age + " (18 or above). Since the user is 18+, click Next to confirm switching to the Adult section."
+        );
+      } else {
+        setBanner(
+          "minor-age-rule-notice",
+          "info",
+          "Minor verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out by default."
+        );
+      }
+    }
+
+    function updateGuardianAge() {
+      const res = computeAgeFromSelects("guardian-dob-month", "guardian-dob-day", "guardian-dob-year");
+      const disp = $("guardian-age-display");
+      disp.classList.remove("err-field");
+      setBanner("guardian-age-rule-notice", "", "");
+
+      if (res.status === "empty") {
+        disp.value = "";
+        regState.guardianAge = "";
+        regState.guardianDOB = "";
+        return;
+      }
+      if (res.status === "invalid" || res.status === "future") {
+        disp.value = res.status === "invalid" ? "Invalid date" : "Future date";
+        disp.classList.add("err-field");
+        regState.guardianAge = "";
+        return;
+      }
+
+      disp.value = res.age + " years old";
+      regState.guardianAge = String(res.age);
+      regState.guardianDOB = res.formattedDOB;
+
+      if (res.age < 18) {
+        disp.classList.add("err-field");
+        setBanner(
+          "guardian-age-rule-notice",
+          "err",
+          "Guardian's age is " + res.age + " (below 18). A guardian must be 18 years old or above."
+        );
+      } else {
+        setBanner(
+          "guardian-age-rule-notice",
+          "ok",
+          "Guardian age verified (" + res.age + " years old)."
+        );
+      }
+    }
+
+    ["dob-month", "dob-day", "dob-year"].forEach((id) => $(id).addEventListener("change", updateStandardAge));
+    ["minor-dob-month", "minor-dob-day", "minor-dob-year"].forEach((id) => $(id).addEventListener("change", updateMinorAge));
+    ["guardian-dob-month", "guardian-dob-day", "guardian-dob-year"].forEach((id) => $(id).addEventListener("change", updateGuardianAge));
+
+    // ================= 3-STAGE FORMAT-AWARE UPLOAD + LIVE CAMERA OCR SCANNER =================
+    const ID_DISPLAY_NAMES = {
+      "PhilSys National ID": "PhilSys National ID",
+      "Philippine Passport": "Philippine Passport",
+      "Driver's License": "Driver's License (LTO)",
+      "UMID": "UMID (Unified Multi-Purpose ID)"
+    };
+
+    const MONTH_CORE = "(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)";
+    const MONTH_IDX = {
+      JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+      JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+    };
+
+    function loadImageElement(fileOrBlob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(fileOrBlob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    function processSourceToCanvas(srcEl, srcW, srcH, mode, cropRect) {
+      const crop = cropRect || { sx: 0, sy: 0, sw: srcW, sh: srcH };
+      const targetWidth = (mode === "sharp" || mode === "adaptive_hi") ? 2400 : 1850;
+      let scale = Math.max(1, targetWidth / crop.sw);
+      scale = Math.min(scale, 3.5, 3200 / Math.max(crop.sw, crop.sh));
+      const w = Math.max(1, Math.round(crop.sw * scale));
+      const h = Math.max(1, Math.round(crop.sh * scale));
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(srcEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
+
+      if (mode === "original") return c;
+
+      const img = ctx.getImageData(0, 0, w, h);
+      const px = img.data;
+      const gray = new Uint8ClampedArray(w * h);
+      const hist = new Array(256).fill(0);
+
+      const useInkChannel = (mode === "ink" || mode === "adaptive_hi");
+      for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+        const g = useInkChannel
+          ? Math.max(px[i], px[i + 1], px[i + 2])
+          : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+        gray[j] = g;
+        hist[g]++;
+      }
+
+      const total = w * h;
+      let acc = 0, lo = 0, hi = 255;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc >= total * 0.02) { lo = v; break; }
+      }
+      acc = 0;
+      for (let v = 255; v >= 0; v--) {
+        acc += hist[v];
+        if (acc >= total * 0.02) { hi = v; break; }
+      }
+      if (hi <= lo) { lo = 0; hi = 255; }
+      for (let j = 0; j < gray.length; j++) {
+        let g = (gray[j] - lo) * 255 / (hi - lo);
+        gray[j] = g < 0 ? 0 : (g > 255 ? 255 : g);
+      }
+
+      if (mode === "ink" || mode === "enhanced") {
+        for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+          px[i] = px[i + 1] = px[i + 2] = gray[j];
+          px[i + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+      }
+
+      if (mode === "sharp") {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            let val = gray[idx];
+            if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+              val = 5 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
+              val = val < 0 ? 0 : (val > 255 ? 255 : val);
+            }
+            const p = idx * 4;
+            px[p] = px[p + 1] = px[p + 2] = val;
+            px[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+      }
+
+      const stride = w + 1;
+      const integral = new Float64Array(stride * (h + 1));
+      for (let y = 1; y <= h; y++) {
+        let rowSum = 0;
+        const grayRowOffset = (y - 1) * w;
+        const currRow = y * stride;
+        const prevRow = (y - 1) * stride;
+        for (let x = 1; x <= w; x++) {
+          rowSum += gray[grayRowOffset + x - 1];
+          integral[currRow + x] = integral[prevRow + x] + rowSum;
+        }
+      }
+
+      const radius = Math.max(12, Math.round(Math.min(w, h) * 0.018));
+      const thresholdFactor = mode === "adaptive_hi" ? 0.89 : 0.87;
+      for (let y = 0; y < h; y++) {
+        const y1 = Math.max(0, y - radius);
+        const y2 = Math.min(h - 1, y + radius);
+        const row1 = y1 * stride;
+        const row2 = (y2 + 1) * stride;
+        for (let x = 0; x < w; x++) {
+          const x1 = Math.max(0, x - radius);
+          const x2 = Math.min(w - 1, x + radius);
+          const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+          const sum = integral[row2 + x2 + 1] - integral[row1 + x2 + 1] - integral[row2 + x1] + integral[row1 + x1];
+          const localMean = sum / area;
+          const idx = y * w + x;
+          const bw = gray[idx] < localMean * thresholdFactor ? 0 : 255;
+          const p = idx * 4;
+          px[p] = px[p + 1] = px[p + 2] = bw;
+          px[p + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    }
+
+    async function makeCanvas(fileOrBlob, mode) {
+      let srcImg = null;
+      let isBitmap = false;
+      try {
+        if (typeof createImageBitmap === "function") {
+          srcImg = await createImageBitmap(fileOrBlob);
+          isBitmap = true;
+        } else {
+          srcImg = await loadImageElement(fileOrBlob);
+        }
+      } catch (e) {
+        srcImg = await loadImageElement(fileOrBlob);
+      }
+
+      try {
+        return processSourceToCanvas(srcImg, srcImg.width, srcImg.height, mode, null);
+      } finally {
+        if (isBitmap && srcImg && typeof srcImg.close === "function") {
+          srcImg.close();
+        }
+      }
+    }
+
+    // Crops the live video frame to match the displayed ID card frame (object-fit: cover)
+    function captureFramedVideoBlob(videoEl) {
+      return new Promise((resolve, reject) => {
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        if (!vw || !vh) {
+          reject(new Error("Camera frame not ready."));
+          return;
+        }
+        const targetRatio = 1.586;
+        const videoRatio = vw / vh;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (videoRatio > targetRatio) {
+          sw = Math.round(vh * targetRatio);
+          sx = Math.round((vw - sw) / 2);
+        } else {
+          sh = Math.round(vw / targetRatio);
+          sy = Math.round((vh - sh) / 2);
+        }
+
+        const outW = Math.min(1800, Math.max(1200, sw));
+        const outH = Math.round(outW / targetRatio);
+        const canvas = document.createElement("canvas");
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("Could not capture camera image."));
+          },
+          "image/jpeg",
+          0.92
+        );
+      });
+    }
+
+    // --- STAGE 1: STRICT ID TYPE / FORMAT DETECTION ---
+    function detectUploadedIdType(rawTextsArray) {
+      const combined = (Array.isArray(rawTextsArray) ? rawTextsArray.join("\n") : String(rawTextsArray || "")).toUpperCase();
+      const flat = combined.replace(/\s+/g, " ");
+      const compact = combined.replace(/\s+/g, "");
+
+      const scores = {
+        "PhilSys National ID": 0,
+        "Philippine Passport": 0,
+        "Driver's License": 0,
+        "UMID": 0
+      };
+
+      const rules = {
+        "PhilSys National ID": [
+          [/PAMBANSANG/, 45],
+          [/PAGKAKAKILANLAN/, 50],
+          [/PHILIPPINE\s+IDENTIFICATION/, 50],
+          [/IDENTIFICATION\s+CARD/, 30],
+          [/PHILSYS/, 45],
+          [/MGA\s+PANGALAN/, 35],
+          [/GITNANG\s+APELYIDO/, 35],
+          [/TIRAHAN/, 30],
+          [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]
+        ],
+        "Philippine Passport": [
+          [/PASAPORTE/, 50],
+          [/PASSPORT/, 50],
+          [/KODIGO\s+NG\s+BANSA/, 40],
+          [/COUNTRY\s+CODE/, 30],
+          [/NASYONALIDAD/, 35],
+          [/PAGKAKALOOB/, 40],
+          [/PAGKAWALANG\s+BISA/, 40],
+          [/MAYKAPANGYARIHANG/, 40],
+          [/ISSUING\s+AUTHORITY/, 35],
+          [/\bDFA\b/, 35],
+          [/PANGGITNANG/, 35],
+          [/LUGAR\s+NG\s+KAPANGANAKAN/, 30],
+          [/PLACE\s+OF\s+BIRTH/, 25],
+          [/\bP[0-9O]{7}[A-Z]\b/, 40]
+        ],
+        "Driver's License": [
+          [/DRIVER'?S?\s+LICENSE/, 55],
+          [/LAND\s+TRANSPORTATION/, 50],
+          [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45],
+          [/NON[-\s]?PROFESSIONAL/, 45],
+          [/PROFESSIONAL\s+DRIVER/, 45],
+          [/STUDENT[-\s]?DRIVER/, 45],
+          [/\bLTO\b/, 40],
+          [/LICENSE\s+NO/, 40],
+          [/AGENCY\s+CODE/, 35],
+          [/RESTRICTIONS/, 30],
+          [/BLOOD\s+TYPE/, 30],
+          [/EYES\s+COLOR/, 30],
+          [/SIGNATURE\s+OF\s+LICENSEE/, 35],
+          [/WEIGHT\s*\(KG\)|HEIGHT\s*\(M\)/, 25],
+          [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
+        ],
+        "UMID": [
+          [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60],
+          [/MULTI[-\s]?PURPOSE\s+ID/, 50],
+          [/\bUMID\b/, 50],
+          [/\bCRN\b/, 45],
+          [/CRN[\s\-:]*\d{4}[\s\-]+\d{7}[\s\-]+\d/, 60],
+          [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]
+        ]
+      };
+
+      Object.keys(rules).forEach((type) => {
+        rules[type].forEach(([re, weight]) => {
+          if (re.test(flat)) scores[type] += weight;
+        });
+      });
+
+      if (/P<PHL|P[<\s]PHL/.test(compact) || /PHL\d{6}\d[MFX<]/.test(compact)) {
+        scores["Philippine Passport"] += 65;
+      }
+
+      if (
+        /\bSURNAME\b/.test(flat) &&
+        /\bGIVEN\s+NAME\b/.test(flat) &&
+        /\bMIDDLE\s+NAME\b/.test(flat) &&
+        !/APELYIDO|PANGALAN|PASAPORTE|PASSPORT|DRIVER|TRANSPORTATION/.test(flat)
+      ) {
+        scores["UMID"] += 25;
+      }
+
+      const ranked = Object.keys(scores)
+        .map((type) => ({ type: type, score: scores[type] }))
+        .sort((a, b) => b.score - a.score);
+
+      const best = ranked[0];
+      const second = ranked[1];
+      const detectedType = best.score >= 25 ? best.type : null;
+
+      return {
+        detectedType: detectedType,
+        bestScore: best.score,
+        secondScore: second ? second.score : 0,
+        scores: scores
+      };
+    }
+
+    // --- STAGE 2: NORMALIZATION & FUZZY NAME VERIFICATION ---
+    function normalizeAlphaText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/P<PHL/g, "P PHL ")
+        .replace(/</g, " ")
+        .replace(/0/g, "O")
+        .replace(/[1|!]/g, "I")
+        .replace(/5/g, "S")
+        .replace(/8/g, "B")
+        .replace(/[^A-Z\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      let prev = new Array(n + 1);
+      let curr = new Array(n + 1);
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      for (let i = 1; i <= m; i++) {
+        curr[0] = i;
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        }
+        const tmp = prev;
+        prev = curr;
+        curr = tmp;
+      }
+      return prev[n];
+    }
+
+    function matchSingleNameWord(targetWord, ocrTokens, ocrSquashed) {
+      if (!targetWord) return true;
+      const len = targetWord.length;
+      if (ocrTokens.includes(targetWord)) return true;
+      if (len >= 4 && ocrSquashed.includes(targetWord)) return true;
+
+      const maxDist = len <= 3 ? 0 : (len <= 6 ? 1 : 2);
+      if (maxDist === 0) {
+        return ocrTokens.some((tok) => tok === targetWord);
+      }
+      for (let i = 0; i < ocrTokens.length; i++) {
+        const tok = ocrTokens[i];
+        if (Math.abs(tok.length - len) > maxDist) continue;
+        if (levenshteinDistance(targetWord, tok) <= maxDist) return true;
+      }
+      for (let i = 0; i < ocrTokens.length - 1; i++) {
+        const merged = ocrTokens[i] + ocrTokens[i + 1];
+        if (Math.abs(merged.length - len) > maxDist) continue;
+        if (levenshteinDistance(targetWord, merged) <= maxDist) return true;
+      }
+      return false;
+    }
+
+    function matchNamePartAgainstOcr(expectedPart, ocrTokens, ocrSquashed) {
+      const cleaned = normalizeAlphaText(expectedPart);
+      if (!cleaned) return false;
+      const partSquashed = cleaned.replace(/\s+/g, "");
+      if (partSquashed.length >= 4 && ocrSquashed.includes(partSquashed)) {
+        return true;
+      }
+      const rawWords = cleaned.split(" ").filter(Boolean);
+      const suffixes = new Set(["JR", "SR", "II", "III", "IV", "V"]);
+      const coreWords = rawWords.filter((w) => !suffixes.has(w));
+      const wordsToCheck = coreWords.length ? coreWords : rawWords;
+      return wordsToCheck.every((word) => matchSingleNameWord(word, ocrTokens, ocrSquashed));
+    }
+
+    function verifyUserInfoOnId(rawOcrText, expectedFirstName, expectedLastName) {
+      const ocrNorm = normalizeAlphaText(rawOcrText);
+      const ocrTokens = ocrNorm ? ocrNorm.split(" ").filter(Boolean) : [];
+      const ocrSquashed = ocrTokens.join("");
+      const firstMatched = matchNamePartAgainstOcr(expectedFirstName, ocrTokens, ocrSquashed);
+      const lastMatched = matchNamePartAgainstOcr(expectedLastName, ocrTokens, ocrSquashed);
+      return {
+        firstMatched: firstMatched,
+        lastMatched: lastMatched,
+        allMatched: firstMatched && lastMatched
+      };
+    }
+
+    // --- STAGE 3: ID-FORMAT-SPECIFIC BIRTHDATE EXTRACTION ---
+    function isPlausibleBirthDate(y, m, d) {
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return false;
+      const dt = new Date(y, m, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m || dt.getDate() !== d) return false;
+      const now = new Date();
+      if (dt > now) return false;
+      const ageYears = now.getFullYear() - y;
+      return ageYears >= 0 && ageYears <= 115;
+    }
+
+    function normalizeTwoDigitYear(yearStr) {
+      if (yearStr.length === 4) return +yearStr;
+      const cy = new Date().getFullYear();
+      let fy = Math.floor(cy / 100) * 100 + +yearStr;
+      if (fy > cy) fy -= 100;
+      return fy;
+    }
+
+    function fixOcrMonthTypos(str) {
+      return String(str || "")
+        .replace(/(^|[^A-Z])0CT(OBER)?(?![A-Z])/g, "$1OCT$2")
+        .replace(/(^|[^A-Z])N0V(EMBER)?(?![A-Z])/g, "$1NOV$2")
+        .replace(/(^|[^A-Z])FE8(RUARY)?(?![A-Z])/g, "$1FEB$2")
+        .replace(/(^|[^A-Z])5EP(T(?:EMBER)?)?(?![A-Z])/g, "$1SEP$2")
+        .replace(/(^|[^A-Z])JU1(Y)?(?![A-Z])/g, "$1JUL$2")
+        .replace(/(^|[^A-Z])APRI1(?![A-Z])/g, "$1APRIL")
+        .replace(/(^|[^A-Z])M4Y(?![A-Z])/g, "$1MAY")
+        .replace(/(^|[^A-Z])M4R(CH)?(?![A-Z])/g, "$1MAR$2");
+    }
+
+    function normalizeDateDigitsInText(str, dotMatrixMode) {
+      const pattern = dotMatrixMode ? /\b[0-9OQILSBZDGA]{2,4}\b/g : /\b[0-9OQILSB]{2,4}\b/g;
+      return String(str || "").replace(pattern, (tok) => {
+        if (!/\d/.test(tok)) return tok;
+        if (/^\d+(?:ST|ND|RD|TH)$/.test(tok)) return tok;
+        let out = tok
+          .replace(/[OQ]/g, "0")
+          .replace(/[IL]/g, "1")
+          .replace(/S/g, "5")
+          .replace(/B/g, "8");
+        if (dotMatrixMode) {
+          out = out.replace(/D/g, "0").replace(/Z/g, "2").replace(/G/g, "6");
+        }
+        return out;
+      });
+    }
+
+    function extractBirthDateByIdFormat(raw, idType) {
+      const upperRaw = String(raw || "").toUpperCase();
+      const text = normalizeDateDigitsInText(
+        fixOcrMonthTypos(upperRaw.replace(/[ \t]+/g, " ")),
+        idType === "UMID"
+      );
+      const cands = [];
+      const nowYear = new Date().getFullYear();
+      let mt;
+
+      function pushCand(y, m, d, idx, score) {
+        if (!isPlausibleBirthDate(y, m, d)) return;
+        cands.push({ y: y, m: m, d: d, i: idx, score: score });
+      }
+
+      if (idType === "PhilSys National ID") {
+        const birthLabels = [];
+        const bRe = /PETSA\s*NG\s*KAPANGANAKAN|KAPANGANAKAN|DATE\s*OF\s*BIRTH|BIRTH/g;
+        while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+
+        const boostNearBirth = (idx, base) => {
+          let s = base;
+          birthLabels.forEach((lbl) => {
+            const after = idx - lbl.end;
+            if (after >= -5 && after <= 65) s += 65 - Math.max(0, after) * 0.4;
+            else if (Math.abs(idx - lbl.start) <= 100) s += 30;
+          });
+          return s;
+        };
+
+        const rMdy = new RegExp("(?:^|[^A-Z])" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
+        while ((mt = rMdy.exec(text))) {
+          pushCand(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], mt.index, boostNearBirth(mt.index, 45));
+        }
+
+        const rDmy = new RegExp("(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
+        while ((mt = rDmy.exec(text))) {
+          pushCand(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], mt.index, boostNearBirth(mt.index, 30));
+        }
+      } else if (idType === "Philippine Passport") {
+        const mrzCompact = upperRaw.replace(/\s+/g, "");
+        const mrzRe = /P[HMN][L1I]([0-9O]{2})([0-9O]{2})([0-9O]{2})[0-9O][MFX<]/g;
+        while ((mt = mrzRe.exec(mrzCompact))) {
+          const yy = mt[1].replace(/O/g, "0");
+          const mm = mt[2].replace(/O/g, "0");
+          const dd = mt[3].replace(/O/g, "0");
+          pushCand(normalizeTwoDigitYear(yy), +mm - 1, +dd, text.length, 115);
+        }
+
+        const birthLabels = [];
+        const excludeLabels = [];
+        const bRe = /PETSA\s*NG\s*KAPANGANAKAN|DATE\s*OF\s*BIRTH|KAPANGANAKAN/g;
+        const eRe = /PAGKAKALOOB|DATE\s*OF\s*ISSUE|PAGKAWALANG\s*BISA|VALID\s*UNTIL|EXPIR/g;
+        while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+        while ((mt = eRe.exec(text))) excludeLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+
+        const rDmy = new RegExp("(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
+        while ((mt = rDmy.exec(text))) {
+          const y = +mt[3], m = MONTH_IDX[mt[2].slice(0, 3)], d = +mt[1];
+          let s = 40;
+          birthLabels.forEach((lbl) => {
+            const after = mt.index - lbl.end;
+            if (after >= -5 && after <= 65) s += 70 - Math.max(0, after) * 0.4;
+          });
+          excludeLabels.forEach((lbl) => {
+            const after = mt.index - lbl.end;
+            if (after >= -5 && after <= 55) s -= 95;
+          });
+          if (nowYear - y <= 10) s -= 25;
+          pushCand(y, m, d, mt.index, s);
+        }
+      } else if (idType === "Driver's License") {
+        const birthLabels = [];
+        const excludeLabels = [];
+        const bRe = /DATE\s*OF\s*BIRTH|NATIONALITY|SEX/g;
+        const eRe = /EXPIRATION\s*DATE|EXPIRATION|EXPIR/g;
+        while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+        while ((mt = eRe.exec(text))) excludeLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+
+        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
+        while ((mt = rYmd.exec(text))) {
+          const y = +mt[1], m = +mt[2] - 1, d = +mt[3];
+          let s = 45;
+          birthLabels.forEach((lbl) => {
+            const after = mt.index - lbl.end;
+            if (after >= -5 && after <= 85) s += 55 - Math.max(0, after) * 0.3;
+          });
+          excludeLabels.forEach((lbl) => {
+            const after = mt.index - lbl.end;
+            if (after >= -5 && after <= 55) s -= 95;
+          });
+          const ageGuess = nowYear - y;
+          if (ageGuess >= 15 && ageGuess <= 95) s += 25;
+          else if (ageGuess <= 12) s -= 50;
+          pushCand(y, m, d, mt.index, s);
+        }
+
+        const rYmdSp = /(?:^|[^\d])((?:19|20)\d{2})[ \t]+(\d{2})[ \t]+(\d{2})(?!\d)/g;
+        while ((mt = rYmdSp.exec(text))) {
+          const y = +mt[1], m = +mt[2] - 1, d = +mt[3];
+          const ageGuess = nowYear - y;
+          pushCand(y, m, d, mt.index, ageGuess >= 15 ? 30 : 5);
+        }
+      } else if (idType === "UMID") {
+        const birthLabels = [];
+        const bRe = /DATE\s*OF\s*BIRTH|BIRTH/g;
+        while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
+
+        const boostNearBirth = (idx, base) => {
+          let s = base;
+          birthLabels.forEach((lbl) => {
+            const after = idx - lbl.end;
+            if (after >= -5 && after <= 55) s += 70 - Math.max(0, after) * 0.5;
+            else if (Math.abs(idx - lbl.start) <= 80) s += 30;
+          });
+          return s;
+        };
+
+        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
+        while ((mt = rYmd.exec(text))) {
+          pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 50));
+        }
+
+        const rDotSlash = /(?:^|[^\d])((?:19|20)\d{2})[I1l/|\\](\d{2})[I1l/|\\](\d{2})(?!\d)/g;
+        while ((mt = rDotSlash.exec(text))) {
+          pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 38));
+        }
+
+        const rYmdSp = /(?:^|[^\d])((?:19|20)\d{2})[ \t]+(\d{2})[ \t]+(\d{2})(?!\d)/g;
+        while ((mt = rYmdSp.exec(text))) {
+          pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 30));
+        }
+      }
+
+      if (!cands.length) return null;
+
+      const positive = cands.filter((c) => c.score > 0);
+      const pool = positive.length ? positive : cands;
+
+      pool.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return new Date(a.y, a.m, a.d) - new Date(b.y, b.m, b.d);
+      });
+
+      return pool[0];
+    }
+
+    function attachIdScanner(cfg) {
+      let token = 0;
+      let lastPreviewUrl = "";
+      let activeMode = "upload";
+      let currentImageSource = null;
+
+      // Live Camera State
+      let mediaStream = null;
+      let facingMode = "environment";
+      let autoScanEnabled = true;
+      let autoScanTimer = null;
+      let liveWorker = null;
+      let isLiveFrameBusy = false;
+      let liveSessionId = 0;
+
+      function renderMonitor(state) {
+        const el = $(cfg.statusId);
+        if (!el) return;
+        if (!state) {
+          el.className = "scan-status";
+          el.innerHTML = "";
+          return;
+        }
+
+        const iconFor = (s) => {
+          if (s === "ok") return "✓";
+          if (s === "err") return "✕";
+          if (s === "warn") return "!";
+          if (s === "active") return "⟳";
+          return "○";
+        };
+
+        el.className = "scan-status";
+        el.innerHTML =
+          '<div class="scan-monitor">' +
+            '<div class="scan-stage-row ' + (state.s1Class || "") + '">' +
+              '<span class="scan-stage-icon">' + iconFor(state.s1Class) + '</span>' +
+              '<span><strong>Stage 1 (ID Format Check):</strong> ' + escapeHtml(state.s1Text) + '</span>' +
+            '</div>' +
+            '<div class="scan-stage-row ' + (state.s2Class || "") + '">' +
+              '<span class="scan-stage-icon">' + iconFor(state.s2Class) + '</span>' +
+              '<span><strong>Stage 2 (Name Check):</strong> ' + escapeHtml(state.s2Text) + '</span>' +
+            '</div>' +
+            '<div class="scan-stage-row ' + (state.s3Class || "") + '">' +
+              '<span class="scan-stage-icon">' + iconFor(state.s3Class) + '</span>' +
+              '<span><strong>Stage 3 (Birthdate & Age):</strong> ' + escapeHtml(state.s3Text) + '</span>' +
+            '</div>' +
+            (state.detailText
+              ? '<div class="scan-stage-detail ' + (state.detailClass || "") + '">' + escapeHtml(state.detailText) + '</div>'
+              : '') +
+          '</div>';
+      }
+
+      const dobFieldIds = [cfg.monthId, cfg.dayId, cfg.yearId];
+      const allFieldIds = [cfg.monthId, cfg.dayId, cfg.yearId, cfg.ageId];
+      const clearMarks = () => allFieldIds.forEach((id) => $(id).classList.remove("ok-field", "low-field", "err-field"));
+
+      function markFields(cls) {
+        dobFieldIds.forEach((id) => $(id).classList.add(cls));
+        const ageEl = $(cfg.ageId);
+        if (ageEl && (cls === "err-field" || !ageEl.classList.contains("err-field"))) {
+          ageEl.classList.add(cls);
+        }
+      }
+
+      function resetDobAndAge() {
+        $(cfg.monthId).value = "";
+        $(cfg.dayId).value = "";
+        $(cfg.yearId).value = "";
+        cfg.onDobFilled();
+      }
+
+      function fillDob(y, m, d) {
+        $(cfg.monthId).value = String(m);
+        $(cfg.dayId).value = String(d);
+        $(cfg.yearId).value = String(y);
+        cfg.onDobFilled();
+      }
+
+      function setPreviewFromBlob(blob) {
+        const wrap = $(cfg.previewWrapId);
+        const preview = $(cfg.previewImgId);
+        if (lastPreviewUrl) {
+          URL.revokeObjectURL(lastPreviewUrl);
+          lastPreviewUrl = "";
+        }
+        if (!blob) {
+          wrap.style.display = "none";
+          return;
+        }
+        lastPreviewUrl = URL.createObjectURL(blob);
+        preview.src = lastPreviewUrl;
+        wrap.style.display = "block";
+      }
+
+      function voteDob(results) {
+        const valid = results.filter((r) => r && typeof r.y === "number");
+        if (!valid.length) return { found: false };
+
+        const stats = {};
+        valid.forEach((r) => {
+          const k = r.y + "-" + r.m + "-" + r.d;
+          if (!stats[k]) {
+            stats[k] = { y: r.y, m: r.m, d: r.d, count: 0, bestScore: -999, totalScore: 0 };
+          }
+          stats[k].count += 1;
+          stats[k].bestScore = Math.max(stats[k].bestScore, r.score || 0);
+          stats[k].totalScore += Math.max(0, r.score || 0);
+        });
+
+        const ranked = Object.values(stats).sort((a, b) => {
+          const scoreA = a.count * 35 + a.bestScore;
+          const scoreB = b.count * 35 + b.bestScore;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return b.totalScore - a.totalScore;
+        });
+
+        const winner = ranked[0];
+        const highConfidence = winner.count >= 2 || winner.bestScore >= 70;
+
+        return {
+          found: true,
+          highConfidence: highConfidence,
+          y: winner.y,
+          m: winner.m,
+          d: winner.d
+        };
+      }
+
+      // ================= FULL MULTI-PASS SCAN (UPLOAD OR CAPTURED SNAPSHOT) =================
+      async function runFullScanOnBlob(blob) {
+        const btn = $("btn-to-step-4");
+        const selectedIdType = $(cfg.idTypeId).value;
+        $("step3-error").innerText = "";
+        clearMarks();
+        resetDobAndAge();
+
+        currentImageSource = blob || null;
+        cfg.setCapturedBlob(blob || null);
+
+        if (!blob) {
+          setPreviewFromBlob(null);
+          renderMonitor(null);
+          cfg.setScanState("idle", "");
+          return;
+        }
+
+        setPreviewFromBlob(blob);
+
+        if (!selectedIdType) {
+          cfg.setScanState("missing_id_type", "");
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Please select an ID Type above first.",
+            s2Class: "",
+            s2Text: "Waiting for ID Type selection...",
+            s3Class: "",
+            s3Text: "Waiting for verification...",
+            detailClass: "warn",
+            detailText: "Choose the matching ID Type (PhilSys National ID, Philippine Passport, Driver's License, or UMID) and scanning will start automatically."
+          });
+          return;
+        }
+
+        const expected = cfg.getExpectedName();
+        const expectedFull = (expected.firstName + " " + expected.lastName).trim();
+        const expectedKey = (selectedIdType + "|" + expected.firstName + "|" + expected.lastName).toLowerCase();
+        const selectedLabel = ID_DISPLAY_NAMES[selectedIdType] || selectedIdType;
+
+        if (!expected.firstName || !expected.lastName) {
+          cfg.setScanState("name_mismatch", "");
+          renderMonitor({
+            s1Class: "err",
+            s1Text: "Skipped.",
+            s2Class: "err",
+            s2Text: "Missing First Name or Last Name from Step 2.",
+            s3Class: "err",
+            s3Text: "Skipped.",
+            detailClass: "err",
+            detailText: "Please go back to Step 2 and enter both First Name and Last Name before scanning an ID."
+          });
+          return;
+        }
+
+        if (typeof Tesseract === "undefined") {
+          cfg.setScanState("offline", expectedKey);
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "OCR Scanner offline.",
+            s2Class: "warn",
+            s2Text: "Unable to verify automatically.",
+            s3Class: "warn",
+            s3Text: "Please select the Date of Birth manually."
+          });
+          return;
+        }
+
+        const myToken = ++token;
+        btn.disabled = true;
+        cfg.setScanState("scanning", "");
+
+        renderMonitor({
+          s1Class: "active",
+          s1Text: 'Checking if ID matches "' + selectedLabel + '" (Pass 1 of 3)...',
+          s2Class: "",
+          s2Text: "Waiting for ID format confirmation...",
+          s3Class: "",
+          s3Text: "Waiting for name verification..."
+        });
+
+        let worker;
+        try {
+          worker = await Tesseract.createWorker("eng");
+          await worker.setParameters({
+            preserve_interword_spaces: "1",
+            tessedit_pageseg_mode: "3"
+          });
+
+          const modes = ["original", "ink", "adaptive"];
+          const rawTexts = [];
+
+          for (let i = 0; i < modes.length; i++) {
+            if (myToken !== token) return;
+            renderMonitor({
+              s1Class: "active",
+              s1Text: 'Checking if ID matches "' + selectedLabel + '" (Pass ' + (i + 1) + ' of 3)...',
+              s2Class: "",
+              s2Text: "Waiting for ID format confirmation...",
+              s3Class: "",
+              s3Text: "Waiting for name verification..."
+            });
+
+            const canvas = await makeCanvas(blob, modes[i]);
+            const result = await worker.recognize(canvas);
+            const rawText = (result && result.data && result.data.text) ? result.data.text : "";
+            rawTexts.push(rawText);
+
+            const midCheck = detectUploadedIdType(rawTexts);
+            if (midCheck.detectedType && midCheck.detectedType !== selectedIdType && midCheck.bestScore >= 50 && (midCheck.scores[selectedIdType] || 0) === 0) {
+              break;
+            }
+          }
+
+          if (myToken !== token) return;
+
+          // STAGE 1: ID FORMAT CHECK
+          let typeCheck = detectUploadedIdType(rawTexts);
+          if (!typeCheck.detectedType) {
+            renderMonitor({
+              s1Class: "active",
+              s1Text: 'Re-checking "' + selectedLabel + '" format markers (High-Res Pass)...',
+              s2Class: "",
+              s2Text: "Waiting for ID format confirmation...",
+              s3Class: "",
+              s3Text: "Waiting for name verification..."
+            });
+            await worker.setParameters({
+              preserve_interword_spaces: "1",
+              tessedit_pageseg_mode: "11"
+            });
+            const sharpCanvas = await makeCanvas(blob, "sharp");
+            const sharpRes = await worker.recognize(sharpCanvas);
+            const sharpText = (sharpRes && sharpRes.data && sharpRes.data.text) ? sharpRes.data.text : "";
+            rawTexts.push(sharpText);
+            typeCheck = detectUploadedIdType(rawTexts);
+          }
+
+          if (myToken !== token) return;
+
+          if (!typeCheck.detectedType || typeCheck.detectedType !== selectedIdType) {
+            cfg.setScanState("id_type_mismatch", "");
+            resetDobAndAge();
+            markFields("err-field");
+
+            let detailMsg = "";
+            if (typeCheck.detectedType && typeCheck.detectedType !== selectedIdType) {
+              const detectedLabel = ID_DISPLAY_NAMES[typeCheck.detectedType] || typeCheck.detectedType;
+              detailMsg =
+                'Selected ID Type is "' + selectedLabel + '", but the scanned ID is a "' + detectedLabel + '". ' +
+                "Scan stopped because they have different formats. Please scan your " + selectedLabel + " or switch the ID Type dropdown to " + detectedLabel + ".";
+            } else {
+              detailMsg =
+                'The image could not be recognized as a "' + selectedLabel + '". ' +
+                "Please upload or capture a clearer front photo of your " + selectedLabel + ".";
+            }
+
+            renderMonitor({
+              s1Class: "err",
+              s1Text: typeCheck.detectedType
+                ? 'ID mismatch — detected "' + (ID_DISPLAY_NAMES[typeCheck.detectedType] || typeCheck.detectedType) + '" instead of "' + selectedLabel + '".'
+                : 'Scanned ID does not match "' + selectedLabel + '" format.',
+              s2Class: "err",
+              s2Text: "Halted (ID format must match selected ID Type first).",
+              s3Class: "err",
+              s3Text: "Halted.",
+              detailClass: "err",
+              detailText: detailMsg
+            });
+            return;
+          }
+
+          // STAGE 2: NAME CHECK
+          renderMonitor({
+            s1Class: "ok",
+            s1Text: 'Confirmed "' + selectedLabel + '" format.',
+            s2Class: "active",
+            s2Text: 'Checking if "' + expectedFull + '" appears on the ID...',
+            s3Class: "",
+            s3Text: "Waiting for name verification..."
+          });
+
+          let firstMatchedEver = false;
+          let lastMatchedEver = false;
+          for (let i = 0; i < rawTexts.length; i++) {
+            const check = verifyUserInfoOnId(rawTexts[i], expected.firstName, expected.lastName);
+            if (check.firstMatched) firstMatchedEver = true;
+            if (check.lastMatched) lastMatchedEver = true;
+          }
+          if (!(firstMatchedEver && lastMatchedEver)) {
+            const combinedCheck = verifyUserInfoOnId(rawTexts.join(" "), expected.firstName, expected.lastName);
+            if (combinedCheck.firstMatched) firstMatchedEver = true;
+            if (combinedCheck.lastMatched) lastMatchedEver = true;
+          }
+
+          if (!(firstMatchedEver && lastMatchedEver)) {
+            cfg.setScanState("name_mismatch", "");
+            resetDobAndAge();
+            markFields("err-field");
+
+            let mismatchDetail = "";
+            if (!firstMatchedEver && !lastMatchedEver) {
+              mismatchDetail =
+                'Neither First Name ("' + expected.firstName + '") nor Last Name ("' + expected.lastName + '") matched the scanned ' + selectedLabel + ". " +
+                "Please scan your own valid ID, or go back to Step 2 to fix your name.";
+            } else if (!firstMatchedEver) {
+              mismatchDetail =
+                'Last Name matched, but First Name ("' + expected.firstName + '") was not found on the scanned ' + selectedLabel + ". " +
+                "Please check your Step 2 spelling or capture a clearer image.";
+            } else {
+              mismatchDetail =
+                'First Name matched, but Last Name ("' + expected.lastName + '") was not found on the scanned ' + selectedLabel + ". " +
+                "Please check your Step 2 spelling or capture a clearer image.";
+            }
+
+            renderMonitor({
+              s1Class: "ok",
+              s1Text: 'Confirmed "' + selectedLabel + '" format.',
+              s2Class: "err",
+              s2Text: "Name mismatch detected — ID does not match provided info.",
+              s3Class: "err",
+              s3Text: "Halted (Birthdate scanning only proceeds after name verification).",
+              detailClass: "err",
+              detailText: mismatchDetail
+            });
+            return;
+          }
+
+          // STAGE 3: BIRTHDATE & AGE
+          cfg.setScanState("verified", expectedKey);
+          renderMonitor({
+            s1Class: "ok",
+            s1Text: 'Confirmed "' + selectedLabel + '" format.',
+            s2Class: "ok",
+            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s3Class: "active",
+            s3Text: "Scanning " + selectedLabel + " birthdate format & calculating age..."
+          });
+
+          const dobCandidates = rawTexts.map((txt) => extractBirthDateByIdFormat(txt, selectedIdType));
+          let voted = voteDob(dobCandidates);
+
+          if (!voted.found) {
+            const deepPasses = [
+              { mode: "sharp", psm: "11", label: "Deep Birthdate Scan (1 of 2 — High-Res Sharpened)..." },
+              { mode: "adaptive_hi", psm: "11", label: "Deep Birthdate Scan (2 of 2 — Ink Isolation)..." }
+            ];
+            for (let dIdx = 0; dIdx < deepPasses.length; dIdx++) {
+              if (myToken !== token) return;
+              const dp = deepPasses[dIdx];
+              renderMonitor({
+                s1Class: "ok",
+                s1Text: 'Confirmed "' + selectedLabel + '" format.',
+                s2Class: "ok",
+                s2Text: 'Verified "' + expectedFull + '" on ID.',
+                s3Class: "active",
+                s3Text: dp.label
+              });
+              await worker.setParameters({
+                preserve_interword_spaces: "1",
+                tessedit_pageseg_mode: dp.psm
+              });
+              const deepCanvas = await makeCanvas(blob, dp.mode);
+              const deepRes = await worker.recognize(deepCanvas);
+              const deepText = (deepRes && deepRes.data && deepRes.data.text) ? deepRes.data.text : "";
+              const deepDob = extractBirthDateByIdFormat(deepText, selectedIdType);
+              if (deepDob) {
+                dobCandidates.push(deepDob);
+                voted = voteDob(dobCandidates);
+                if (voted.found && voted.highConfidence) break;
+              }
+            }
+          }
+
+          if (myToken !== token) return;
+
+          if (voted.found) {
+            fillDob(voted.y, voted.m, voted.d);
+            markFields(voted.highConfidence ? "ok-field" : "low-field");
+            const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
+            const calcAgeText = $(cfg.ageId).value || "Calculated";
+
+            renderMonitor({
+              s1Class: "ok",
+              s1Text: 'Confirmed "' + selectedLabel + '" format.',
+              s2Class: "ok",
+              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s3Class: voted.highConfidence ? "ok" : "warn",
+              s3Text: "Birthdate auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
+              detailClass: voted.highConfidence ? "ok" : "warn",
+              detailText: voted.highConfidence
+                ? "ID format verified, name matched, Birthdate filled accurately, and Age auto-calculated."
+                : "ID format and name verified; Birthdate auto-filled with moderate confidence — please double-check the date above."
+            });
+          } else {
+            renderMonitor({
+              s1Class: "ok",
+              s1Text: 'Confirmed "' + selectedLabel + '" format.',
+              s2Class: "ok",
+              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s3Class: "warn",
+              s3Text: "Birthdate could not be read clearly from the image.",
+              detailClass: "warn",
+              detailText: "Your ID format and name matched, but the birthdate text was unclear. Try recapturing with better lighting or select your Date of Birth manually."
+            });
+          }
+        } catch (err) {
+          cfg.setScanState("error", "");
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Scanning encountered an error.",
+            s2Class: "warn",
+            s2Text: "Skipped.",
+            s3Class: "warn",
+            s3Text: "Please try again or select the Date of Birth manually."
+          });
+        } finally {
+          if (worker) {
+            try { await worker.terminate(); } catch (e2) {}
+          }
+          if (myToken === token) btn.disabled = false;
+        }
+      }
+
+      // ================= LIVE CAMERA STREAM & REAL-TIME AUTO-SCAN =================
+      function updateLiveCameraUI(isRunning) {
+        const video = $(cfg.liveVideoId);
+        const placeholder = $(cfg.livePlaceholderId);
+        const guide = $(cfg.liveGuideId);
+        const beam = $(cfg.liveBeamId);
+        const badge = $(cfg.liveBadgeId);
+        const badgeText = $(cfg.liveBadgeTextId);
+        const hint = $(cfg.liveHintId);
+        const startBtn = $(cfg.liveStartBtnId);
+        const capBtn = $(cfg.liveCaptureBtnId);
+        const autoBtn = $(cfg.liveAutoBtnId);
+        const flipBtn = $(cfg.liveFlipBtnId);
+        const stopBtn = $(cfg.liveStopBtnId);
+
+        video.classList.toggle("active", isRunning);
+        placeholder.style.display = isRunning ? "none" : "flex";
+        guide.classList.toggle("active", isRunning);
+        beam.classList.toggle("scanning", isRunning && autoScanEnabled);
+        badge.classList.toggle("active", isRunning);
+        badgeText.innerText = autoScanEnabled ? "LIVE • AUTO-SCAN" : "LIVE • MANUAL";
+        hint.classList.toggle("active", isRunning);
+
+        startBtn.style.display = isRunning ? "none" : "inline-block";
+        capBtn.style.display = isRunning ? "inline-block" : "none";
+        autoBtn.style.display = isRunning ? "inline-block" : "none";
+        flipBtn.style.display = isRunning ? "inline-block" : "none";
+        stopBtn.style.display = isRunning ? "inline-block" : "none";
+
+        autoBtn.innerText = autoScanEnabled ? "Auto-Scan: ON" : "Auto-Scan: OFF";
+        autoBtn.classList.toggle("toggle-on", autoScanEnabled);
+      }
+
+      async function terminateLiveWorker() {
+        if (liveWorker) {
+          const w = liveWorker;
+          liveWorker = null;
+          try { await w.terminate(); } catch (e) {}
+        }
+      }
+
+      function stopCamera() {
+        liveSessionId++;
+        if (autoScanTimer) {
+          clearTimeout(autoScanTimer);
+          autoScanTimer = null;
+        }
+        isLiveFrameBusy = false;
+
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => {
+            try { t.stop(); } catch (e) {}
+          });
+          mediaStream = null;
+        }
+
+        const video = $(cfg.liveVideoId);
+        if (video) {
+          video.pause();
+          video.srcObject = null;
+        }
+
+        updateLiveCameraUI(false);
+        terminateLiveWorker();
+      }
+
+      function scheduleNextAutoScanFrame(mySessionId) {
+        if (autoScanTimer) clearTimeout(autoScanTimer);
+        if (!mediaStream || !autoScanEnabled || mySessionId !== liveSessionId) return;
+        autoScanTimer = setTimeout(() => {
+          runSingleLiveAutoFrame(mySessionId);
+        }, 900);
+      }
+
+      async function runSingleLiveAutoFrame(mySessionId) {
+        if (!mediaStream || !autoScanEnabled || mySessionId !== liveSessionId || isLiveFrameBusy) return;
+
+        const selectedIdType = $(cfg.idTypeId).value;
+        const expected = cfg.getExpectedName();
+        const expectedFull = (expected.firstName + " " + expected.lastName).trim();
+        const selectedLabel = ID_DISPLAY_NAMES[selectedIdType] || selectedIdType;
+
+        if (!selectedIdType) {
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Select an ID Type above to start live scanning.",
+            s2Class: "",
+            s2Text: "Waiting for ID Type...",
+            s3Class: "",
+            s3Text: "Waiting..."
+          });
+          scheduleNextAutoScanFrame(mySessionId);
+          return;
+        }
+
+        if (!expected.firstName || !expected.lastName) {
+          renderMonitor({
+            s1Class: "err",
+            s1Text: "Missing First Name or Last Name from Step 2.",
+            s2Class: "err",
+            s2Text: "Go back to Step 2 and fill in your name.",
+            s3Class: "err",
+            s3Text: "Halted."
+          });
+          return;
+        }
+
+        if (typeof Tesseract === "undefined") {
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "OCR Scanner offline.",
+            s2Class: "warn",
+            s2Text: "Cannot run live auto-scan.",
+            s3Class: "warn",
+            s3Text: "Use Capture or select DOB manually."
+          });
+          return;
+        }
+
+        const video = $(cfg.liveVideoId);
+        if (!video || video.readyState < 2 || !video.videoWidth) {
+          scheduleNextAutoScanFrame(mySessionId);
+          return;
+        }
+
+        isLiveFrameBusy = true;
+        try {
+          if (!liveWorker) {
+            renderMonitor({
+              s1Class: "active",
+              s1Text: 'Initializing live scanner for "' + selectedLabel + '"...',
+              s2Class: "",
+              s2Text: "Hold ID steady inside frame...",
+              s3Class: "",
+              s3Text: "Waiting..."
+            });
+            liveWorker = await Tesseract.createWorker("eng");
+            await liveWorker.setParameters({
+              preserve_interword_spaces: "1",
+              tessedit_pageseg_mode: "3"
+            });
+          }
+
+          if (mySessionId !== liveSessionId || !mediaStream) return;
+
+          const frameBlob = await captureFramedVideoBlob(video);
+          if (mySessionId !== liveSessionId || !mediaStream) return;
+
+          const inkCanvas = await makeCanvas(frameBlob, "ink");
+          const res1 = await liveWorker.recognize(inkCanvas);
+          if (mySessionId !== liveSessionId || !mediaStream) return;
+
+          const text1 = (res1 && res1.data && res1.data.text) ? res1.data.text : "";
+          const frameTexts = [text1];
+
+          let typeCheck = detectUploadedIdType(frameTexts);
+          if (!typeCheck.detectedType) {
+            const origCanvas = await makeCanvas(frameBlob, "original");
+            const res2 = await liveWorker.recognize(origCanvas);
+            if (mySessionId !== liveSessionId || !mediaStream) return;
+            frameTexts.push((res2 && res2.data && res2.data.text) ? res2.data.text : "");
+            typeCheck = detectUploadedIdType(frameTexts);
+          }
+
+          // Live Stage 1: ID Type Check
+          if (!typeCheck.detectedType) {
+            renderMonitor({
+              s1Class: "active",
+              s1Text: 'Looking for "' + selectedLabel + '" inside frame...',
+              s2Class: "",
+              s2Text: "Hold ID flat, fill the frame, avoid glare.",
+              s3Class: "",
+              s3Text: "Waiting..."
+            });
+            return;
+          }
+
+          if (typeCheck.detectedType !== selectedIdType) {
+            const detectedLabel = ID_DISPLAY_NAMES[typeCheck.detectedType] || typeCheck.detectedType;
+            cfg.setScanState("id_type_mismatch", "");
+            resetDobAndAge();
+            renderMonitor({
+              s1Class: "err",
+              s1Text: 'Detected "' + detectedLabel + '" instead of "' + selectedLabel + '".',
+              s2Class: "err",
+              s2Text: "Halted — ID format does not match selected ID Type.",
+              s3Class: "err",
+              s3Text: "Halted.",
+              detailClass: "err",
+              detailText: 'Switch the ID Type dropdown to "' + detectedLabel + '" or hold up your "' + selectedLabel + '".'
+            });
+            return;
+          }
+
+          // Live Stage 2: Name Check
+          const combinedText = frameTexts.join(" ");
+          const nameCheck = verifyUserInfoOnId(combinedText, expected.firstName, expected.lastName);
+          if (!nameCheck.allMatched) {
+            renderMonitor({
+              s1Class: "ok",
+              s1Text: 'Detected "' + selectedLabel + '" format.',
+              s2Class: "active",
+              s2Text: 'Checking for "' + expectedFull + '" — hold steady closer to camera...',
+              s3Class: "",
+              s3Text: "Waiting for name match...",
+              detailClass: "warn",
+              detailText: (!nameCheck.firstMatched && !nameCheck.lastMatched)
+                ? 'Name "' + expectedFull + '" not matched yet. Hold still or tap Capture & Scan for a high-res read.'
+                : (!nameCheck.firstMatched
+                  ? 'Last Name detected; still reading First Name ("' + expected.firstName + '")...'
+                  : 'First Name detected; still reading Last Name ("' + expected.lastName + '")...')
+            });
+            return;
+          }
+
+          // Live Stage 3: Format-Specific Birthdate Extraction
+          renderMonitor({
+            s1Class: "ok",
+            s1Text: 'Confirmed "' + selectedLabel + '" format.',
+            s2Class: "ok",
+            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s3Class: "active",
+            s3Text: "Reading birthdate & calculating age..."
+          });
+
+          const dobCands = frameTexts.map((t) => extractBirthDateByIdFormat(t, selectedIdType));
+          let voted = voteDob(dobCands);
+
+          if (!voted.found) {
+            await liveWorker.setParameters({
+              preserve_interword_spaces: "1",
+              tessedit_pageseg_mode: "11"
+            });
+            const adaptCanvas = await makeCanvas(frameBlob, "adaptive_hi");
+            const res3 = await liveWorker.recognize(adaptCanvas);
+            await liveWorker.setParameters({
+              preserve_interword_spaces: "1",
+              tessedit_pageseg_mode: "3"
+            });
+            if (mySessionId !== liveSessionId || !mediaStream) return;
+            const text3 = (res3 && res3.data && res3.data.text) ? res3.data.text : "";
+            const dob3 = extractBirthDateByIdFormat(text3, selectedIdType);
+            if (dob3) {
+              dobCands.push(dob3);
+              voted = voteDob(dobCands);
+            }
+          }
+
+          if (voted.found) {
+            const expectedKey = (selectedIdType + "|" + expected.firstName + "|" + expected.lastName).toLowerCase();
+            currentImageSource = frameBlob;
+            cfg.setCapturedBlob(frameBlob);
+            setPreviewFromBlob(frameBlob);
+            cfg.setScanState("verified", expectedKey);
+            fillDob(voted.y, voted.m, voted.d);
+            clearMarks();
+            markFields("ok-field");
+
+            const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
+            const calcAgeText = $(cfg.ageId).value || "Calculated";
+
+            stopCamera();
+            $(cfg.liveStartBtnId).innerText = "Retake Live Scan";
+
+            renderMonitor({
+              s1Class: "ok",
+              s1Text: 'Confirmed "' + selectedLabel + '" format (Live Scan).',
+              s2Class: "ok",
+              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s3Class: "ok",
+              s3Text: "Birthdate auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
+              detailClass: "ok",
+              detailText: "Live ID scan succeeded! Snapshot saved, Birthdate filled accurately, and Age auto-calculated."
+            });
+            return;
+          }
+
+          renderMonitor({
+            s1Class: "ok",
+            s1Text: 'Confirmed "' + selectedLabel + '" format.',
+            s2Class: "ok",
+            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s3Class: "active",
+            s3Text: "Name matched! Hold the birthdate area steady or tap Capture & Scan..."
+          });
+        } catch (err) {
+          // Ignore transient frame errors while streaming
+        } finally {
+          isLiveFrameBusy = false;
+          if (mediaStream && autoScanEnabled && mySessionId === liveSessionId) {
+            scheduleNextAutoScanFrame(mySessionId);
+          }
+        }
+      }
+
+      async function startCamera() {
+        $("step3-error").innerText = "";
+        stopAllLiveCameras();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          renderMonitor({
+            s1Class: "err",
+            s1Text: "Camera API unavailable in this browser/context.",
+            s2Class: "warn",
+            s2Text: "Live Camera Scan requires HTTPS or localhost.",
+            s3Class: "warn",
+            s3Text: "Please switch to Upload ID Photo instead."
+          });
+          return;
+        }
+
+        const mySessionId = ++liveSessionId;
+        try {
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: facingMode },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+              },
+              audio: false
+            });
+          } catch (e1) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          if (mySessionId !== liveSessionId) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+
+          mediaStream = stream;
+          const video = $(cfg.liveVideoId);
+          video.srcObject = stream;
+          await video.play();
+          updateLiveCameraUI(true);
+
+          const selectedIdType = $(cfg.idTypeId).value;
+          if (!selectedIdType) {
+            renderMonitor({
+              s1Class: "warn",
+              s1Text: "Camera active — please select an ID Type above.",
+              s2Class: "",
+              s2Text: "Waiting for ID Type...",
+              s3Class: "",
+              s3Text: "Waiting..."
+            });
+          } else if (autoScanEnabled) {
+            scheduleNextAutoScanFrame(mySessionId);
+          } else {
+            renderMonitor({
+              s1Class: "active",
+              s1Text: 'Camera ready for "' + (ID_DISPLAY_NAMES[selectedIdType] || selectedIdType) + '".',
+              s2Class: "",
+              s2Text: "Align ID inside frame and tap Capture & Scan.",
+              s3Class: "",
+              s3Text: "Waiting..."
+            });
+          }
+        } catch (err) {
+          stopCamera();
+          let reason = "Could not access the camera.";
+          if (err && err.name === "NotAllowedError") {
+            reason = "Camera permission was denied. Please allow camera access in your browser settings or use Upload ID Photo.";
+          } else if (err && err.name === "NotFoundError") {
+            reason = "No camera was detected on this device. Please use Upload ID Photo.";
+          } else if (err && err.name === "NotReadableError") {
+            reason = "Your camera is currently in use by another application.";
+          }
+          renderMonitor({
+            s1Class: "err",
+            s1Text: "Camera unavailable.",
+            s2Class: "warn",
+            s2Text: "Unable to start Live Camera Scan.",
+            s3Class: "warn",
+            s3Text: "Switch to Upload ID Photo to continue.",
+            detailClass: "err",
+            detailText: reason
+          });
+        }
+      }
+
+      function switchScanMode(mode) {
+        activeMode = mode;
+        const isLive = mode === "live";
+        $(cfg.uploadTabId).classList.toggle("active", !isLive);
+        $(cfg.liveTabId).classList.toggle("active", isLive);
+        $(cfg.uploadPanelId).style.display = isLive ? "none" : "block";
+        $(cfg.livePanelId).classList.toggle("open", isLive);
+
+        if (!isLive) {
+          stopCamera();
+        }
+      }
+
+      // Bind Mode Tabs
+      $(cfg.uploadTabId).addEventListener("click", () => switchScanMode("upload"));
+      $(cfg.liveTabId).addEventListener("click", () => switchScanMode("live"));
+
+      // Bind Live Camera Controls
+      $(cfg.liveStartBtnId).addEventListener("click", startCamera);
+      $(cfg.liveStopBtnId).addEventListener("click", () => {
+        stopCamera();
+        $(cfg.liveStartBtnId).innerText = "Start Camera";
+      });
+      $(cfg.liveAutoBtnId).addEventListener("click", () => {
+        autoScanEnabled = !autoScanEnabled;
+        updateLiveCameraUI(Boolean(mediaStream));
+        if (mediaStream && autoScanEnabled) {
+          scheduleNextAutoScanFrame(liveSessionId);
+        } else if (autoScanTimer) {
+          clearTimeout(autoScanTimer);
+          autoScanTimer = null;
+        }
+      });
+      $(cfg.liveFlipBtnId).addEventListener("click", () => {
+        facingMode = facingMode === "environment" ? "user" : "environment";
+        if (mediaStream) startCamera();
+      });
+      $(cfg.liveCaptureBtnId).addEventListener("click", async () => {
+        const video = $(cfg.liveVideoId);
+        if (!mediaStream || !video || !video.videoWidth) return;
+        try {
+          const capturedBlob = await captureFramedVideoBlob(video);
+          stopCamera();
+          $(cfg.liveStartBtnId).innerText = "Retake Live Scan";
+          await runFullScanOnBlob(capturedBlob);
+        } catch (err) {
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Could not capture frame from camera.",
+            s2Class: "warn",
+            s2Text: "Please try again.",
+            s3Class: "warn",
+            s3Text: "Waiting..."
+          });
+        }
+      });
+
+      // Bind File Upload
+      $(cfg.fileId).addEventListener("change", async function (e) {
+        stopCamera();
+        const file = e.target.files[0];
+        await runFullScanOnBlob(file || null);
+      });
+
+      // Re-scan if ID Type dropdown changes while an image exists or camera is streaming
+      $(cfg.idTypeId).addEventListener("change", () => {
+        if (mediaStream && autoScanEnabled) {
+          scheduleNextAutoScanFrame(liveSessionId);
+        } else if (currentImageSource) {
+          runFullScanOnBlob(currentImageSource);
+        }
+      });
+
+      const controller = {
+        stopCamera: stopCamera,
+        hasImage: () => Boolean(currentImageSource) || $(cfg.fileId).files.length > 0,
+        rescanCurrentImage: () => {
+          const src = currentImageSource || $(cfg.fileId).files[0] || null;
+          if (src) runFullScanOnBlob(src);
+        }
+      };
+      scannerControllers.push(controller);
+      return controller;
+    }
+
+    const standardScanner = attachIdScanner({
+      fileId: "id-front-file",
+      idTypeId: "id-type",
+      uploadTabId: "mode-upload-btn",
+      liveTabId: "mode-live-btn",
+      uploadPanelId: "upload-mode-panel",
+      livePanelId: "live-cam-panel",
+      liveVideoId: "live-cam-video",
+      livePlaceholderId: "live-cam-placeholder",
+      liveGuideId: "live-cam-guide",
+      liveBeamId: "live-scan-beam",
+      liveBadgeId: "live-cam-badge",
+      liveBadgeTextId: "live-cam-badge-text",
+      liveHintId: "live-cam-hint",
+      liveStartBtnId: "live-start-btn",
+      liveCaptureBtnId: "live-capture-btn",
+      liveAutoBtnId: "live-autoscan-btn",
+      liveFlipBtnId: "live-flip-btn",
+      liveStopBtnId: "live-stop-btn",
+      previewWrapId: "preview-wrap",
+      previewImgId: "front-preview",
+      statusId: "scan-status",
+      monthId: "dob-month",
+      dayId: "dob-day",
+      yearId: "dob-year",
+      ageId: "age-display",
+      getExpectedName: () => ({
+        firstName: regState.firstName || $("firstname").value.trim(),
+        lastName: regState.lastName || $("lastname").value.trim()
+      }),
+      setScanState: (status, verifiedKey) => {
+        regState.idScanStatus = status;
+        regState.idLastVerifiedKey = verifiedKey || "";
+      },
+      setCapturedBlob: (blob) => {
+        regState.idCapturedBlob = blob;
+      },
+      onDobFilled: updateStandardAge
+    });
+
+    const guardianScanner = attachIdScanner({
+      fileId: "guardian-id-front-file",
+      idTypeId: "guardian-id-type",
+      uploadTabId: "guardian-mode-upload-btn",
+      liveTabId: "guardian-mode-live-btn",
+      uploadPanelId: "guardian-upload-mode-panel",
+      livePanelId: "guardian-live-cam-panel",
+      liveVideoId: "guardian-live-cam-video",
+      livePlaceholderId: "guardian-live-cam-placeholder",
+      liveGuideId: "guardian-live-cam-guide",
+      liveBeamId: "guardian-live-scan-beam",
+      liveBadgeId: "guardian-live-cam-badge",
+      liveBadgeTextId: "guardian-live-cam-badge-text",
+      liveHintId: "guardian-live-cam-hint",
+      liveStartBtnId: "guardian-live-start-btn",
+      liveCaptureBtnId: "guardian-live-capture-btn",
+      liveAutoBtnId: "guardian-live-autoscan-btn",
+      liveFlipBtnId: "guardian-live-flip-btn",
+      liveStopBtnId: "guardian-live-stop-btn",
+      previewWrapId: "guardian-preview-wrap",
+      previewImgId: "guardian-front-preview",
+      statusId: "guardian-scan-status",
+      monthId: "guardian-dob-month",
+      dayId: "guardian-dob-day",
+      yearId: "guardian-dob-year",
+      ageId: "guardian-age-display",
+      getExpectedName: () => ({
+        firstName: regState.guardianFirstName || $("guardian-firstname").value.trim(),
+        lastName: regState.guardianLastName || $("guardian-lastname").value.trim()
+      }),
+      setScanState: (status, verifiedKey) => {
+        regState.guardianIdScanStatus = status;
+        regState.guardianIdLastVerifiedKey = verifiedKey || "";
+      },
+      setCapturedBlob: (blob) => {
+        regState.guardianIdCapturedBlob = blob;
+      },
+      onDobFilled: updateGuardianAge
+    });
+
+    window.addEventListener("beforeunload", stopAllLiveCameras);
+
+    // ================= ADULT SWITCH CONFIRMATION MODAL =================
+    function openAdultSwitchModal(messageHtml, onConfirm) {
+      $("adult-switch-modal-msg").innerHTML = messageHtml;
+      pendingAdultSwitchCallback = onConfirm;
+      $("adult-switch-modal").classList.add("open");
+    }
+
+    function closeAdultSwitchModal() {
+      $("adult-switch-modal").classList.remove("open");
+      pendingAdultSwitchCallback = null;
+    }
+
+    $("cancel-switch-adult-btn").addEventListener("click", closeAdultSwitchModal);
+    $("confirm-switch-adult-btn").addEventListener("click", () => {
+      const cb = pendingAdultSwitchCallback;
+      closeAdultSwitchModal();
+      if (typeof cb === "function") cb();
+    });
+
+    function switchToAdultSection(opts) {
+      stopAllLiveCameras();
+      const cfg = opts || {};
+      regState.accountChoice = "ADULT";
+      regState.ageCategory = "ADULT";
+      regState.ageGroup = "ADULT";
+      regState.guardianFirstName = "";
+      regState.guardianLastName = "";
+      regState.guardianGender = "";
+      regState.guardianIdType = "";
+      regState.guardianDOB = "";
+      regState.guardianAge = "";
+      if (!standardScanner.hasImage()) {
+        regState.idScanStatus = "idle";
+        regState.idLastVerifiedKey = "";
+      }
+
+      syncStep1SelectionVisual("ADULT");
+      applyAccountModeUI();
+      showStep(3);
+
+      if (cfg.fromGuardianMode && cfg.prefillMonth !== "" && cfg.prefillDay !== "" && cfg.prefillYear !== "") {
+        $("dob-month").value = cfg.prefillMonth;
+        $("dob-day").value = cfg.prefillDay;
+        $("dob-year").value = cfg.prefillYear;
+      }
+
+      updateStandardAge();
+      setBanner(
+        "switch-notice-banner",
+        "ok",
+        "Account type switched to Adult (18+). Please confirm your Adult ID details below to proceed."
+      );
+
+      if (cfg.autoProceedIfReady) {
+        const idType = $("id-type").value;
+        const hasId = standardScanner.hasImage();
+        const confirmed = $("confirm-check").checked;
+        const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
+        if (idType && hasId && confirmed && !scanBlocked) {
+          regState.idType = idType;
+          showStep(4);
+        }
+      }
+    }
+
+    // ================= MINOR SWITCH CONFIRMATION MODAL =================
+    function openMinorSwitchModal(age) {
+      $("minor-switch-modal-msg").innerHTML =
+        "Based on your Date of Birth, you are <strong>" + age + " years old</strong> (below 18). " +
+        "Adult accounts are only for users 18 and above.<br><br>" +
+        "Please choose which <strong>Minor</strong> registration section you want to switch to:";
+      $("minor-switch-modal").classList.add("open");
+    }
+
+    function closeMinorSwitchModal() {
+      $("minor-switch-modal").classList.remove("open");
+    }
+
+    function switchToMinorOwnSection() {
+      stopAllLiveCameras();
+      closeMinorSwitchModal();
+      regState.accountChoice = "MINOR_OWN";
+      regState.ageCategory = "MINOR";
+      regState.ageGroup = "MINOR";
+
+      syncStep1SelectionVisual("MINOR_OWN");
+      applyAccountModeUI();
+      showStep(3);
+      updateStandardAge();
+
+      setBanner(
+        "switch-notice-banner",
+        "info",
+        "Account type switched to Minor (Under 18). Mature (18+) content will be automatically filtered out."
+      );
+
+      const idType = $("id-type").value;
+      const hasId = standardScanner.hasImage();
+      const confirmed = $("confirm-check").checked;
+      const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
+      if (idType && hasId && confirmed && !scanBlocked) {
+        regState.idType = idType;
+        showStep(4);
+      }
+    }
+
+    function switchToMinorGuardianSection() {
+      stopAllLiveCameras();
+      closeMinorSwitchModal();
+
+      const m = $("dob-month").value;
+      const d = $("dob-day").value;
+      const y = $("dob-year").value;
+
+      regState.accountChoice = "MINOR_GUARDIAN";
+      regState.ageCategory = "MINOR";
+      regState.ageGroup = "MINOR";
+
+      syncStep1SelectionVisual("MINOR_GUARDIAN");
+      applyAccountModeUI();
+
+      if (m !== "" && d !== "" && y !== "") {
+        $("minor-dob-month").value = m;
+        $("minor-dob-day").value = d;
+        $("minor-dob-year").value = y;
+        updateMinorAge();
+      }
+
+      showStep(2);
+      $("step2-error").innerText = "";
+      const gFirst = $("guardian-firstname");
+      if (gFirst) gFirst.focus();
+    }
+
+    $("cancel-switch-minor-btn").addEventListener("click", closeMinorSwitchModal);
+    $("confirm-switch-minor-own-btn").addEventListener("click", switchToMinorOwnSection);
+    $("confirm-switch-minor-guardian-btn").addEventListener("click", switchToMinorGuardianSection);
+
+    // ================= STEP 3 -> STEP 4 STRICT VALIDATION =================
+    $("btn-to-step-4").addEventListener("click", () => {
+      const err = $("step3-error");
+      const confirmed = $("confirm-check").checked;
+      err.innerText = "";
+
+      // CASE 1: ADULT
+      if (regState.accountChoice === "ADULT") {
+        const idType = $("id-type").value;
+        const hasId = standardScanner.hasImage();
+        const dobRes = computeAgeFromSelects("dob-month", "dob-day", "dob-year");
+
+        if (!idType || !hasId) {
+          err.innerText = "Please select an ID type and upload or live-scan a photo of that matching valid ID.";
+          return;
+        }
+        if (regState.idScanStatus === "scanning") {
+          err.innerText = "Please wait for the ID scan to finish verifying your ID format, name, and birthdate.";
+          return;
+        }
+        if (regState.idScanStatus === "missing_id_type" || regState.idScanStatus === "id_type_mismatch") {
+          err.innerText = "ID format mismatch: The scanned ID does not match the selected ID Type. Please select the matching ID Type or scan the correct ID.";
+          return;
+        }
+        if (regState.idScanStatus === "name_mismatch") {
+          err.innerText = "ID verification failed: Your First Name and Last Name do not match the scanned ID. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          return;
+        }
+        if (dobRes.status !== "valid") {
+          err.innerText = "Please provide or verify a valid Date of Birth.";
+          return;
+        }
+        if (dobRes.age < 18) {
+          $("age-display").classList.add("err-field");
+          openMinorSwitchModal(dobRes.age);
+          return;
+        }
+        if (!confirmed) {
+          err.innerText = "Please confirm that the details above are correct.";
+          return;
+        }
+
+        regState.verifiedAge = String(dobRes.age);
+        regState.finalDOB = dobRes.formattedDOB;
+        regState.ageGroup = "ADULT";
+        regState.idType = idType;
+        showStep(4);
+        return;
+      }
+
+      // CASE 2: MINOR (OWN ID)
+      if (regState.accountChoice === "MINOR_OWN") {
+        const idType = $("id-type").value;
+        const hasId = standardScanner.hasImage();
+        const dobRes = computeAgeFromSelects("dob-month", "dob-day", "dob-year");
+
+        if (!idType || !hasId) {
+          err.innerText = "Please select an ID type and upload or live-scan a photo of that matching valid ID.";
+          return;
+        }
+        if (regState.idScanStatus === "scanning") {
+          err.innerText = "Please wait for the ID scan to finish verifying your ID format, name, and birthdate.";
+          return;
+        }
+        if (regState.idScanStatus === "missing_id_type" || regState.idScanStatus === "id_type_mismatch") {
+          err.innerText = "ID format mismatch: The scanned ID does not match the selected ID Type. Please select the matching ID Type or scan the correct ID.";
+          return;
+        }
+        if (regState.idScanStatus === "name_mismatch") {
+          err.innerText = "ID verification failed: Your First Name and Last Name do not match the scanned ID. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          return;
+        }
+        if (dobRes.status !== "valid") {
+          err.innerText = "Please provide or verify a valid Date of Birth.";
+          return;
+        }
+
+        if (dobRes.age >= 18) {
+          const msg =
+            "Based on your Date of Birth, you are <strong>" + dobRes.age + " years old</strong> (18 or above). " +
+            "Minor accounts are for users under 18.<br><br>" +
+            "Would you like to confirm and proceed to the <strong>Adult</strong> section?";
+          openAdultSwitchModal(msg, () => {
+            switchToAdultSection({ autoProceedIfReady: true });
+          });
+          return;
+        }
+
+        if (!confirmed) {
+          err.innerText = "Please confirm that the details above are correct.";
+          return;
+        }
+
+        regState.verifiedAge = String(dobRes.age);
+        regState.finalDOB = dobRes.formattedDOB;
+        regState.ageGroup = "MINOR";
+        regState.idType = idType;
+        showStep(4);
+        return;
+      }
+
+      // CASE 3: MINOR + GUARDIAN'S CREDENTIALS
+      if (regState.accountChoice === "MINOR_GUARDIAN") {
+        const minorDob = computeAgeFromSelects("minor-dob-month", "minor-dob-day", "minor-dob-year");
+        const guardDob = computeAgeFromSelects("guardian-dob-month", "guardian-dob-day", "guardian-dob-year");
+        const guardIdType = $("guardian-id-type").value;
+        const hasGuardId = guardianScanner.hasImage();
+
+        if (minorDob.status !== "valid") {
+          err.innerText = "Please provide a valid Date of Birth for the Minor.";
+          return;
+        }
+
+        if (minorDob.age >= 18) {
+          const msg =
+            "The Minor's calculated age is <strong>" + minorDob.age + " years old</strong> (18 or above). " +
+            "Users aged 18+ do not need a guardian's credentials.<br><br>" +
+            "Would you like to confirm and switch to the <strong>Adult</strong> section?";
+          openAdultSwitchModal(msg, () => {
+            switchToAdultSection({
+              fromGuardianMode: true,
+              prefillMonth: $("minor-dob-month").value,
+              prefillDay: $("minor-dob-day").value,
+              prefillYear: $("minor-dob-year").value,
+              autoProceedIfReady: false
+            });
+          });
+          return;
+        }
+
+        if (!guardIdType || !hasGuardId) {
+          err.innerText = "Please select the Guardian's ID type and upload or live-scan a photo of that matching valid ID.";
+          return;
+        }
+        if (regState.guardianIdScanStatus === "scanning") {
+          err.innerText = "Please wait for the Guardian's ID scan to finish verifying format, name, and birthdate.";
+          return;
+        }
+        if (regState.guardianIdScanStatus === "missing_id_type" || regState.guardianIdScanStatus === "id_type_mismatch") {
+          err.innerText = "Guardian ID format mismatch: The scanned ID does not match the selected Guardian ID Type. Please select the matching ID Type or scan the correct ID.";
+          return;
+        }
+        if (regState.guardianIdScanStatus === "name_mismatch") {
+          err.innerText = "Guardian ID verification failed: The Guardian's First Name and Last Name do not match the scanned ID. Please scan the Guardian's matching ID or go back to Step 2 to correct their name.";
+          return;
+        }
+
+        if (guardDob.status !== "valid") {
+          err.innerText = "Please provide or verify a valid Date of Birth for the Guardian.";
+          return;
+        }
+
+        if (guardDob.age < 18) {
+          $("guardian-age-display").classList.add("err-field");
+          err.innerText =
+            "Cannot proceed: The Guardian must be 18 years old or above (calculated age: " +
+            guardDob.age +
+            ").";
+          return;
+        }
+
+        if (!confirmed) {
+          err.innerText = "Please confirm that both the Minor's and Guardian's details above are accurate.";
+          return;
+        }
+
+        regState.verifiedAge = String(minorDob.age);
+        regState.finalDOB = minorDob.formattedDOB;
+        regState.ageGroup = "MINOR";
+        regState.guardianAge = String(guardDob.age);
+        regState.guardianDOB = guardDob.formattedDOB;
+        regState.guardianIdType = guardIdType;
+        regState.idType = "Guardian's " + guardIdType;
+        showStep(4);
+      }
+    });
+
+    // ================= STEP 4: CREDENTIALS, CUSTOMER ID & SAVE =================
+    function generateSignUpCustomerId(allRecords, signupDate) {
+      const records = Array.isArray(allRecords) ? allRecords : [];
+      const dt = signupDate || new Date();
+      const yyyy = String(dt.getFullYear());
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const yearMonthPrefix = yyyy + mm;
+      let maxOrder = 0;
+
+      records.forEach((rec) => {
+        if (!rec) return;
+        const raw = String(rec.customerId || rec.userId || "").trim();
+        const digitsOnly = raw.replace(/\D/g, "");
+        if (digitsOnly.startsWith(yearMonthPrefix) && digitsOnly.length >= 7 && digitsOnly.length <= 9) {
+          const orderNum = parseInt(digitsOnly.slice(yearMonthPrefix.length), 10);
+          if (!isNaN(orderNum) && orderNum > maxOrder) {
+            maxOrder = orderNum;
+          }
+        }
+      });
+
+      const nextOrder = String(maxOrder + 1).padStart(3, "0");
+      return yearMonthPrefix + nextOrder;
+    }
+
+    function normalizeCreatedUsername(rawInput) {
+      return String(rawInput || "").replace(/^@+/, "").trim();
+    }
+
+    function normalizeIdentityDobKey(dobStr) {
+      if (!dobStr) return "";
+      const raw = String(dobStr).trim();
+      if (!raw || /verified/i.test(raw)) return "";
+      const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) {
+        return iso[1] + "-" + String(+iso[2]).padStart(2, "0") + "-" + String(+iso[3]).padStart(2, "0");
+      }
+      const dt = new Date(raw);
+      if (!isNaN(dt.getTime())) {
+        return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      }
+      return raw.toLowerCase();
+    }
+
+    function isUserRecordActive(u) {
+      if (!u) return false;
+      const st = String(u.accountStatus || "").trim().toUpperCase();
+      if (
+        u.isActivated === false ||
+        st === "NOT_ACTIVATED" ||
+        st === "DEACTIVATED" ||
+        st === "INACTIVE"
+      ) {
+        return false;
+      }
+      return true;
+    }
+
+    let generatedPayload = null;
+
+    function validateFormLive() {
+      const isPasswordValid = ["req-length", "req-upper", "req-lower", "req-number", "req-special"]
+        .every((id) => $(id).classList.contains("valid"));
+      const pwInput = $("new_acct_pass").value;
+      const confirmPwInput = $("new_acct_confirm").value;
+      const userInput = normalizeCreatedUsername($("new_acct_id").value);
+      $("complete-btn").disabled = !(userInput && isPasswordValid && pwInput === confirmPwInput);
+    }
+
+    $("new_acct_pass").addEventListener("input", function () {
+      const val = this.value;
+      $("req-length").classList.toggle("valid", val.length >= 8);
+      $("req-upper").classList.toggle("valid", /[A-Z]/.test(val));
+      $("req-lower").classList.toggle("valid", /[a-z]/.test(val));
+      $("req-number").classList.toggle("valid", /\d/.test(val));
+      $("req-special").classList.toggle("valid", /[^A-Za-z0-9]/.test(val));
+      validateFormLive();
+    });
+    $("new_acct_confirm").addEventListener("input", validateFormLive);
+    $("new_acct_id").addEventListener("input", validateFormLive);
+
+    async function saveCustomerToBackendAndLocal(payload, previousUsername) {
+      if (!payload) return;
+      const prev = previousUsername || "";
+      const matchNames = [payload.username, prev].filter(Boolean).map((n) => n.toLowerCase());
+
+      try {
+        const users = JSON.parse(localStorage.getItem("haraya_registered_users") || "[]");
+        const uIdx = users.findIndex((u) => {
+          return u && (
+            (u.customerId && String(u.customerId) === String(payload.customerId)) ||
+            (u.username && matchNames.includes(u.username.toLowerCase()))
+          );
+        });
+        if (uIdx > -1) users[uIdx] = payload;
+        else users.push(payload);
+        localStorage.setItem("haraya_registered_users", JSON.stringify(users));
+
+        const profiles = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
+        const pIdx = profiles.findIndex((p) => {
+          return p && (
+            (p.customerId && String(p.customerId) === String(payload.customerId)) ||
+            (p.username && matchNames.includes(p.username.toLowerCase()))
+          );
+        });
+        if (pIdx > -1) profiles[pIdx] = payload;
+        else profiles.push(payload);
+        localStorage.setItem("haraya_user_profiles", JSON.stringify(profiles));
+
+        if (prev && prev !== payload.username) {
+          localStorage.removeItem("haraya_avatar_" + prev);
+          localStorage.removeItem("haraya_avatar_@" + prev);
+        }
+        if (payload.photo) {
+          localStorage.setItem("haraya_avatar_" + payload.username, payload.photo);
+          localStorage.setItem("haraya_avatar_@" + payload.username, payload.photo);
+        }
+
+        sessionStorage.setItem("temp_userid", payload.username);
+        sessionStorage.setItem("temp_firstname", payload.firstName);
+        sessionStorage.setItem("temp_lastname", payload.lastName);
+      } catch (e) {}
+
+      try {
+        await fetch("/api/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {}
+    }
+
+    $("complete-btn").addEventListener("click", async function () {
+      const createdUsername = normalizeCreatedUsername($("new_acct_id").value);
+      const pwInput = $("new_acct_pass").value.trim();
+      const confirmPwInput = $("new_acct_confirm").value.trim();
+      const errEl = $("pw-error");
+      errEl.innerText = "";
+
+      // Finalize any accounts whose 3-day deletion grace period has expired
+      if (typeof window.processExpiredPendingDeletions === "function") {
+        await window.processExpiredPendingDeletions();
+      }
+
+      let serverUsers = [];
+      try {
+        const res = await fetch("/api/users");
+        if (res.ok) serverUsers = await res.json();
+      } catch (e) {}
+
+      const users = JSON.parse(localStorage.getItem("haraya_registered_users") || "[]");
+      const backups = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
+      const deletedAccounts = JSON.parse(localStorage.getItem("haraya_deleted_accounts") || "[]");
+      const allKnown = [...serverUsers, ...backups, ...users];
+      const activeKnown = allKnown.filter(isUserRecordActive);
+
+      const isTakenByActive = activeKnown.some((u) => {
+        if (!u || !u.username) return false;
+        if (generatedPayload && String(u.customerId || u.userId) === String(generatedPayload.customerId)) {
+          return false;
+        }
+        const existingClean = normalizeCreatedUsername(u.username).replace(/_/g, " ").toLowerCase();
+        const candidateClean = createdUsername.replace(/_/g, " ").toLowerCase();
+        return existingClean === candidateClean;
+      });
+
+      if (isTakenByActive || createdUsername.toLowerCase().startsWith("dev")) {
+        errEl.innerText = "This username is already taken by an active account. Please choose another.";
+        $("complete-btn").disabled = true;
+        return;
+      }
+
+      // Prevent creating multiple active accounts with the same personal identity (Name + DOB)
+      // Deleted accounts (in haraya_deleted_accounts) are excluded so users can re-register with a new Customer ID
+      const candFirst = String(regState.firstName || "").trim().toLowerCase();
+      const candLast = String(regState.lastName || "").trim().toLowerCase();
+      const candDobKey = normalizeIdentityDobKey(regState.finalDOB);
+
+      const hasDuplicateActiveIdentity = activeKnown.some((u) => {
+        if (!u) return false;
+        if (generatedPayload && String(u.customerId || u.userId) === String(generatedPayload.customerId)) {
+          return false;
+        }
+        const uFirst = String(u.firstName || "").trim().toLowerCase();
+        const uLast = String(u.lastName || "").trim().toLowerCase();
+        const uDobKey = normalizeIdentityDobKey(u.dob);
+        return Boolean(candFirst && candLast && candDobKey && uFirst === candFirst && uLast === candLast && uDobKey === candDobKey);
+      });
+
+      if (hasDuplicateActiveIdentity) {
+        errEl.innerText = "An active account with this Name and Date of Birth already exists. Multiple accounts are not allowed.";
+        return;
+      }
+
+      if (pwInput !== confirmPwInput) {
+        errEl.innerText = "Passwords do not match.";
+        return;
+      }
+
+      if (!regState.profilePhoto) {
+        pickFallbackRandomAvatar();
+      }
+
+      const previousUsername = generatedPayload ? generatedPayload.username : "";
+      const now = (generatedPayload && generatedPayload.signupDate)
+        ? new Date(generatedPayload.signupDate)
+        : new Date();
+      const exactIso = now.toISOString();
+      const newCustomerId = (generatedPayload && generatedPayload.customerId)
+        ? generatedPayload.customerId
+        : generateSignUpCustomerId([...allKnown, ...deletedAccounts], now);
+
+      const fullName = (regState.firstName + " " + regState.lastName).trim();
+      const accountTypeLabel = resolveAccountTypeLabel(regState.accountChoice, regState.ageGroup);
+      const isMinorAccount = regState.ageGroup === "MINOR";
+      const isGuardianMode = regState.accountChoice === "MINOR_GUARDIAN";
+      const guardianFullName = isGuardianMode
+        ? (regState.guardianFirstName + " " + regState.guardianLastName).trim()
+        : "";
+
+      generatedPayload = {
+        userId: newCustomerId,
+        customerId: newCustomerId,
+        username: createdUsername,
+        password: pwInput,
+        role: "customer",
+        firstName: regState.firstName,
+        lastName: regState.lastName,
+        fullName: fullName,
+        customerName: fullName,
+        gender: regState.gender,
+        dob: regState.finalDOB || "January 1, 2000",
+        age: regState.verifiedAge || "18",
+        ageGroup: regState.ageGroup || "ADULT",
+        accountChoice: regState.accountChoice,
+        accountType: accountTypeLabel,
+        idType: regState.idType,
+        matureContentFiltered: isMinorAccount,
+        photo: regState.profilePhoto,
+        accountStatus: "ACTIVATED",
+        isActivated: true,
+        pendingDeletion: false,
+        signupDate: exactIso,
+        createdAt: exactIso
+      };
+
+      if (isGuardianMode) {
+        generatedPayload.guardianFirstName = regState.guardianFirstName;
+        generatedPayload.guardianLastName = regState.guardianLastName;
+        generatedPayload.guardianFullName = guardianFullName;
+        generatedPayload.guardianGender = regState.guardianGender;
+        generatedPayload.guardianDob = regState.guardianDOB;
+        generatedPayload.guardianAge = regState.guardianAge;
+        generatedPayload.guardianIdType = regState.guardianIdType;
+        generatedPayload.guardian = {
+          firstName: regState.guardianFirstName,
+          lastName: regState.guardianLastName,
+          fullName: guardianFullName,
+          gender: regState.guardianGender,
+          dob: regState.guardianDOB,
+          age: regState.guardianAge,
+          idType: regState.guardianIdType
+        };
+      }
+
+      $("complete-btn").disabled = true;
+      $("complete-btn").innerText = "Saving Account...";
+      await saveCustomerToBackendAndLocal(generatedPayload, previousUsername);
+      $("complete-btn").innerText = "Complete Sign Up";
+      $("complete-btn").disabled = false;
+
+      const readableSignup = now.toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      });
+
+      $("display-avatar").src = regState.profilePhoto;
+      $("display-userid").innerText = newCustomerId;
+      $("display-username").innerText = "@" + createdUsername;
+      $("display-password").innerText = pwInput;
+      $("display-name").innerText = fullName;
+      $("display-gender").innerText = regState.gender;
+      $("display-dob").innerText = regState.finalDOB;
+      $("display-age").innerText = regState.verifiedAge + " years old";
+      $("display-account-type").innerText = accountTypeLabel;
+      $("display-idtype").innerText = regState.idType;
+      $("display-content-filter").innerText = isMinorAccount
+        ? "Mature (18+) Content Filtered Automatically"
+        : "All Ages + 18+ Mature Content Enabled";
+      $("display-signup-date").innerText = readableSignup;
+
+      if (isGuardianMode) {
+        $("summary-guardian-block").style.display = "block";
+        $("display-guardian-name").innerText = guardianFullName;
+        $("display-guardian-gender").innerText = regState.guardianGender;
+        $("display-guardian-dob").innerText = regState.guardianDOB;
+        $("display-guardian-age").innerText = regState.guardianAge + " years old";
+        $("display-guardian-idtype").innerText = regState.guardianIdType;
+      } else {
+        $("summary-guardian-block").style.display = "none";
+      }
+
+      $("step-indicator").style.display = "none";
+      $("main-heading").innerText = "Registration Complete";
+      $("main-intro").innerText = "Please save your credentials below. You will need them to log in.";
+      $("credentials-wrapper").style.display = "none";
+      $("summary-wrapper").style.display = "block";
+    });
+
+    $("back-to-edit-btn").addEventListener("click", () => {
+      $("step-indicator").style.display = "block";
+      $("main-heading").innerText = "Profile & Credentials";
+      $("main-intro").innerText = "Tap the profile circle to choose an avatar or upload your own photo, then create your username and password.";
+      $("summary-wrapper").style.display = "none";
+      $("credentials-wrapper").style.display = "block";
+      updateProfileCircleDisplay();
+    });
+
+    $("final-login-btn").addEventListener("click", async () => {
+      if (!generatedPayload) return;
+      $("final-login-btn").disabled = true;
+      $("final-login-btn").innerText = "Redirecting...";
+      await saveCustomerToBackendAndLocal(generatedPayload);
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>
