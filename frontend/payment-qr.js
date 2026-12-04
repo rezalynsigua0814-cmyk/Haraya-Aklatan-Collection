@@ -1,7 +1,7 @@
 // frontend/payment-qr.js
 // Step 2 of Checkout: Cross-Device QR Code Payment
 // Device A displays the QR code -> Device B scans it to open pay.html (Amount of Payment, Payment, Cancel)
-// Device A polls /api/payment-sessions/:ref and automatically releases the Final E-Receipt on confirmation.
+// Device A polls /api/payment-sessions/:ref (with cache-busting) + localStorage fallback and releases the Final E-Receipt on confirmation.
 (function () {
   const API_BASE =
     window.HARAYA_API_BASE ||
@@ -13,6 +13,7 @@
   let selectedPaymentChannel = 'QRPh';
   let pollTimerId = null;
   let detectedLanIp = null;
+  let serverReachable = true;
 
   function injectQRPaymentStyles() {
     if (document.getElementById('haraya-qr-payment-styles')) return;
@@ -150,15 +151,20 @@
   async function fetchLanIpIfNeeded() {
     if (detectedLanIp) return detectedLanIp;
     try {
-      const res = await fetch(`${API_BASE}/api/network-info`);
+      const res = await fetch(`${API_BASE}/api/network-info?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
       if (res.ok) {
         const info = await res.json();
+        serverReachable = true;
         if (info && info.lanIp && info.lanIp !== 'localhost') {
           detectedLanIp = info.lanIp;
           return detectedLanIp;
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      serverReachable = false;
+    }
     return null;
   }
 
@@ -167,7 +173,6 @@
     const isLocalHost =
       baseUrl.hostname === 'localhost' || baseUrl.hostname === '127.0.0.1';
 
-    // Swap localhost for the PC's LAN IP on port 3000 so another device can scan and open it
     if (isLocalHost && detectedLanIp) {
       baseUrl.protocol = 'http:';
       baseUrl.hostname = detectedLanIp;
@@ -182,11 +187,46 @@
     return baseUrl.toString();
   }
 
+  function finalizeConfirmedPayment(channel, paidAt) {
+    if (!pendingPaymentPayload) return;
+    stopPaymentPolling();
+    const payload = pendingPaymentPayload;
+    pendingPaymentPayload = null;
+
+    try {
+      localStorage.removeItem(`haraya_qr_payment_status_${payload.paymentRef}`);
+    } catch (e) {}
+
+    if (typeof payload.onPaymentConfirmed === 'function') {
+      payload.onPaymentConfirmed({
+        paymentMethod: `${channel || selectedPaymentChannel} QR`,
+        paymentRef: payload.paymentRef,
+        paidAmount: payload.totalAmount,
+        paidAt: paidAt || new Date().toISOString()
+      });
+    }
+  }
+
+  function finalizeCancelledPayment() {
+    if (!pendingPaymentPayload) return;
+    stopPaymentPolling();
+    const payload = pendingPaymentPayload;
+    pendingPaymentPayload = null;
+
+    try {
+      localStorage.removeItem(`haraya_qr_payment_status_${payload.paymentRef}`);
+    } catch (e) {}
+
+    if (typeof payload.onBack === 'function') {
+      payload.onBack();
+    }
+  }
+
   async function registerPaymentSessionOnServer() {
     if (!pendingPaymentPayload) return;
     const { paymentRef, totalAmount, itemCount } = pendingPaymentPayload;
     try {
-      await fetch(`${API_BASE}/api/payment-sessions`, {
+      const res = await fetch(`${API_BASE}/api/payment-sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -196,7 +236,27 @@
           itemCount: itemCount
         })
       });
+      serverReachable = res.ok;
+    } catch (e) {
+      serverReachable = false;
+    }
+  }
+
+  function checkLocalPaymentFallback(ref) {
+    try {
+      const raw = localStorage.getItem(`haraya_qr_payment_status_${ref}`);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.status === 'CONFIRMED') {
+        finalizeConfirmedPayment(parsed.channel, parsed.paidAt);
+        return true;
+      }
+      if (parsed && parsed.status === 'CANCELLED') {
+        finalizeCancelledPayment();
+        return true;
+      }
     } catch (e) {}
+    return false;
   }
 
   function startPaymentPolling() {
@@ -209,31 +269,33 @@
         stopPaymentPolling();
         return;
       }
+
+      if (checkLocalPaymentFallback(ref)) return;
+
       try {
-        const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}`);
+        const res = await fetch(
+          `${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}?_=${Date.now()}`,
+          { cache: 'no-store' }
+        );
         if (!res.ok) return;
         const data = await res.json();
 
         if (data.status === 'CONFIRMED') {
-          stopPaymentPolling();
-          const callback = pendingPaymentPayload.onPaymentConfirmed;
-          const paymentMeta = {
-            paymentMethod: `${data.channel || selectedPaymentChannel} QR`,
-            paymentRef: ref,
-            paidAmount: pendingPaymentPayload.totalAmount,
-            paidAt: data.paidAt || new Date().toISOString()
-          };
-          pendingPaymentPayload = null;
-          if (callback) callback(paymentMeta);
+          finalizeConfirmedPayment(data.channel, data.paidAt);
         } else if (data.status === 'CANCELLED') {
-          stopPaymentPolling();
-          const onBack = pendingPaymentPayload.onBack;
-          pendingPaymentPayload = null;
-          if (onBack) onBack();
+          finalizeCancelledPayment();
         }
       } catch (e) {}
-    }, 1500);
+    }, 1200);
   }
+
+  // Instant cross-tab listener when tested on the same device
+  window.addEventListener('storage', (e) => {
+    if (!pendingPaymentPayload || !e.key) return;
+    if (e.key === `haraya_qr_payment_status_${pendingPaymentPayload.paymentRef}`) {
+      checkLocalPaymentFallback(pendingPaymentPayload.paymentRef);
+    }
+  });
 
   function renderQRPaymentView() {
     const leftPanel = document.querySelector('#book-split-modal .book-split-left');
