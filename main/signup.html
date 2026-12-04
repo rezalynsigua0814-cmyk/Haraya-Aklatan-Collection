@@ -13,10 +13,12 @@
       max-height: 92vh;
       overflow-y: auto;
     }
+
     .signup-box.wide-guardian {
       max-width: 620px;
       width: 94%;
     }
+
     .sub-section-card {
       background: rgba(20, 16, 13, 0.72);
       border: 1px solid rgba(140, 98, 57, 0.55);
@@ -24,6 +26,7 @@
       padding: 14px 16px;
       margin-bottom: 14px;
     }
+
     .sub-section-title {
       font-size: 0.84rem;
       font-weight: 700;
@@ -37,6 +40,7 @@
       justify-content: space-between;
       align-items: center;
     }
+
     .sub-section-badge {
       font-size: 0.68rem;
       font-weight: 700;
@@ -46,6 +50,7 @@
       border: 1px solid var(--border-brown, #8c6239);
       color: var(--text-cream, #f5f2eb);
     }
+
     .age-rule-banner {
       display: none;
       margin-top: 8px;
@@ -55,50 +60,58 @@
       line-height: 1.45;
       font-weight: 500;
     }
+
     .age-rule-banner.info {
       display: block;
       background: rgba(92, 64, 51, 0.28);
       border: 1px solid var(--border-brown, #8c6239);
       color: #f0dfd0;
     }
+
     .age-rule-banner.warn {
       display: block;
       background: rgba(217, 130, 43, 0.18);
       border: 1px solid #d9822b;
       color: #f7c38a;
     }
+
     .age-rule-banner.err {
       display: block;
       background: rgba(217, 83, 79, 0.18);
       border: 1px solid var(--status-err, #d9534f);
       color: #ffb3b0;
     }
+
     .age-rule-banner.ok {
       display: block;
       background: rgba(75, 181, 67, 0.16);
       border: 1px solid var(--status-ok, #4bb543);
       color: #9be894;
     }
+
     .ok-field {
       border-color: var(--status-ok, #4bb543) !important;
       box-shadow: 0 0 6px rgba(75, 181, 67, 0.35) !important;
     }
+
     .low-field {
       border-color: #d9822b !important;
       box-shadow: 0 0 6px rgba(217, 130, 43, 0.35) !important;
     }
+
     .err-field {
       border-color: var(--status-err, #d9534f) !important;
       box-shadow: 0 0 6px rgba(217, 83, 79, 0.45) !important;
     }
 
-    /* ================= UPLOAD VS LIVE SCAN MODE TABS ================= */
+    /* UPLOAD VS LIVE SCAN MODE TABS */
     .id-mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 12px;
     }
+
     .id-mode-tab {
       display: inline-flex;
       align-items: center;
@@ -115,10 +128,12 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .id-mode-tab:hover {
       border-color: var(--accent-primary, #f5f2eb);
       color: var(--text-cream, #f5f2eb);
     }
+
     .id-mode-tab.active {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
@@ -126,7 +141,7 @@
       box-shadow: 0 0 10px rgba(140, 98, 57, 0.4);
     }
 
-    /* ================= LIVE CAMERA SCANNER VIEWPORT ================= */
+    /* LIVE CAMERA SCANNER VIEWPORT */
     .live-cam-panel {
       display: none;
       margin-bottom: 10px;
@@ -135,9 +150,11 @@
       background: rgba(16, 13, 11, 0.95);
       border: 1px solid rgba(140, 98, 57, 0.6);
     }
+
     .live-cam-panel.open {
       display: block;
     }
+
     .live-cam-stage {
       position: relative;
       width: 100%;
@@ -150,15 +167,18 @@
       align-items: center;
       justify-content: center;
     }
+
     .live-cam-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: none;
     }
+
     .live-cam-video.active {
       display: block;
     }
+
     .live-cam-placeholder {
       text-align: center;
       padding: 18px 16px;
@@ -170,15 +190,18 @@
       align-items: center;
       gap: 8px;
     }
+
     .live-cam-guide {
       position: absolute;
       inset: 7%;
       pointer-events: none;
       display: none;
     }
+
     .live-cam-guide.active {
       display: block;
     }
+
     .cam-corner {
       position: absolute;
       width: 22px;
@@ -188,10 +211,12 @@
       border-width: 0;
       filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.9));
     }
+
     .cam-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 5px; }
     .cam-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 5px; }
     .cam-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 5px; }
     .cam-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 5px; }
+
     .live-scan-beam {
       position: absolute;
       left: 4px;
@@ -203,13 +228,16 @@
       display: none;
       animation: scanBeamMove 2.2s ease-in-out infinite;
     }
+
     .live-scan-beam.scanning {
       display: block;
     }
+
     @keyframes scanBeamMove {
       0%, 100% { top: 8%; opacity: 0.85; }
       50% { top: 90%; opacity: 1; }
     }
+
     .live-cam-badge {
       position: absolute;
       top: 8px;
@@ -226,9 +254,11 @@
       align-items: center;
       gap: 6px;
     }
+
     .live-cam-badge.active {
       display: inline-flex;
     }
+
     .live-dot {
       width: 7px;
       height: 7px;
@@ -237,10 +267,12 @@
       box-shadow: 0 0 6px #4bb543;
       animation: livePulse 1.2s ease-in-out infinite;
     }
+
     @keyframes livePulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
     }
+
     .live-cam-hint {
       position: absolute;
       bottom: 8px;
@@ -256,15 +288,18 @@
       pointer-events: none;
       display: none;
     }
+
     .live-cam-hint.active {
       display: block;
     }
+
     .live-cam-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
     }
+
     .live-cam-btn {
       flex: 1 1 auto;
       min-width: 92px;
@@ -279,33 +314,39 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .live-cam-btn:hover:not(:disabled) {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
     }
+
     .live-cam-btn.primary {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
     }
+
     .live-cam-btn.primary:hover:not(:disabled) {
       filter: brightness(1.12);
     }
+
     .live-cam-btn.toggle-on {
       border-color: var(--status-ok, #4bb543);
       color: #9be894;
       background: rgba(75, 181, 67, 0.14);
     }
+
     .live-cam-btn.danger {
       border-color: rgba(217, 83, 79, 0.75);
       color: #ffb3b0;
       background: rgba(90, 25, 25, 0.65);
     }
+
     .live-cam-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
 
-    /* ================= THREE-STAGE ID SCAN MONITOR ================= */
+    /* THREE-STAGE ID SCAN MONITOR */
     .scan-monitor {
       margin-top: 10px;
       padding: 10px 12px;
@@ -318,34 +359,41 @@
       font-size: 0.78rem;
       line-height: 1.45;
     }
+
     .scan-stage-row {
       display: flex;
       align-items: flex-start;
       gap: 8px;
       color: #bfa181;
     }
+
     .scan-stage-icon {
       font-weight: 700;
       width: 15px;
       text-align: center;
       flex-shrink: 0;
     }
+
     .scan-stage-row.active {
       color: #f5f2eb;
       font-weight: 600;
     }
+
     .scan-stage-row.ok {
       color: #9be894;
       font-weight: 600;
     }
+
     .scan-stage-row.warn {
       color: #f7c38a;
       font-weight: 600;
     }
+
     .scan-stage-row.err {
       color: #ffb3b0;
       font-weight: 600;
     }
+
     .scan-stage-detail {
       margin-top: 2px;
       padding-top: 6px;
@@ -353,15 +401,10 @@
       font-size: 0.75rem;
       color: #d6c8ba;
     }
-    .scan-stage-detail.err {
-      color: #ffb3b0;
-    }
-    .scan-stage-detail.ok {
-      color: #9be894;
-    }
-    .scan-stage-detail.warn {
-      color: #f7c38a;
-    }
+
+    .scan-stage-detail.err { color: #ffb3b0; }
+    .scan-stage-detail.ok { color: #9be894; }
+    .scan-stage-detail.warn { color: #f7c38a; }
 
     .summary-divider-heading {
       margin: 12px 0 6px;
@@ -374,7 +417,7 @@
       color: #bfa181;
     }
 
-    /* ================= CENTERED PROFILE CIRCLE (STEP 4) ================= */
+    /* CENTERED PROFILE CIRCLE (STEP 4) */
     .avatar-center-stage {
       display: flex;
       flex-direction: column;
@@ -383,6 +426,7 @@
       margin: 6px 0 18px;
       gap: 8px;
     }
+
     .avatar-circle-trigger {
       position: relative;
       width: 108px;
@@ -394,9 +438,11 @@
       border-radius: 50%;
       transition: transform 0.2s ease;
     }
+
     .avatar-circle-trigger:hover {
       transform: scale(1.04);
     }
+
     .avatar-circle-inner {
       width: 100%;
       height: 100%;
@@ -410,23 +456,28 @@
       box-shadow: 0 0 16px rgba(140, 98, 57, 0.28);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
     .avatar-circle-trigger:hover .avatar-circle-inner {
       border-color: var(--accent-primary, #f5f2eb);
       box-shadow: 0 0 18px rgba(140, 98, 57, 0.55);
     }
+
     .avatar-circle-inner img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
+
     .avatar-empty-svg {
       color: rgba(191, 161, 129, 0.55);
       transition: color 0.2s ease;
     }
+
     .avatar-circle-trigger:hover .avatar-empty-svg {
       color: var(--accent-primary, #f5f2eb);
     }
+
     .avatar-edge-plus {
       position: absolute;
       right: 2px;
@@ -446,11 +497,13 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
       transition: all 0.2s ease;
     }
+
     .avatar-circle-trigger:hover .avatar-edge-plus {
       border-color: var(--accent-primary, #f5f2eb);
       background: var(--btn-brown, #5c4033);
       transform: scale(1.08);
     }
+
     .avatar-trigger-hint {
       font-size: 0.76rem;
       font-weight: 600;
@@ -458,20 +511,23 @@
       letter-spacing: 0.2px;
     }
 
-    /* ================= AVATAR POP-OUT MODAL ================= */
+    /* AVATAR POP-OUT MODAL */
     .avatar-popout-card {
       max-width: 470px;
       padding: 20px 22px 22px;
     }
+
     .avatar-popout-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
     }
+
     .avatar-popout-header h3 {
       margin-bottom: 0;
     }
+
     .avatar-popout-close {
       width: 30px;
       height: 30px;
@@ -487,22 +543,26 @@
       justify-content: center;
       transition: all 0.2s ease;
     }
+
     .avatar-popout-close:hover {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
     }
+
     .avatar-popout-sub {
       font-size: 0.8rem;
       color: #bfa181;
       margin-bottom: 16px;
       line-height: 1.45;
     }
+
     .avatar-popout-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 12px;
     }
+
     .avatar-thumb-btn {
       padding: 0;
       background: #17120e;
@@ -516,21 +576,25 @@
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
       animation: avatarPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+
     .avatar-thumb-btn:hover {
       transform: scale(1.09);
       border-color: var(--accent-primary, #f5f2eb);
     }
+
     .avatar-thumb-btn.selected {
       border-color: var(--accent-primary, #f5f2eb);
       box-shadow: 0 0 0 2px rgba(245, 242, 235, 0.3), 0 0 14px rgba(140, 98, 57, 0.75);
       transform: scale(1.07);
     }
+
     .avatar-thumb-btn img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
+
     .avatar-upload-circle-btn {
       width: 68px;
       height: 68px;
@@ -548,17 +612,20 @@
       transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
       animation: avatarPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+
     .avatar-upload-circle-btn:hover {
       transform: scale(1.09);
       border-color: var(--accent-primary, #f5f2eb);
       background: var(--btn-brown, #5c4033);
       box-shadow: 0 0 12px rgba(140, 98, 57, 0.55);
     }
+
     .avatar-upload-circle-btn .upload-plus-glyph {
       font-size: 1.75rem;
       line-height: 1;
       font-weight: 400;
     }
+
     @keyframes avatarPopIn {
       from {
         opacity: 0;
@@ -569,11 +636,13 @@
         transform: scale(1);
       }
     }
+
     .summary-avatar-wrap {
       display: flex;
       justify-content: center;
       margin-bottom: 12px;
     }
+
     .summary-avatar-circle {
       width: 82px;
       height: 82px;
@@ -583,6 +652,7 @@
       background: #17120e;
       box-shadow: 0 0 14px rgba(140, 98, 57, 0.4);
     }
+
     .summary-avatar-circle img {
       width: 100%;
       height: 100%;
@@ -590,7 +660,7 @@
       display: block;
     }
 
-    /* ================= MODALS (SHARED OVERLAY) ================= */
+    /* MODALS (SHARED OVERLAY) */
     .signup-modal-overlay {
       position: fixed;
       inset: 0;
@@ -602,9 +672,11 @@
       padding: 20px;
       z-index: 2000;
     }
+
     .signup-modal-overlay.open {
       display: flex;
     }
+
     .signup-modal-card {
       background: #14100d;
       border: 1.5px solid var(--border-brown, #8c6239);
@@ -615,34 +687,40 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.92);
       color: var(--text-cream, #f5f2eb);
     }
+
     .signup-modal-card h3 {
       font-size: 1.1rem;
       margin-bottom: 10px;
       color: var(--accent-primary, #f5f2eb);
     }
+
     .signup-modal-card p {
       font-size: 0.86rem;
       line-height: 1.55;
       color: #d6c8ba;
       margin-bottom: 18px;
     }
+
     .signup-modal-actions {
       display: flex;
       gap: 10px;
       justify-content: flex-end;
       flex-wrap: wrap;
     }
+
     .signup-modal-actions .form-btn {
       margin-top: 0;
       width: auto;
       padding: 9px 16px;
       font-size: 0.82rem;
     }
+
     .signup-modal-actions.stacked {
       flex-direction: column;
       align-items: stretch;
       gap: 10px;
     }
+
     .signup-modal-actions.stacked .form-btn {
       width: 100%;
       padding: 11px 16px;
@@ -653,7 +731,6 @@
 </head>
 <body>
   <div class="form-container signup-box" id="signup-container">
-
     <!-- STEP 1: ACCOUNT TYPE -->
     <div id="step-1-view">
       <div class="progress-indicator">Step 1 of 4</div>
@@ -739,10 +816,9 @@
       <div class="progress-indicator">Step 3 of 4</div>
       <h2 id="step3-heading">ID & Verification</h2>
       <p class="intro" id="step3-intro">Select your ID type first, then upload a photo or use Live Camera Scan. We verify the ID format, check your name, and auto-fill your birthdate and age.</p>
-
       <div id="switch-notice-banner" class="age-rule-banner"></div>
 
-      <!-- STANDARD (ADULT or MINOR_OWN) SECTION -->
+      <!-- STANDARD (ADULT or MINOR OWN) SECTION -->
       <div id="standard-verify-section">
         <div id="id-scanning-section">
           <div class="input-group">
@@ -839,7 +915,6 @@
 
       <!-- MINOR + GUARDIAN VERIFICATION SECTION -->
       <div id="guardian-verify-section" style="display: none;">
-        <!-- Minor DOB & Age -->
         <div class="sub-section-card">
           <div class="sub-section-title">
             <span>Minor's Birthdate & Age</span>
@@ -860,7 +935,6 @@
           </div>
         </div>
 
-        <!-- Guardian Valid ID + DOB & Age -->
         <div class="sub-section-card">
           <div class="sub-section-title">
             <span>Guardian's Valid ID & Birthdate</span>
@@ -876,6 +950,7 @@
               <option value="UMID">UMID (Unified Multi-Purpose ID)</option>
             </select>
           </div>
+
           <div class="input-group">
             <label>Guardian Scan Method</label>
             <div class="id-mode-tabs">
@@ -936,6 +1011,7 @@
               <img id="guardian-front-preview" class="preview-img" alt="Guardian ID Preview">
             </div>
           </div>
+
           <div class="input-group">
             <label>Guardian's Date of Birth</label>
             <div class="dob-group">
@@ -945,6 +1021,7 @@
             </div>
             <div id="guardian-scan-status" class="scan-status"></div>
           </div>
+
           <div class="input-group" style="margin-bottom: 0;">
             <label for="guardian-age-display">Guardian's Age</label>
             <input type="text" id="guardian-age-display" readonly placeholder="Auto-calculated from Guardian's DOB" style="background: rgba(35,30,25,0.95); cursor: default;">
@@ -957,6 +1034,7 @@
         <input type="checkbox" id="confirm-check">
         <span id="confirm-check-label">I confirm that the details above are correct</span>
       </label>
+
       <span id="step3-error" class="error-msg"></span>
       <div class="btn-container">
         <button type="button" class="form-btn secondary" onclick="showStep(2)">Back</button>
@@ -990,6 +1068,7 @@
           <label for="new_acct_id">Create Username</label>
           <input type="text" id="new_acct_id" placeholder="Choose a unique username" autocomplete="off" spellcheck="false">
         </div>
+
         <div class="input-group">
           <label for="new_acct_pass">Create Password</label>
           <input type="password" id="new_acct_pass" placeholder="Enter a strong password" autocomplete="new-password">
@@ -1001,10 +1080,12 @@
             <li id="req-special">Special Character</li>
           </ul>
         </div>
+
         <div class="input-group">
           <label for="new_acct_confirm">Confirm Password</label>
           <input type="password" id="new_acct_confirm" placeholder="Re-enter your password" autocomplete="new-password">
         </div>
+
         <span id="pw-error" class="error-msg"></span>
         <div class="btn-container">
           <button type="button" class="form-btn secondary" onclick="showStep(3)">Back</button>
@@ -1035,7 +1116,6 @@
               <span class="user-id-highlight" id="display-password"></span>
             </div>
           </div>
-
           <div class="summary-row">
             <span class="summary-label">Full Name:</span>
             <span class="summary-value" id="display-name"></span>
@@ -1060,7 +1140,6 @@
             <span class="summary-label">Type of ID:</span>
             <span class="summary-value" id="display-idtype"></span>
           </div>
-
           <div id="summary-guardian-block" style="display: none;">
             <div class="summary-divider-heading">Guardian's Information</div>
             <div class="summary-row">
@@ -1084,7 +1163,6 @@
               <span class="summary-value" id="display-guardian-idtype"></span>
             </div>
           </div>
-
           <div class="summary-row">
             <span class="summary-label">Content Filter:</span>
             <span class="summary-value" id="display-content-filter"></span>
@@ -1142,8 +1220,10 @@
   <script>
     const $ = (id) => document.getElementById(id);
 
-    const AVATAR_DIRS = ["../shared/avatars/", "../shared/avatars.jpg/", "../shared/avatars.png/"];
+    const DUPLICATE_IDENTITY_MSG =
+      "An active account with this Name and Date of Birth already exists. Multiple accounts are not allowed.";
 
+    const AVATAR_DIRS = ["../shared/avatars/", "../shared/avatars.jpg/", "../shared/avatars.png/"];
     const PRESET_AVATARS = [
       { id: "av1", label: "Avatar 1", group: "female", file: "avatar-1.jpg", dirIdx: 0, src: "../shared/avatars/avatar-1.jpg" },
       { id: "av2", label: "Avatar 2", group: "female", file: "avatar-2.jpg", dirIdx: 0, src: "../shared/avatars/avatar-2.jpg" },
@@ -1188,6 +1268,7 @@
 
     const scannerControllers = [];
     let pendingAdultSwitchCallback = null;
+    let generatedPayload = null;
 
     function stopAllLiveCameras() {
       scannerControllers.forEach((ctrl) => {
@@ -1223,7 +1304,6 @@
         av.src = nextSrc;
       }
       imgEl.src = nextSrc;
-
       if (regState.profilePhotoType === "preset" && regState.selectedPresetId === av.id) {
         regState.profilePhoto = av.src;
         const preview = $("signup-avatar-preview");
@@ -1244,7 +1324,6 @@
       const preview = $("signup-avatar-preview");
       const emptyIcon = $("signup-avatar-empty-icon");
       const hint = $("avatar-trigger-hint");
-
       if (regState.profilePhoto) {
         const av = PRESET_AVATARS.find((a) => a.id === regState.selectedPresetId);
         preview.dataset.dirIdx = av ? String(av.dirIdx) : "0";
@@ -1272,7 +1351,6 @@
       const grid = $("avatar-popout-grid");
       if (!grid) return;
       grid.innerHTML = "";
-
       PRESET_AVATARS.forEach((av, idx) => {
         const isSel = regState.profilePhotoType === "preset" && regState.selectedPresetId === av.id;
         const btn = document.createElement("button");
@@ -1289,7 +1367,6 @@
         img.onerror = function () {
           tryFallbackAvatarDir(av, img);
         };
-
         btn.appendChild(img);
         btn.addEventListener("click", () => {
           setSelectedAvatar(av.src, "preset", av.id);
@@ -1396,7 +1473,6 @@
       const box = $("signup-container");
       const isGuardianMode = regState.accountChoice === "MINOR_GUARDIAN" && (stepNum === 2 || stepNum === 3);
       if (box) box.classList.toggle("wide-guardian", isGuardianMode);
-
       if (stepNum === 4) {
         updateProfileCircleDisplay();
       }
@@ -1405,12 +1481,10 @@
     function applyAccountModeUI() {
       const choice = regState.accountChoice;
       const isGuardian = choice === "MINOR_GUARDIAN";
-
       $("step2-heading").innerText = isGuardian ? "Minor & Guardian Details" : "Your Details";
       $("step2-intro").innerText = isGuardian
-        ? "Enter the same personal details for both the Minor (under 18) and the Guardian (18+)."
+        ? "Enter the personal details for both the Minor (under 18) and the Guardian (18+)."
         : "Enter your name and gender to continue your registration.";
-
       $("primary-details-block").classList.toggle("sub-section-card", isGuardian);
       $("primary-details-title").style.display = isGuardian ? "flex" : "none";
       $("label-firstname").innerText = isGuardian ? "Minor's First Name" : "First Name";
@@ -1435,7 +1509,6 @@
       $("confirm-check-label").innerText = isGuardian
         ? "I confirm that both the Minor's and Guardian's details above are accurate"
         : "I confirm that the details above are correct";
-
       $("step3-error").innerText = "";
     }
 
@@ -1497,14 +1570,12 @@
       const fn = $("firstname").value.trim();
       const ln = $("lastname").value.trim();
       const gen = $("gender").value;
-
       if (!fn || !ln || !gen) {
         $("step2-error").innerText = regState.accountChoice === "MINOR_GUARDIAN"
           ? "Please fill out the Minor's first name, last name, and gender."
           : "Please fill out your name and gender before proceeding.";
         return;
       }
-
       if (regState.accountChoice === "MINOR_GUARDIAN") {
         const gFn = $("guardian-firstname").value.trim();
         const gLn = $("guardian-lastname").value.trim();
@@ -1529,7 +1600,6 @@
       applyAccountModeUI();
       showStep(3);
 
-      // Re-verify existing uploaded or captured ID if Name changed in Step 2
       if (regState.accountChoice === "MINOR_GUARDIAN") {
         updateMinorAge();
         updateGuardianAge();
@@ -1578,9 +1648,7 @@
       if (m === "" || d === "" || y === "") {
         return { status: "empty", age: null, formattedDOB: "" };
       }
-      const mi = +m;
-      const di = +d;
-      const yi = +y;
+      const mi = +m, di = +d, yi = +y;
       const check = new Date(yi, mi, di);
       if (check.getFullYear() !== yi || check.getMonth() !== mi || check.getDate() !== di) {
         return { status: "invalid", age: null, formattedDOB: "" };
@@ -1640,31 +1708,15 @@
       if (regState.accountChoice === "ADULT") {
         if (res.age < 18) {
           disp.classList.add("err-field");
-          setBanner(
-            "age-rule-notice",
-            "warn",
-            "Age " + res.age + " is below 18. Click Next to switch to Minor or Minor + Guardian's Credentials."
-          );
+          setBanner("age-rule-notice", "warn", "Age " + res.age + " is below 18. Click Next to switch to Minor or Minor + Guardian's Credentials.");
         } else {
-          setBanner(
-            "age-rule-notice",
-            "ok",
-            "Verified Adult age (" + res.age + " years old). Full catalog access enabled."
-          );
+          setBanner("age-rule-notice", "ok", "Verified Adult age (" + res.age + " years old). Full catalog access enabled.");
         }
       } else if (regState.accountChoice === "MINOR_OWN") {
         if (res.age >= 18) {
-          setBanner(
-            "age-rule-notice",
-            "warn",
-            "Calculated age is " + res.age + " (18 or above). Click Next to confirm switching to the Adult account section."
-          );
+          setBanner("age-rule-notice", "warn", "Calculated age is " + res.age + " (18 or above). Click Next to confirm switching to the Adult account section.");
         } else {
-          setBanner(
-            "age-rule-notice",
-            "info",
-            "Minor account verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out."
-          );
+          setBanner("age-rule-notice", "info", "Minor account verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out.");
         }
       }
     }
@@ -1694,17 +1746,9 @@
       regState.ageGroup = res.age < 18 ? "MINOR" : "ADULT";
 
       if (res.age >= 18) {
-        setBanner(
-          "minor-age-rule-notice",
-          "warn",
-          "Entered age is " + res.age + " (18 or above). Since the user is 18+, click Next to confirm switching to the Adult section."
-        );
+        setBanner("minor-age-rule-notice", "warn", "Entered age is " + res.age + " (18 or above). Since the user is 18+, click Next to confirm switching to the Adult section.");
       } else {
-        setBanner(
-          "minor-age-rule-notice",
-          "info",
-          "Minor verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out by default."
-        );
+        setBanner("minor-age-rule-notice", "info", "Minor verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out by default.");
       }
     }
 
@@ -1733,17 +1777,9 @@
 
       if (res.age < 18) {
         disp.classList.add("err-field");
-        setBanner(
-          "guardian-age-rule-notice",
-          "err",
-          "Guardian's age is " + res.age + " (below 18). A guardian must be 18 years old or above."
-        );
+        setBanner("guardian-age-rule-notice", "err", "Guardian's age is " + res.age + " (below 18). A guardian must be 18 years old or above.");
       } else {
-        setBanner(
-          "guardian-age-rule-notice",
-          "ok",
-          "Guardian age verified (" + res.age + " years old)."
-        );
+        setBanner("guardian-age-rule-notice", "ok", "Guardian age verified (" + res.age + " years old).");
       }
     }
 
@@ -1794,15 +1830,14 @@
       const ctx = c.getContext("2d", { willReadFrequently: true });
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(srcEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
-
       if (mode === "original") return c;
 
       const img = ctx.getImageData(0, 0, w, h);
       const px = img.data;
       const gray = new Uint8ClampedArray(w * h);
       const hist = new Array(256).fill(0);
-
       const useInkChannel = (mode === "ink" || mode === "adaptive_hi");
+
       for (let i = 0, j = 0; i < px.length; i += 4, j++) {
         const g = useInkChannel
           ? Math.max(px[i], px[i + 1], px[i + 2])
@@ -1824,7 +1859,7 @@
       }
       if (hi <= lo) { lo = 0; hi = 255; }
       for (let j = 0; j < gray.length; j++) {
-        let g = (gray[j] - lo) * 255 / (hi - lo);
+        const g = ((gray[j] - lo) * 255) / (hi - lo);
         gray[j] = g < 0 ? 0 : (g > 255 ? 255 : g);
       }
 
@@ -1844,8 +1879,8 @@
             let val = gray[idx];
             if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
               val = 5 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
-              val = val < 0 ? 0 : (val > 255 ? 255 : val);
             }
+            val = val < 0 ? 0 : (val > 255 ? 255 : val);
             const p = idx * 4;
             px[p] = px[p + 1] = px[p + 2] = val;
             px[p + 3] = 255;
@@ -1905,7 +1940,6 @@
       } catch (e) {
         srcImg = await loadImageElement(fileOrBlob);
       }
-
       try {
         return processSourceToCanvas(srcImg, srcImg.width, srcImg.height, mode, null);
       } finally {
@@ -1915,7 +1949,6 @@
       }
     }
 
-    // Crops the live video frame to match the displayed ID card frame (object-fit: cover)
     function captureFramedVideoBlob(videoEl) {
       return new Promise((resolve, reject) => {
         const vw = videoEl.videoWidth;
@@ -1934,7 +1967,6 @@
           sh = Math.round(vw / targetRatio);
           sy = Math.round((vh - sh) / 2);
         }
-
         const outW = Math.min(1800, Math.max(1200, sw));
         const outH = Math.round(outW / targetRatio);
         const canvas = document.createElement("canvas");
@@ -1943,81 +1975,49 @@
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
-        canvas.toBlob(
-          (blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error("Could not capture camera image."));
-          },
-          "image/jpeg",
-          0.92
-        );
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Could not capture camera image."));
+        }, "image/jpeg", 0.92);
       });
     }
 
-    // --- STAGE 1: STRICT ID TYPE / FORMAT DETECTION ---
+    // STAGE 1: STRICT ID TYPE / FORMAT DETECTION
     function detectUploadedIdType(rawTextsArray) {
       const combined = (Array.isArray(rawTextsArray) ? rawTextsArray.join("\n") : String(rawTextsArray || "")).toUpperCase();
       const flat = combined.replace(/\s+/g, " ");
       const compact = combined.replace(/\s+/g, "");
-
       const scores = {
         "PhilSys National ID": 0,
         "Philippine Passport": 0,
         "Driver's License": 0,
         "UMID": 0
       };
-
       const rules = {
         "PhilSys National ID": [
-          [/PAMBANSANG/, 45],
-          [/PAGKAKAKILANLAN/, 50],
-          [/PHILIPPINE\s+IDENTIFICATION/, 50],
-          [/IDENTIFICATION\s+CARD/, 30],
-          [/PHILSYS/, 45],
-          [/MGA\s+PANGALAN/, 35],
-          [/GITNANG\s+APELYIDO/, 35],
-          [/TIRAHAN/, 30],
+          [/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50],
+          [/IDENTIFICATION\s+CARD/, 30], [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35],
+          [/GITNANG\s+APELYIDO/, 35], [/TIRAHAN/, 30],
           [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]
         ],
         "Philippine Passport": [
-          [/PASAPORTE/, 50],
-          [/PASSPORT/, 50],
-          [/KODIGO\s+NG\s+BANSA/, 40],
-          [/COUNTRY\s+CODE/, 30],
-          [/NASYONALIDAD/, 35],
-          [/PAGKAKALOOB/, 40],
-          [/PAGKAWALANG\s+BISA/, 40],
-          [/MAYKAPANGYARIHANG/, 40],
-          [/ISSUING\s+AUTHORITY/, 35],
-          [/\bDFA\b/, 35],
-          [/PANGGITNANG/, 35],
-          [/LUGAR\s+NG\s+KAPANGANAKAN/, 30],
-          [/PLACE\s+OF\s+BIRTH/, 25],
-          [/\bP[0-9O]{7}[A-Z]\b/, 40]
+          [/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40],
+          [/COUNTRY\s+CODE/, 30], [/NASYONALIDAD/, 35], [/PAGKAKALOOB/, 40],
+          [/PAGKAWALANG\s+BISA/, 40], [/MAYKAPANGYARIHANG/, 40], [/ISSUING\s+AUTHORITY/, 35],
+          [/\bDFA\b/, 35], [/PANGGITNANG/, 35], [/LUGAR\s+NG\s+KAPANGANAKAN/, 30],
+          [/PLACE\s+OF\s+BIRTH/, 25], [/\bP[0-9O]{7}[A-Z]\b/, 40]
         ],
         "Driver's License": [
-          [/DRIVER'?S?\s+LICENSE/, 55],
-          [/LAND\s+TRANSPORTATION/, 50],
-          [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45],
-          [/NON[-\s]?PROFESSIONAL/, 45],
-          [/PROFESSIONAL\s+DRIVER/, 45],
-          [/STUDENT[-\s]?DRIVER/, 45],
-          [/\bLTO\b/, 40],
-          [/LICENSE\s+NO/, 40],
-          [/AGENCY\s+CODE/, 35],
-          [/RESTRICTIONS/, 30],
-          [/BLOOD\s+TYPE/, 30],
-          [/EYES\s+COLOR/, 30],
-          [/SIGNATURE\s+OF\s+LICENSEE/, 35],
-          [/WEIGHT\s*\(KG\)|HEIGHT\s*\(M\)/, 25],
-          [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
+          [/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50],
+          [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45], [/NON[-\s]?PROFESSIONAL/, 45],
+          [/PROFESSIONAL\s+DRIVER/, 45], [/STUDENT[-\s]?DRIVER/, 45], [/\bLTO\b/, 40],
+          [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30],
+          [/BLOOD\s+TYPE/, 30], [/EYES\s+COLOR/, 30], [/SIGNATURE\s+OF\s+LICENSEE/, 35],
+          [/WEIGHT\s*KG|HEIGHT\s*M/, 25], [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
         ],
         "UMID": [
-          [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60],
-          [/MULTI[-\s]?PURPOSE\s+ID/, 50],
-          [/\bUMID\b/, 50],
-          [/\bCRN\b/, 45],
-          [/CRN[\s\-:]*\d{4}[\s\-]+\d{7}[\s\-]+\d/, 60],
+          [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/MULTI[-\s]?PURPOSE\s+ID/, 50],
+          [/\bUMID\b/, 50], [/\bCRN\b/, 45], [/CRN[\s\-:]*\d{4}[\s\-]+\d{7}[\s\-]+\d/, 60],
           [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]
         ]
       };
@@ -2027,11 +2027,9 @@
           if (re.test(flat)) scores[type] += weight;
         });
       });
-
       if (/P<PHL|P[<\s]PHL/.test(compact) || /PHL\d{6}\d[MFX<]/.test(compact)) {
         scores["Philippine Passport"] += 65;
       }
-
       if (
         /\bSURNAME\b/.test(flat) &&
         /\bGIVEN\s+NAME\b/.test(flat) &&
@@ -2044,11 +2042,9 @@
       const ranked = Object.keys(scores)
         .map((type) => ({ type: type, score: scores[type] }))
         .sort((a, b) => b.score - a.score);
-
       const best = ranked[0];
       const second = ranked[1];
       const detectedType = best.score >= 25 ? best.type : null;
-
       return {
         detectedType: detectedType,
         bestScore: best.score,
@@ -2057,7 +2053,7 @@
       };
     }
 
-    // --- STAGE 2: NORMALIZATION & FUZZY NAME VERIFICATION ---
+    // STAGE 2: NORMALIZATION & FUZZY NAME VERIFICATION
     function normalizeAlphaText(str) {
       return String(str || "")
         .normalize("NFD")
@@ -2075,8 +2071,7 @@
     }
 
     function levenshteinDistance(a, b) {
-      const m = a.length;
-      const n = b.length;
+      const m = a.length, n = b.length;
       if (m === 0) return n;
       if (n === 0) return m;
       let prev = new Array(n + 1);
@@ -2100,7 +2095,6 @@
       const len = targetWord.length;
       if (ocrTokens.includes(targetWord)) return true;
       if (len >= 4 && ocrSquashed.includes(targetWord)) return true;
-
       const maxDist = len <= 3 ? 0 : (len <= 6 ? 1 : 2);
       if (maxDist === 0) {
         return ocrTokens.some((tok) => tok === targetWord);
@@ -2145,7 +2139,7 @@
       };
     }
 
-    // --- STAGE 3: ID-FORMAT-SPECIFIC BIRTHDATE EXTRACTION ---
+    // STAGE 3: ID-FORMAT-SPECIFIC BIRTHDATE EXTRACTION
     function isPlausibleBirthDate(y, m, d) {
       if (isNaN(y) || isNaN(m) || isNaN(d)) return false;
       const dt = new Date(y, m, d);
@@ -2212,7 +2206,6 @@
         const birthLabels = [];
         const bRe = /PETSA\s*NG\s*KAPANGANAKAN|KAPANGANAKAN|DATE\s*OF\s*BIRTH|BIRTH/g;
         while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
-
         const boostNearBirth = (idx, base) => {
           let s = base;
           birthLabels.forEach((lbl) => {
@@ -2222,12 +2215,10 @@
           });
           return s;
         };
-
         const rMdy = new RegExp("(?:^|[^A-Z])" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
         while ((mt = rMdy.exec(text))) {
           pushCand(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], mt.index, boostNearBirth(mt.index, 45));
         }
-
         const rDmy = new RegExp("(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
         while ((mt = rDmy.exec(text))) {
           pushCand(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], mt.index, boostNearBirth(mt.index, 30));
@@ -2241,14 +2232,12 @@
           const dd = mt[3].replace(/O/g, "0");
           pushCand(normalizeTwoDigitYear(yy), +mm - 1, +dd, text.length, 115);
         }
-
         const birthLabels = [];
         const excludeLabels = [];
         const bRe = /PETSA\s*NG\s*KAPANGANAKAN|DATE\s*OF\s*BIRTH|KAPANGANAKAN/g;
         const eRe = /PAGKAKALOOB|DATE\s*OF\s*ISSUE|PAGKAWALANG\s*BISA|VALID\s*UNTIL|EXPIR/g;
         while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
         while ((mt = eRe.exec(text))) excludeLabels.push({ start: mt.index, end: mt.index + mt[0].length });
-
         const rDmy = new RegExp("(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*" + MONTH_CORE + "(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)", "g");
         while ((mt = rDmy.exec(text))) {
           const y = +mt[3], m = MONTH_IDX[mt[2].slice(0, 3)], d = +mt[1];
@@ -2271,7 +2260,6 @@
         const eRe = /EXPIRATION\s*DATE|EXPIRATION|EXPIR/g;
         while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
         while ((mt = eRe.exec(text))) excludeLabels.push({ start: mt.index, end: mt.index + mt[0].length });
-
         const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
         while ((mt = rYmd.exec(text))) {
           const y = +mt[1], m = +mt[2] - 1, d = +mt[3];
@@ -2289,7 +2277,6 @@
           else if (ageGuess <= 12) s -= 50;
           pushCand(y, m, d, mt.index, s);
         }
-
         const rYmdSp = /(?:^|[^\d])((?:19|20)\d{2})[ \t]+(\d{2})[ \t]+(\d{2})(?!\d)/g;
         while ((mt = rYmdSp.exec(text))) {
           const y = +mt[1], m = +mt[2] - 1, d = +mt[3];
@@ -2300,7 +2287,6 @@
         const birthLabels = [];
         const bRe = /DATE\s*OF\s*BIRTH|BIRTH/g;
         while ((mt = bRe.exec(text))) birthLabels.push({ start: mt.index, end: mt.index + mt[0].length });
-
         const boostNearBirth = (idx, base) => {
           let s = base;
           birthLabels.forEach((lbl) => {
@@ -2310,17 +2296,14 @@
           });
           return s;
         };
-
         const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
         while ((mt = rYmd.exec(text))) {
           pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 50));
         }
-
         const rDotSlash = /(?:^|[^\d])((?:19|20)\d{2})[I1l/|\\](\d{2})[I1l/|\\](\d{2})(?!\d)/g;
         while ((mt = rDotSlash.exec(text))) {
           pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 38));
         }
-
         const rYmdSp = /(?:^|[^\d])((?:19|20)\d{2})[ \t]+(\d{2})[ \t]+(\d{2})(?!\d)/g;
         while ((mt = rYmdSp.exec(text))) {
           pushCand(+mt[1], +mt[2] - 1, +mt[3], mt.index, boostNearBirth(mt.index, 30));
@@ -2328,15 +2311,12 @@
       }
 
       if (!cands.length) return null;
-
       const positive = cands.filter((c) => c.score > 0);
       const pool = positive.length ? positive : cands;
-
       pool.sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
         return new Date(a.y, a.m, a.d) - new Date(b.y, b.m, b.d);
       });
-
       return pool[0];
     }
 
@@ -2346,7 +2326,6 @@
       let activeMode = "upload";
       let currentImageSource = null;
 
-      // Live Camera State
       let mediaStream = null;
       let facingMode = "environment";
       let autoScanEnabled = true;
@@ -2363,7 +2342,6 @@
           el.innerHTML = "";
           return;
         }
-
         const iconFor = (s) => {
           if (s === "ok") return "✓";
           if (s === "err") return "✕";
@@ -2371,7 +2349,6 @@
           if (s === "active") return "⟳";
           return "○";
         };
-
         el.className = "scan-status";
         el.innerHTML =
           '<div class="scan-monitor">' +
@@ -2438,7 +2415,6 @@
       function voteDob(results) {
         const valid = results.filter((r) => r && typeof r.y === "number");
         if (!valid.length) return { found: false };
-
         const stats = {};
         valid.forEach((r) => {
           const k = r.y + "-" + r.m + "-" + r.d;
@@ -2449,17 +2425,14 @@
           stats[k].bestScore = Math.max(stats[k].bestScore, r.score || 0);
           stats[k].totalScore += Math.max(0, r.score || 0);
         });
-
         const ranked = Object.values(stats).sort((a, b) => {
           const scoreA = a.count * 35 + a.bestScore;
           const scoreB = b.count * 35 + b.bestScore;
           if (scoreB !== scoreA) return scoreB - scoreA;
           return b.totalScore - a.totalScore;
         });
-
         const winner = ranked[0];
         const highConfidence = winner.count >= 2 || winner.bestScore >= 70;
-
         return {
           found: true,
           highConfidence: highConfidence,
@@ -2469,14 +2442,12 @@
         };
       }
 
-      // ================= FULL MULTI-PASS SCAN (UPLOAD OR CAPTURED SNAPSHOT) =================
       async function runFullScanOnBlob(blob) {
         const btn = $("btn-to-step-4");
         const selectedIdType = $(cfg.idTypeId).value;
         $("step3-error").innerText = "";
         clearMarks();
         resetDobAndAge();
-
         currentImageSource = blob || null;
         cfg.setCapturedBlob(blob || null);
 
@@ -2486,7 +2457,6 @@
           cfg.setScanState("idle", "");
           return;
         }
-
         setPreviewFromBlob(blob);
 
         if (!selectedIdType) {
@@ -2540,7 +2510,6 @@
         const myToken = ++token;
         btn.disabled = true;
         cfg.setScanState("scanning", "");
-
         renderMonitor({
           s1Class: "active",
           s1Text: 'Checking if ID matches "' + selectedLabel + '" (Pass 1 of 3)...',
@@ -2560,7 +2529,6 @@
 
           const modes = ["original", "ink", "adaptive"];
           const rawTexts = [];
-
           for (let i = 0; i < modes.length; i++) {
             if (myToken !== token) return;
             renderMonitor({
@@ -2571,7 +2539,6 @@
               s3Class: "",
               s3Text: "Waiting for name verification..."
             });
-
             const canvas = await makeCanvas(blob, modes[i]);
             const result = await worker.recognize(canvas);
             const rawText = (result && result.data && result.data.text) ? result.data.text : "";
@@ -2582,7 +2549,6 @@
               break;
             }
           }
-
           if (myToken !== token) return;
 
           // STAGE 1: ID FORMAT CHECK
@@ -2606,14 +2572,12 @@
             rawTexts.push(sharpText);
             typeCheck = detectUploadedIdType(rawTexts);
           }
-
           if (myToken !== token) return;
 
           if (!typeCheck.detectedType || typeCheck.detectedType !== selectedIdType) {
             cfg.setScanState("id_type_mismatch", "");
             resetDobAndAge();
             markFields("err-field");
-
             let detailMsg = "";
             if (typeCheck.detectedType && typeCheck.detectedType !== selectedIdType) {
               const detectedLabel = ID_DISPLAY_NAMES[typeCheck.detectedType] || typeCheck.detectedType;
@@ -2625,7 +2589,6 @@
                 'The image could not be recognized as a "' + selectedLabel + '". ' +
                 "Please upload or capture a clearer front photo of your " + selectedLabel + ".";
             }
-
             renderMonitor({
               s1Class: "err",
               s1Text: typeCheck.detectedType
@@ -2668,7 +2631,6 @@
             cfg.setScanState("name_mismatch", "");
             resetDobAndAge();
             markFields("err-field");
-
             let mismatchDetail = "";
             if (!firstMatchedEver && !lastMatchedEver) {
               mismatchDetail =
@@ -2683,7 +2645,6 @@
                 'First Name matched, but Last Name ("' + expected.lastName + '") was not found on the scanned ' + selectedLabel + ". " +
                 "Please check your Step 2 spelling or capture a clearer image.";
             }
-
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format.',
@@ -2710,7 +2671,6 @@
 
           const dobCandidates = rawTexts.map((txt) => extractBirthDateByIdFormat(txt, selectedIdType));
           let voted = voteDob(dobCandidates);
-
           if (!voted.found) {
             const deepPasses = [
               { mode: "sharp", psm: "11", label: "Deep Birthdate Scan (1 of 2 — High-Res Sharpened)..." },
@@ -2742,7 +2702,6 @@
               }
             }
           }
-
           if (myToken !== token) return;
 
           if (voted.found) {
@@ -2750,7 +2709,6 @@
             markFields(voted.highConfidence ? "ok-field" : "low-field");
             const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
             const calcAgeText = $(cfg.ageId).value || "Calculated";
-
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format.',
@@ -2793,7 +2751,7 @@
         }
       }
 
-      // ================= LIVE CAMERA STREAM & REAL-TIME AUTO-SCAN =================
+      // LIVE CAMERA STREAM & REAL-TIME AUTO-SCAN
       function updateLiveCameraUI(isRunning) {
         const video = $(cfg.liveVideoId);
         const placeholder = $(cfg.livePlaceholderId);
@@ -2821,7 +2779,6 @@
         autoBtn.style.display = isRunning ? "inline-block" : "none";
         flipBtn.style.display = isRunning ? "inline-block" : "none";
         stopBtn.style.display = isRunning ? "inline-block" : "none";
-
         autoBtn.innerText = autoScanEnabled ? "Auto-Scan: ON" : "Auto-Scan: OFF";
         autoBtn.classList.toggle("toggle-on", autoScanEnabled);
       }
@@ -2841,20 +2798,17 @@
           autoScanTimer = null;
         }
         isLiveFrameBusy = false;
-
         if (mediaStream) {
           mediaStream.getTracks().forEach((t) => {
             try { t.stop(); } catch (e) {}
           });
           mediaStream = null;
         }
-
         const video = $(cfg.liveVideoId);
         if (video) {
           video.pause();
           video.srcObject = null;
         }
-
         updateLiveCameraUI(false);
         terminateLiveWorker();
       }
@@ -2869,7 +2823,6 @@
 
       async function runSingleLiveAutoFrame(mySessionId) {
         if (!mediaStream || !autoScanEnabled || mySessionId !== liveSessionId || isLiveFrameBusy) return;
-
         const selectedIdType = $(cfg.idTypeId).value;
         const expected = cfg.getExpectedName();
         const expectedFull = (expected.firstName + " " + expected.lastName).trim();
@@ -2935,7 +2888,6 @@
               tessedit_pageseg_mode: "3"
             });
           }
-
           if (mySessionId !== liveSessionId || !mediaStream) return;
 
           const frameBlob = await captureFramedVideoBlob(video);
@@ -2947,7 +2899,6 @@
 
           const text1 = (res1 && res1.data && res1.data.text) ? res1.data.text : "";
           const frameTexts = [text1];
-
           let typeCheck = detectUploadedIdType(frameTexts);
           if (!typeCheck.detectedType) {
             const origCanvas = await makeCanvas(frameBlob, "original");
@@ -2957,7 +2908,6 @@
             typeCheck = detectUploadedIdType(frameTexts);
           }
 
-          // Live Stage 1: ID Type Check
           if (!typeCheck.detectedType) {
             renderMonitor({
               s1Class: "active",
@@ -2987,7 +2937,6 @@
             return;
           }
 
-          // Live Stage 2: Name Check
           const combinedText = frameTexts.join(" ");
           const nameCheck = verifyUserInfoOnId(combinedText, expected.firstName, expected.lastName);
           if (!nameCheck.allMatched) {
@@ -3008,7 +2957,6 @@
             return;
           }
 
-          // Live Stage 3: Format-Specific Birthdate Extraction
           renderMonitor({
             s1Class: "ok",
             s1Text: 'Confirmed "' + selectedLabel + '" format.',
@@ -3020,7 +2968,6 @@
 
           const dobCands = frameTexts.map((t) => extractBirthDateByIdFormat(t, selectedIdType));
           let voted = voteDob(dobCands);
-
           if (!voted.found) {
             await liveWorker.setParameters({
               preserve_interword_spaces: "1",
@@ -3050,13 +2997,10 @@
             fillDob(voted.y, voted.m, voted.d);
             clearMarks();
             markFields("ok-field");
-
             const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
             const calcAgeText = $(cfg.ageId).value || "Calculated";
-
             stopCamera();
             $(cfg.liveStartBtnId).innerText = "Retake Live Scan";
-
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format (Live Scan).',
@@ -3091,7 +3035,6 @@
       async function startCamera() {
         $("step3-error").innerText = "";
         stopAllLiveCameras();
-
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           renderMonitor({
             s1Class: "err",
@@ -3103,7 +3046,6 @@
           });
           return;
         }
-
         const mySessionId = ++liveSessionId;
         try {
           let stream;
@@ -3119,12 +3061,10 @@
           } catch (e1) {
             stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
           }
-
           if (mySessionId !== liveSessionId) {
             stream.getTracks().forEach((t) => t.stop());
             return;
           }
-
           mediaStream = stream;
           const video = $(cfg.liveVideoId);
           video.srcObject = stream;
@@ -3183,17 +3123,13 @@
         $(cfg.liveTabId).classList.toggle("active", isLive);
         $(cfg.uploadPanelId).style.display = isLive ? "none" : "block";
         $(cfg.livePanelId).classList.toggle("open", isLive);
-
         if (!isLive) {
           stopCamera();
         }
       }
 
-      // Bind Mode Tabs
       $(cfg.uploadTabId).addEventListener("click", () => switchScanMode("upload"));
       $(cfg.liveTabId).addEventListener("click", () => switchScanMode("live"));
-
-      // Bind Live Camera Controls
       $(cfg.liveStartBtnId).addEventListener("click", startCamera);
       $(cfg.liveStopBtnId).addEventListener("click", () => {
         stopCamera();
@@ -3233,14 +3169,12 @@
         }
       });
 
-      // Bind File Upload
       $(cfg.fileId).addEventListener("change", async function (e) {
         stopCamera();
         const file = e.target.files[0];
         await runFullScanOnBlob(file || null);
       });
 
-      // Re-scan if ID Type dropdown changes while an image exists or camera is streaming
       $(cfg.idTypeId).addEventListener("change", () => {
         if (mediaStream && autoScanEnabled) {
           scheduleNextAutoScanFrame(liveSessionId);
@@ -3343,6 +3277,83 @@
 
     window.addEventListener("beforeunload", stopAllLiveCameras);
 
+    // ================= DUPLICATE ACTIVE IDENTITY CHECK =================
+    function normalizeIdentityDobKey(dobStr) {
+      if (!dobStr) return "";
+      const raw = String(dobStr).trim();
+      if (!raw || /verified/i.test(raw)) return "";
+      const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) {
+        return iso[1] + "-" + String(+iso[2]).padStart(2, "0") + "-" + String(+iso[3]).padStart(2, "0");
+      }
+      const dt = new Date(raw);
+      if (!isNaN(dt.getTime())) {
+        return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      }
+      return raw.toLowerCase();
+    }
+
+    function isUserRecordActive(u) {
+      if (!u) return false;
+      const st = String(u.accountStatus || "").trim().toUpperCase();
+      if (
+        u.isActivated === false ||
+        st === "NOT_ACTIVATED" ||
+        st === "DEACTIVATED" ||
+        st === "INACTIVE"
+      ) {
+        return false;
+      }
+      return true;
+    }
+
+    async function hasDuplicateActiveIdentityFor(firstName, lastName, dobStr) {
+      if (typeof window.processExpiredPendingDeletions === "function") {
+        await window.processExpiredPendingDeletions();
+      }
+
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location.port === "3000"
+          ? window.location.origin
+          : `http://${window.location.hostname}:3000`);
+
+      let serverUsers = [];
+      try {
+        const res = await fetch(`${apiBase}/api/users`);
+        if (res.ok) serverUsers = await res.json();
+      } catch (e) {}
+
+      const users = JSON.parse(localStorage.getItem("haraya_registered_users") || "[]");
+      const backups = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
+      const activeKnown = [...serverUsers, ...backups, ...users].filter(isUserRecordActive);
+
+      const candFirst = String(firstName || "").trim().toLowerCase();
+      const candLast = String(lastName || "").trim().toLowerCase();
+      const candDobKey = normalizeIdentityDobKey(dobStr);
+
+      return activeKnown.some((u) => {
+        if (!u) return false;
+        if (
+          generatedPayload &&
+          String(u.customerId || u.userId) === String(generatedPayload.customerId)
+        ) {
+          return false;
+        }
+        const uFirst = String(u.firstName || "").trim().toLowerCase();
+        const uLast = String(u.lastName || "").trim().toLowerCase();
+        const uDobKey = normalizeIdentityDobKey(u.dob);
+        return Boolean(
+          candFirst &&
+          candLast &&
+          candDobKey &&
+          uFirst === candFirst &&
+          uLast === candLast &&
+          uDobKey === candDobKey
+        );
+      });
+    }
+
     // ================= ADULT SWITCH CONFIRMATION MODAL =================
     function openAdultSwitchModal(messageHtml, onConfirm) {
       $("adult-switch-modal-msg").innerHTML = messageHtml;
@@ -3362,7 +3373,7 @@
       if (typeof cb === "function") cb();
     });
 
-    function switchToAdultSection(opts) {
+    async function switchToAdultSection(opts) {
       stopAllLiveCameras();
       const cfg = opts || {};
       regState.accountChoice = "ADULT";
@@ -3374,6 +3385,7 @@
       regState.guardianIdType = "";
       regState.guardianDOB = "";
       regState.guardianAge = "";
+
       if (!standardScanner.hasImage()) {
         regState.idScanStatus = "idle";
         regState.idLastVerifiedKey = "";
@@ -3402,6 +3414,10 @@
         const confirmed = $("confirm-check").checked;
         const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
         if (idType && hasId && confirmed && !scanBlocked) {
+          if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, regState.finalDOB)) {
+            $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
+            return;
+          }
           regState.idType = idType;
           showStep(4);
         }
@@ -3421,29 +3437,30 @@
       $("minor-switch-modal").classList.remove("open");
     }
 
-    function switchToMinorOwnSection() {
+    async function switchToMinorOwnSection() {
       stopAllLiveCameras();
       closeMinorSwitchModal();
       regState.accountChoice = "MINOR_OWN";
       regState.ageCategory = "MINOR";
       regState.ageGroup = "MINOR";
-
       syncStep1SelectionVisual("MINOR_OWN");
       applyAccountModeUI();
       showStep(3);
       updateStandardAge();
-
       setBanner(
         "switch-notice-banner",
         "info",
         "Account type switched to Minor (Under 18). Mature (18+) content will be automatically filtered out."
       );
-
       const idType = $("id-type").value;
       const hasId = standardScanner.hasImage();
       const confirmed = $("confirm-check").checked;
       const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
       if (idType && hasId && confirmed && !scanBlocked) {
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, regState.finalDOB)) {
+          $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
+          return;
+        }
         regState.idType = idType;
         showStep(4);
       }
@@ -3452,25 +3469,20 @@
     function switchToMinorGuardianSection() {
       stopAllLiveCameras();
       closeMinorSwitchModal();
-
       const m = $("dob-month").value;
       const d = $("dob-day").value;
       const y = $("dob-year").value;
-
       regState.accountChoice = "MINOR_GUARDIAN";
       regState.ageCategory = "MINOR";
       regState.ageGroup = "MINOR";
-
       syncStep1SelectionVisual("MINOR_GUARDIAN");
       applyAccountModeUI();
-
       if (m !== "" && d !== "" && y !== "") {
         $("minor-dob-month").value = m;
         $("minor-dob-day").value = d;
         $("minor-dob-year").value = y;
         updateMinorAge();
       }
-
       showStep(2);
       $("step2-error").innerText = "";
       const gFirst = $("guardian-firstname");
@@ -3481,8 +3493,8 @@
     $("confirm-switch-minor-own-btn").addEventListener("click", switchToMinorOwnSection);
     $("confirm-switch-minor-guardian-btn").addEventListener("click", switchToMinorGuardianSection);
 
-    // ================= STEP 3 -> STEP 4 STRICT VALIDATION =================
-    $("btn-to-step-4").addEventListener("click", () => {
+    // ================= STEP 3 -> STEP 4 STRICT VALIDATION (INCLUDING DUPLICATE CHECK) =================
+    $("btn-to-step-4").addEventListener("click", async () => {
       const err = $("step3-error");
       const confirmed = $("confirm-check").checked;
       err.innerText = "";
@@ -3523,6 +3535,11 @@
           return;
         }
 
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
+          return;
+        }
+
         regState.verifiedAge = String(dobRes.age);
         regState.finalDOB = dobRes.formattedDOB;
         regState.ageGroup = "ADULT";
@@ -3557,7 +3574,6 @@
           err.innerText = "Please provide or verify a valid Date of Birth.";
           return;
         }
-
         if (dobRes.age >= 18) {
           const msg =
             "Based on your Date of Birth, you are <strong>" + dobRes.age + " years old</strong> (18 or above). " +
@@ -3568,9 +3584,13 @@
           });
           return;
         }
-
         if (!confirmed) {
           err.innerText = "Please confirm that the details above are correct.";
+          return;
+        }
+
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
 
@@ -3593,7 +3613,6 @@
           err.innerText = "Please provide a valid Date of Birth for the Minor.";
           return;
         }
-
         if (minorDob.age >= 18) {
           const msg =
             "The Minor's calculated age is <strong>" + minorDob.age + " years old</strong> (18 or above). " +
@@ -3610,7 +3629,6 @@
           });
           return;
         }
-
         if (!guardIdType || !hasGuardId) {
           err.innerText = "Please select the Guardian's ID type and upload or live-scan a photo of that matching valid ID.";
           return;
@@ -3627,23 +3645,22 @@
           err.innerText = "Guardian ID verification failed: The Guardian's First Name and Last Name do not match the scanned ID. Please scan the Guardian's matching ID or go back to Step 2 to correct their name.";
           return;
         }
-
         if (guardDob.status !== "valid") {
           err.innerText = "Please provide or verify a valid Date of Birth for the Guardian.";
           return;
         }
-
         if (guardDob.age < 18) {
           $("guardian-age-display").classList.add("err-field");
-          err.innerText =
-            "Cannot proceed: The Guardian must be 18 years old or above (calculated age: " +
-            guardDob.age +
-            ").";
+          err.innerText = "Cannot proceed: The Guardian must be 18 years old or above (calculated age: " + guardDob.age + ").";
+          return;
+        }
+        if (!confirmed) {
+          err.innerText = "Please confirm that both the Minor's and Guardian's details above are accurate.";
           return;
         }
 
-        if (!confirmed) {
-          err.innerText = "Please confirm that both the Minor's and Guardian's details above are accurate.";
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, minorDob.formattedDOB)) {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
 
@@ -3666,7 +3683,6 @@
       const mm = String(dt.getMonth() + 1).padStart(2, "0");
       const yearMonthPrefix = yyyy + mm;
       let maxOrder = 0;
-
       records.forEach((rec) => {
         if (!rec) return;
         const raw = String(rec.customerId || rec.userId || "").trim();
@@ -3678,7 +3694,6 @@
           }
         }
       });
-
       const nextOrder = String(maxOrder + 1).padStart(3, "0");
       return yearMonthPrefix + nextOrder;
     }
@@ -3686,37 +3701,6 @@
     function normalizeCreatedUsername(rawInput) {
       return String(rawInput || "").replace(/^@+/, "").trim();
     }
-
-    function normalizeIdentityDobKey(dobStr) {
-      if (!dobStr) return "";
-      const raw = String(dobStr).trim();
-      if (!raw || /verified/i.test(raw)) return "";
-      const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-      if (iso) {
-        return iso[1] + "-" + String(+iso[2]).padStart(2, "0") + "-" + String(+iso[3]).padStart(2, "0");
-      }
-      const dt = new Date(raw);
-      if (!isNaN(dt.getTime())) {
-        return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
-      }
-      return raw.toLowerCase();
-    }
-
-    function isUserRecordActive(u) {
-      if (!u) return false;
-      const st = String(u.accountStatus || "").trim().toUpperCase();
-      if (
-        u.isActivated === false ||
-        st === "NOT_ACTIVATED" ||
-        st === "DEACTIVATED" ||
-        st === "INACTIVE"
-      ) {
-        return false;
-      }
-      return true;
-    }
-
-    let generatedPayload = null;
 
     function validateFormLive() {
       const isPasswordValid = ["req-length", "req-upper", "req-lower", "req-number", "req-special"]
@@ -3736,6 +3720,7 @@
       $("req-special").classList.toggle("valid", /[^A-Za-z0-9]/.test(val));
       validateFormLive();
     });
+
     $("new_acct_confirm").addEventListener("input", validateFormLive);
     $("new_acct_id").addEventListener("input", validateFormLive);
 
@@ -3775,14 +3760,19 @@
           localStorage.setItem("haraya_avatar_" + payload.username, payload.photo);
           localStorage.setItem("haraya_avatar_@" + payload.username, payload.photo);
         }
-
         sessionStorage.setItem("temp_userid", payload.username);
         sessionStorage.setItem("temp_firstname", payload.firstName);
         sessionStorage.setItem("temp_lastname", payload.lastName);
       } catch (e) {}
 
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location.port === "3000"
+          ? window.location.origin
+          : `http://${window.location.hostname}:3000`);
+
       try {
-        await fetch("/api/signup", {
+        await fetch(`${apiBase}/api/signup`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -3797,14 +3787,19 @@
       const errEl = $("pw-error");
       errEl.innerText = "";
 
-      // Finalize any accounts whose 3-day deletion grace period has expired
       if (typeof window.processExpiredPendingDeletions === "function") {
         await window.processExpiredPendingDeletions();
       }
 
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location.port === "3000"
+          ? window.location.origin
+          : `http://${window.location.hostname}:3000`);
+
       let serverUsers = [];
       try {
-        const res = await fetch("/api/users");
+        const res = await fetch(`${apiBase}/api/users`);
         if (res.ok) serverUsers = await res.json();
       } catch (e) {}
 
@@ -3830,25 +3825,8 @@
         return;
       }
 
-      // Prevent creating multiple active accounts with the same personal identity (Name + DOB)
-      // Deleted accounts (in haraya_deleted_accounts) are excluded so users can re-register with a new Customer ID
-      const candFirst = String(regState.firstName || "").trim().toLowerCase();
-      const candLast = String(regState.lastName || "").trim().toLowerCase();
-      const candDobKey = normalizeIdentityDobKey(regState.finalDOB);
-
-      const hasDuplicateActiveIdentity = activeKnown.some((u) => {
-        if (!u) return false;
-        if (generatedPayload && String(u.customerId || u.userId) === String(generatedPayload.customerId)) {
-          return false;
-        }
-        const uFirst = String(u.firstName || "").trim().toLowerCase();
-        const uLast = String(u.lastName || "").trim().toLowerCase();
-        const uDobKey = normalizeIdentityDobKey(u.dob);
-        return Boolean(candFirst && candLast && candDobKey && uFirst === candFirst && uLast === candLast && uDobKey === candDobKey);
-      });
-
-      if (hasDuplicateActiveIdentity) {
-        errEl.innerText = "An active account with this Name and Date of Birth already exists. Multiple accounts are not allowed.";
+      if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, regState.finalDOB)) {
+        errEl.innerText = DUPLICATE_IDENTITY_MSG;
         return;
       }
 
