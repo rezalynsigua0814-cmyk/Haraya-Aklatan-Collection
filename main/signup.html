@@ -5,18 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign Up — Haraya Aklatan Collection</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="../shared/catalog-data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    .signup-box {
-      max-height: 92vh;
+    body {
+      justify-content: center !important;
+      padding: 20px !important;
+    }
+
+    .form-container.signup-box {
+      max-width: 900px !important;
+      width: 94% !important;
+      padding: 26px 34px !important;
+      max-height: 94vh;
       overflow-y: auto;
     }
 
-    .signup-box.wide-guardian {
-      max-width: 620px;
-      width: 94%;
+    .form-container.signup-box.wide-guardian {
+      max-width: 980px !important;
+      width: 95% !important;
+    }
+
+    /* Step 3: 2-column layout on wide screens so nothing gets cut off */
+    @media (min-width: 760px) {
+      #standard-verify-section {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 16px 24px;
+        align-items: start;
+      }
+
+      #standard-verify-section #id-scanning-section {
+        grid-row: span 2;
+      }
     }
 
     .sub-section-card {
