@@ -53,7 +53,7 @@
     .btn-cancel { background: rgba(90, 25, 25, 0.85); border: 1px solid var(--status-err); color: #ffdada; }
     .btn-cancel:hover { background: var(--status-err); color: #111; }
     .btn:disabled { opacity: 0.6; cursor: wait; }
-    .error-banner { margin-top: 12px; font-size: 0.78rem; color: #ffb3b0; min-height: 16px; }
+    .error-banner { margin-top: 12px; font-size: 0.78rem; color: #ffb3b0; min-height: 16px; line-height: 1.4; }
     .status-icon {
       width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 14px;
       display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
@@ -70,6 +70,7 @@
     <p class="status-msg">Loading payment details...</p>
   </div>
   <script>
+    const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
     const isLocalEnv =
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1' ||
@@ -79,7 +80,7 @@
       window.HARAYA_API_BASE ||
       (isLocalEnv
         ? `http://${window.location.hostname || 'localhost'}:3000`
-        : window.location.origin);
+        : RENDER_API_BASE);
 
     const params = new URLSearchParams(window.location.search);
     const ref = params.get('ref') || '';
@@ -117,26 +118,25 @@
       `;
     }
 
+    async function sendConfirmationRequest() {
+      const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, channel, itemCount })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return true;
+    }
+
     async function handleConfirm() {
       const btnConfirm = document.getElementById('btn-confirm');
       const btnCancel = document.getElementById('btn-cancel');
       const errEl = document.getElementById('pay-error-msg');
       if (errEl) errEl.innerText = '';
-      if (btnConfirm) { btnConfirm.disabled = true; btnConfirm.innerText = 'Processing...'; }
+      if (btnConfirm) { btnConfirm.disabled = true; btnConfirm.innerText = 'Confirming...'; }
       if (btnCancel) btnCancel.disabled = true;
 
       const paidAt = new Date().toISOString();
-      let serverConfirmed = false;
-
-      try {
-        const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/confirm`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amount, channel, itemCount })
-        });
-        serverConfirmed = res.ok;
-      } catch (e) {}
-
       try {
         localStorage.setItem(
           `haraya_qr_payment_status_${ref}`,
@@ -144,8 +144,26 @@
         );
       } catch (e) {}
 
-      if (!serverConfirmed && !isLocalEnv && errEl) {
-        errEl.innerText = 'Server took too long to respond. Wait 15 seconds and tap Payment again.';
+      let serverConfirmed = false;
+      try {
+        serverConfirmed = await sendConfirmationRequest();
+      } catch (e) {
+        if (!isLocalEnv) {
+          if (errEl) errEl.innerText = 'Waking up server, retrying confirmation...';
+          await new Promise((r) => setTimeout(r, 4000));
+          try {
+            serverConfirmed = await sendConfirmationRequest();
+          } catch (e2) {}
+        }
+      }
+
+      if (!serverConfirmed && !isLocalEnv) {
+        if (btnConfirm) { btnConfirm.disabled = false; btnConfirm.innerText = 'Payment'; }
+        if (btnCancel) btnCancel.disabled = false;
+        if (errEl) {
+          errEl.innerText = 'Could not reach the Render server yet. Wait 30 seconds for Render to finish waking up, then tap Payment again.';
+        }
+        return;
       }
 
       root.innerHTML = `
