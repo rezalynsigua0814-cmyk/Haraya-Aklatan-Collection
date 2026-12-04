@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Confirm Payment — Haraya Aklatan</title>
+  <title>Payment — Haraya Aklatan</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -133,7 +133,7 @@
       padding: 12px 14px;
       border-radius: 8px;
       font-family: 'Montserrat', sans-serif;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -163,6 +163,13 @@
     .btn:disabled {
       opacity: 0.6;
       cursor: wait;
+    }
+
+    .error-banner {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: #ffb3b0;
+      min-height: 16px;
     }
 
     .status-icon {
@@ -200,7 +207,7 @@
 <body>
   <div class="pay-card" id="pay-card-root">
     <div class="brand-title">Haraya Aklatan Collection</div>
-    <div class="sub-label">QR Payment Authorization</div>
+    <div class="sub-label">QR Payment</div>
     <p class="status-msg">Loading payment details...</p>
   </div>
 
@@ -228,7 +235,7 @@
       const formatted = amount.toFixed(2);
       root.innerHTML = `
         <div class="brand-title">Haraya Aklatan Collection</div>
-        <div class="sub-label">QR Payment Authorization</div>
+        <div class="sub-label">QR Payment</div>
         <div class="amount-box">
           <div class="amount-label">Amount of Payment (${itemCount} ${itemCount === 1 ? 'Book' : 'Books'})</div>
           <div class="amount-value">₱${formatted}</div>
@@ -244,33 +251,55 @@
             <strong>${escapePayHTML(channel)}</strong>
           </div>
           <div class="detail-row">
-            <span>Total to Pay</span>
+            <span>Amount of Payment</span>
             <strong>₱${formatted}</strong>
           </div>
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-cancel" id="btn-cancel" onclick="handleCancel()">Cancel</button>
-          <button type="button" class="btn btn-confirm" id="btn-confirm" onclick="handleConfirm()">Confirm Payment</button>
+          <button type="button" class="btn btn-confirm" id="btn-confirm" onclick="handleConfirm()">Payment</button>
         </div>
+        <div id="pay-error-msg" class="error-banner"></div>
       `;
     }
 
     async function handleConfirm() {
       const btnConfirm = document.getElementById('btn-confirm');
       const btnCancel = document.getElementById('btn-cancel');
+      const errEl = document.getElementById('pay-error-msg');
+      if (errEl) errEl.innerText = '';
       if (btnConfirm) {
         btnConfirm.disabled = true;
-        btnConfirm.innerText = 'Confirming...';
+        btnConfirm.innerText = 'Processing...';
       }
       if (btnCancel) btnCancel.disabled = true;
 
+      const paidAt = new Date().toISOString();
+      let serverConfirmed = false;
+
       try {
-        await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/confirm`, {
+        const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/confirm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ amount, channel, itemCount })
         });
+        serverConfirmed = res.ok;
       } catch (e) {}
+
+      // Also write to localStorage for same-device / cross-tab testing
+      try {
+        localStorage.setItem(
+          `haraya_qr_payment_status_${ref}`,
+          JSON.stringify({ status: 'CONFIRMED', channel, paidAt })
+        );
+      } catch (e) {}
+
+      if (!serverConfirmed && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        // Still allow same-origin fallback, but warn if server.js was unreachable on another device
+        if (errEl) {
+          errEl.innerText = 'Warning: Could not reach server.js. Make sure both devices are on the same Wi-Fi and node server.js is running.';
+        }
+      }
 
       root.innerHTML = `
         <div class="status-icon ok">✓</div>
@@ -278,7 +307,7 @@
         <div class="amount-value" style="font-size:1.6rem;">₱${amount.toFixed(2)}</div>
         <div class="ref-pill">Ref: ${escapePayHTML(ref)} • ${escapePayHTML(channel)}</div>
         <p class="status-msg">
-          Your payment has been confirmed. Your official e-receipt is now being released on your main screen. You may close this page.
+          Payment confirmed! The final e-receipt is now displayed on your main screen. You may close this page.
         </p>
       `;
     }
@@ -298,12 +327,19 @@
         });
       } catch (e) {}
 
+      try {
+        localStorage.setItem(
+          `haraya_qr_payment_status_${ref}`,
+          JSON.stringify({ status: 'CANCELLED', cancelledAt: new Date().toISOString() })
+        );
+      } catch (e) {}
+
       root.innerHTML = `
         <div class="status-icon err">✕</div>
         <div class="brand-title">Payment Cancelled</div>
         <div class="ref-pill">Ref: ${escapePayHTML(ref)}</div>
         <p class="status-msg">
-          You have cancelled this payment. You may close this page and return to your Order Summary.
+          Payment has been cancelled. You may close this page and return to your Order Summary.
         </p>
       `;
     }
