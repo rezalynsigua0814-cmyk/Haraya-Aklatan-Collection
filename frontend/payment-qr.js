@@ -1,6 +1,6 @@
 // frontend/payment-qr.js
 // Step 2 of Checkout: Cross-Device QR Code Payment
-// Device A displays the QR code -> Device B scans it to open pay.html (Amount + Confirm/Cancel)
+// Device A displays the QR code -> Device B scans it to open pay.html (Amount of Payment, Payment, Cancel)
 // Device A polls /api/payment-sessions/:ref and automatically releases the Final E-Receipt on confirmation.
 (function () {
   const API_BASE =
@@ -12,6 +12,7 @@
   let pendingPaymentPayload = null;
   let selectedPaymentChannel = 'QRPh';
   let pollTimerId = null;
+  let detectedLanIp = null;
 
   function injectQRPaymentStyles() {
     if (document.getElementById('haraya-qr-payment-styles')) return;
@@ -55,6 +56,12 @@
         padding: 20px 16px;
         text-align: center;
         margin-bottom: 14px;
+      }
+      .qr-pay-amount-banner {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: var(--accent-primary);
+        margin-bottom: 8px;
       }
       .qr-pay-frame {
         display: inline-flex;
@@ -112,16 +119,6 @@
         line-height: 1.5;
         margin-top: 10px;
       }
-      .qr-localhost-hint {
-        margin-top: 10px;
-        padding: 8px 10px;
-        border-radius: 6px;
-        background: rgba(38, 29, 23, 0.75);
-        border: 1px dashed rgba(140, 98, 57, 0.65);
-        font-size: 0.72rem;
-        color: var(--text-muted);
-        line-height: 1.45;
-      }
       .qr-action-pair {
         display: flex;
         gap: 10px;
@@ -150,8 +147,34 @@
     return `PAY-${stamp}-${rand}`;
   }
 
+  async function fetchLanIpIfNeeded() {
+    if (detectedLanIp) return detectedLanIp;
+    try {
+      const res = await fetch(`${API_BASE}/api/network-info`);
+      if (res.ok) {
+        const info = await res.json();
+        if (info && info.lanIp && info.lanIp !== 'localhost') {
+          detectedLanIp = info.lanIp;
+          return detectedLanIp;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function buildPayPageUrl(ref, totalAmount, itemCount, channel) {
     const baseUrl = new URL('pay.html', window.location.href);
+    const isLocalHost =
+      baseUrl.hostname === 'localhost' || baseUrl.hostname === '127.0.0.1';
+
+    // Swap localhost for the PC's LAN IP on port 3000 so another device can scan and open it
+    if (isLocalHost && detectedLanIp) {
+      baseUrl.protocol = 'http:';
+      baseUrl.hostname = detectedLanIp;
+      baseUrl.port = '3000';
+      baseUrl.pathname = '/frontend/pay.html';
+    }
+
     baseUrl.searchParams.set('ref', ref);
     baseUrl.searchParams.set('amount', Number(totalAmount || 0).toFixed(2));
     baseUrl.searchParams.set('channel', channel);
@@ -190,6 +213,7 @@
         const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}`);
         if (!res.ok) return;
         const data = await res.json();
+
         if (data.status === 'CONFIRMED') {
           stopPaymentPolling();
           const callback = pendingPaymentPayload.onPaymentConfirmed;
@@ -208,7 +232,7 @@
           if (onBack) onBack();
         }
       } catch (e) {}
-    }, 2000);
+    }, 1500);
   }
 
   function renderQRPaymentView() {
@@ -218,8 +242,6 @@
     const { totalAmount, itemCount, paymentRef } = pendingPaymentPayload;
     const payUrl = buildPayPageUrl(paymentRef, totalAmount, itemCount, selectedPaymentChannel);
     const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(payUrl)}`;
-    const isLocalhost =
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
     leftPanel.innerHTML = `
       <div class="book-detail-scroll">
@@ -232,7 +254,7 @@
 
         <h2 class="receipt-heading">Scan QR Code to Pay</h2>
         <p class="receipt-subtext">
-          Use another device to scan the QR code below. The payment amount and Confirm/Cancel options will appear on the scanning device.
+          Scan this QR code with another device to view the Amount of Payment and choose <strong>Payment</strong> or <strong>Cancel</strong>.
         </p>
 
         <div class="qr-pay-channel-row">
@@ -250,6 +272,7 @@
         </div>
 
         <div class="qr-pay-stage">
+          <div class="qr-pay-amount-banner">₱${Number(totalAmount || 0).toFixed(2)}</div>
           <div class="qr-pay-frame">
             <img src="${qrImgUrl}" alt="Haraya Aklatan Payment QR Code">
           </div>
@@ -259,20 +282,13 @@
           <div>
             <span class="qr-waiting-pill">
               <span class="qr-waiting-dot"></span>
-              Waiting for payment confirmation from scanning device...
+              Waiting for payment confirmation...
             </span>
           </div>
           <p class="qr-pay-note">
             Merchant: <strong>Haraya Aklatan Collection</strong><br>
-            Once confirmed on the other device, your official e-receipt will appear here automatically.
+            Once confirmed on the scanning device, your final e-receipt will appear here automatically.
           </p>
-          ${
-            isLocalhost
-              ? `<div class="qr-localhost-hint">
-                  <strong>Tip for Phone Scanning:</strong> You are currently on <code>localhost</code>. To scan from a phone on the same Wi-Fi, open this website using your PC's local IP (e.g., <code>http://192.168.x.x:5500</code>).
-                </div>`
-              : ''
-          }
         </div>
 
         <div class="checkout-Sticky-footer">
@@ -286,7 +302,7 @@
     `;
   }
 
-  window.openQRPaymentView = function ({ totalAmount, itemCount = 1, onBack, onPaymentConfirmed }) {
+  window.openQRPaymentView = async function ({ totalAmount, itemCount = 1, onBack, onPaymentConfirmed }) {
     stopPaymentPolling();
     pendingPaymentPayload = {
       totalAmount: Number(totalAmount) || 0,
@@ -296,15 +312,17 @@
       onPaymentConfirmed: typeof onPaymentConfirmed === 'function' ? onPaymentConfirmed : null
     };
     selectedPaymentChannel = 'QRPh';
+
+    await fetchLanIpIfNeeded();
     renderQRPaymentView();
-    registerPaymentSessionOnServer();
+    await registerPaymentSessionOnServer();
     startPaymentPolling();
   };
 
-  window.selectQRPaymentChannel = function (channel) {
+  window.selectQRPaymentChannel = async function (channel) {
     selectedPaymentChannel = channel || 'QRPh';
     renderQRPaymentView();
-    registerPaymentSessionOnServer();
+    await registerPaymentSessionOnServer();
   };
 
   window.cancelQRPayment = function () {
@@ -318,8 +336,3 @@
     }
   };
 })();
-```[cite: 404, 405, 406, 407, 408, 409, 410, 411]
-
----
-
-Reply **"next"** for File 3 of 4 (**`frontend/pay.html`**).
