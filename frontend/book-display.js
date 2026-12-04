@@ -37,8 +37,17 @@ var selectedTierIndex = 0;
         .book-split-dialog {
           width: calc(100vw - 144px);
           max-width: 1360px;
+          height: 88vh;
+          min-height: 620px;
+          max-height: 880px;
           border: 1.5px solid rgba(186, 134, 78, 0.8);
           box-shadow: 0 32px 90px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(245, 242, 235, 0.06);
+        }
+
+        .book-split-dialog .book-split-left,
+        .book-split-dialog .book-split-right {
+          height: 100%;
+          min-height: 0;
         }
       }
 
@@ -496,12 +505,11 @@ var selectedTierIndex = 0;
         pointer-events: none;
       }
 
-      /* Pedestal glow under the book */
       .book-stage-pedestal {
         position: absolute;
         bottom: 64px;
-        width: 260px;
-        height: 36px;
+        width: 280px;
+        height: 38px;
         border-radius: 50%;
         background: radial-gradient(ellipse at center, rgba(230, 178, 115, 0.26) 0%, rgba(0, 0, 0, 0.85) 68%, transparent 100%);
         filter: blur(8px);
@@ -544,15 +552,15 @@ var selectedTierIndex = 0;
       }
 
       .book-3d-object.mode-zoom {
-        transform: rotateY(0deg) rotateX(0deg) scale(1.16);
+        transform: rotateY(0deg) rotateX(0deg) scale(1.14);
         border-radius: 10px;
         box-shadow: 0 30px 75px rgba(0, 0, 0, 0.98), 0 0 34px rgba(230, 178, 115, 0.3);
       }
 
       .book-3d-cover-img {
         display: block;
-        max-width: min(340px, 74vw);
-        max-height: 62vh;
+        max-width: min(400px, 76vw);
+        max-height: 70vh;
         width: auto;
         height: auto;
         object-fit: contain;
@@ -593,7 +601,6 @@ var selectedTierIndex = 0;
         transition: opacity 0.25s ease;
       }
 
-      /* Interactive Stage Mode Switcher */
       .book-stage-controls {
         display: inline-flex;
         align-items: center;
