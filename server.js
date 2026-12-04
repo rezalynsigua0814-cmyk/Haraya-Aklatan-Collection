@@ -1,4 +1,4 @@
-// server.js - Haraya Aklatan Collection Backend
+// server.js
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
@@ -7,547 +7,370 @@ const path = require('path');
 const os = require('os');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const DB_FILE = path.join(__dirname, 'database.json');
 
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors());
 app.use(bodyParser.json({ limit: '50mb' }));
-app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 
-const DEFAULT_CATEGORIES = ['Classic', 'Folklore', 'Poetry', 'History', 'Mythology', 'Mystery'];
+// Serve the website files directly from Express (so frontend + API share port 3000)
+app.use(express.static(__dirname));
 
-// Generates Customer ID in YYYYMM + Account Order format (e.g. 20261101)
-function generateYearMonthCustomerId(existingUsers = [], dateInput = new Date()) {
-  const dt = new Date(dateInput);
-  const validDate = isNaN(dt.getTime()) ? new Date() : dt;
-  const yyyy = String(validDate.getFullYear());
-  const mm = String(validDate.getMonth() + 1).padStart(2, '0');
-  const yearMonthPrefix = `${yyyy}${mm}`;
-
-  let maxOrder = 0;
-  existingUsers.forEach((u) => {
-    if (!u || u.role === 'developer') return;
-    const rawId = String(u.customerId || u.userId || '').trim();
-    const digitsOnly = rawId.replace(/\D/g, '');
-    if (digitsOnly.startsWith(yearMonthPrefix)) {
-      const orderNum = parseInt(digitsOnly.slice(yearMonthPrefix.length), 10);
-      if (!isNaN(orderNum) && orderNum > maxOrder) {
-        maxOrder = orderNum;
-      }
-    }
-  });
-
-  const nextOrder = String(maxOrder + 1).padStart(2, '0');
-  return `${yearMonthPrefix}${nextOrder}`;
-}
-
-function normalizeUsername(rawUsername) {
-  return String(rawUsername || '').replace(/^@+/, '').trim();
-}
-
-function normalizeUserLookupKey(rawUsername) {
-  return String(rawUsername || '')
-    .replace(/^@+/, '')
-    .replace(/_/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-function initDB() {
-  if (!fs.existsSync(DB_FILE)) {
-    const initialData = {
-      users: [
-        {
-          customerId: 'ADMIN-001',
-          username: '@dev_admin',
-          password: 'password123',
-          role: 'developer',
-          firstName: 'System',
-          lastName: 'Admin',
-          ageGroup: 'ADULT',
-          age: 30,
-          idType: 'Admin Credential',
-          status: 'Active'
-        }
-      ],
-      categories: [...DEFAULT_CATEGORIES],
-      books: [],
-      orders: [],
-      authors: [],
-      submissions: []
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2));
-  }
-}
-
-function normalizeDB(db) {
-  if (!Array.isArray(db.users)) db.users = [];
-  if (!Array.isArray(db.books)) db.books = [];
-  if (!Array.isArray(db.orders)) db.orders = [];
-  if (!Array.isArray(db.authors)) db.authors = [];
-  if (!Array.isArray(db.submissions)) db.submissions = [];
-
-  if (!Array.isArray(db.categories) || db.categories.length === 0) {
-    db.categories = [...DEFAULT_CATEGORIES];
-  } else if (typeof db.categories[0] === 'object') {
-    db.categories = db.categories.map((c) => c.strCategoryDescription || String(c));
-  }
-
-  // Ensure every user has a unique ID; customers use YYYYMM + account creation order
-  const assignedIds = [];
-  db.users = db.users.map((u, i) => {
-    const role = u.role || 'customer';
-    let custId = String(u.customerId || u.userId || '').trim();
-    if (!custId) {
-      if (role === 'developer') {
-        custId = `DEV-${String(i + 1).padStart(3, '0')}`;
-      } else {
-        custId = generateYearMonthCustomerId(assignedIds, u.createdAt || new Date());
-      }
-    }
-    assignedIds.push({ ...u, role, customerId: custId, userId: custId });
-    return {
-      ...u,
-      userId: custId,
-      customerId: custId,
-      status: u.status || 'Active'
-    };
-  });
-
-  // Ensure every book has a clean unique bookId
-  db.books = db.books.map((b, i) => {
-    const cleanId =
-      b.bookId ||
-      (String(b.id || '').startsWith('BK-')
-        ? String(b.id)
-        : `BK-${String(100001 + i)}`);
-    return {
-      ...b,
-      id: cleanId,
-      bookId: cleanId,
-      title: b.title || b.strTitle || 'Untitled',
-      genre: b.genre || b.category || 'Uncategorized',
-      category: b.genre || b.category || 'Uncategorized',
-      author: b.author || 'Unknown Author',
-      price: Number(b.price !== undefined ? b.price : b.curPrice || 0),
-      published:
-        b.published ||
-        b.publishedYear ||
-        b.dtePublished ||
-        b.year ||
-        String(new Date().getFullYear()),
-      publishedYear:
-        b.publishedYear ||
-        b.published ||
-        b.dtePublished ||
-        b.year ||
-        new Date().getFullYear(),
-      status: b.status || 'Available'
-    };
-  });
-
-  return db;
-}
-
-function readDB() {
-  initDB();
-  return normalizeDB(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
-}
-
-function writeDB(data) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(normalizeDB(data), null, 2));
-}
-
-// 1. SIGNUP ENDPOINT
-app.post('/api/signup', (req, res) => {
-  const db = readDB();
-  const {
-    customerId,
-    userId,
-    username,
-    password,
-    firstName,
-    lastName,
-    gender,
-    dob,
-    ageGroup,
-    age,
-    idType,
-    accountChoice,
-    role,
-    createdAt
-  } = req.body;
-
-  const finalRole = role || 'customer';
-  const createdTimestamp = createdAt || new Date().toISOString();
-
-  let finalUsername = normalizeUsername(username);
-  if (!finalUsername) {
-    if (finalRole === 'developer') {
-      const cleanName = (firstName || 'dev').toLowerCase().replace(/[^a-z0-9]/g, '');
-      finalUsername = `@dev_${cleanName}`;
-    } else {
-      const orderNum = db.users.filter((u) => u.role !== 'developer').length + 1;
-      finalUsername = `user_${String(orderNum).padStart(2, '0')}`;
-    }
-  }
-
-  const existingUser = db.users.find((u) => {
-    if (!u || !u.username) return false;
-    return normalizeUserLookupKey(u.username) === normalizeUserLookupKey(finalUsername);
-  });
-
-  if (!existingUser) {
-    const requestedId = String(customerId || userId || '').trim();
-    const assignedCustomerId =
-      requestedId ||
-      (finalRole === 'developer'
-        ? `DEV-${Math.floor(100 + Math.random() * 900)}`
-        : generateYearMonthCustomerId(db.users, createdTimestamp));
-
-    const newUser = {
-      userId: assignedCustomerId,
-      customerId: assignedCustomerId,
-      username: finalUsername,
-      password: password || 'password123',
-      role: finalRole,
-      firstName: firstName || '',
-      lastName: lastName || '',
-      customerName: `${firstName || ''} ${lastName || ''}`.trim(),
-      gender: gender || 'Not Specified',
-      dob: dob || '',
-      ageGroup: ageGroup || (Number(age) < 18 ? 'MINOR' : 'ADULT'),
-      age: Number(age) || 18,
-      idType: idType || 'Valid ID',
-      accountChoice: accountChoice || (Number(age) < 18 ? 'MINOR_OWN' : 'ADULT'),
-      status: 'Active',
-      createdAt: createdTimestamp
-    };
-
-    db.users.push(newUser);
-    writeDB(db);
-    return res.status(200).json({
-      success: true,
-      customerId: assignedCustomerId,
-      username: finalUsername,
-      role: finalRole,
-      ageGroup: newUser.ageGroup
-    });
-  }
-
-  return res.status(200).json({
-    success: true,
-    customerId: existingUser.customerId,
-    username: existingUser.username,
-    role: existingUser.role,
-    ageGroup: existingUser.ageGroup || 'ADULT'
-  });
-});
-
-// 2. LOGIN ENDPOINT
-app.post('/api/login', (req, res) => {
-  const db = readDB();
-  const { username, password } = req.body;
-
-  const normalizedInput = normalizeUserLookupKey(username);
-  const user = db.users.find((u) => {
-    if (!u || !u.username) return false;
-    return normalizeUserLookupKey(u.username) === normalizedInput && u.password === password;
-  });
-
-  if (user) {
-    if (user.status === 'Suspended') {
-      return res.status(403).json({
-        success: false,
-        error: 'Account is suspended. Contact administrator.'
-      });
-    }
-    return res.status(200).json({
-      success: true,
-      customerId: user.customerId,
-      username: user.username,
-      role: user.role,
-      ageGroup: user.ageGroup || 'ADULT',
-      age: user.age || 18,
-      firstName: user.firstName,
-      lastName: user.lastName
-    });
-  }
-
-  if (String(username || '').trim().startsWith('@dev')) {
-    return res.status(200).json({
-      success: true,
-      username: username,
-      role: 'developer',
-      ageGroup: 'ADULT'
-    });
-  }
-
-  return res.status(401).json({
-    success: false,
-    error: 'Invalid username or password.'
-  });
-});
-
-// 3. GET FULL BACKEND STATE
-app.get('/api/database', (req, res) => {
-  const db = readDB();
-  res.status(200).json(db);
-});
-
-app.get('/api/catalog', (req, res) => {
-  const db = readDB();
-  res.status(200).json({
-    books: db.books,
-    categories: db.categories,
-    orders: db.orders,
-    authors: db.authors,
-    submissions: db.submissions
-  });
-});
-
-// 4. SYNC ALL BACKEND TABLES
-app.post('/api/backend/sync', (req, res) => {
-  const db = readDB();
-  const { books, categories, users, orders, authors, submissions } = req.body;
-  if (Array.isArray(books)) db.books = books;
-  if (Array.isArray(categories)) db.categories = categories;
-  if (Array.isArray(users)) db.users = users;
-  if (Array.isArray(orders)) db.orders = orders;
-  if (Array.isArray(authors)) db.authors = authors;
-  if (Array.isArray(submissions)) db.submissions = submissions;
-  writeDB(db);
-  res.status(200).json({ success: true });
-});
-
-app.post('/api/books', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.books = req.body;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-app.post('/api/users', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.users = req.body;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-// Support password reset (PUT) and profile updates (PATCH) on /api/users
-app.put('/api/users', (req, res) => {
-  const db = readDB();
-  const { username, customerId, password } = req.body || {};
-  const normUser = normalizeUserLookupKey(username);
-  const normId = String(customerId || '').trim().toUpperCase();
-
-  let updated = false;
-  db.users = db.users.map((u) => {
-    if (!u) return u;
-    const matchId = normId && String(u.customerId || u.userId || '').trim().toUpperCase() === normId;
-    const matchUser = normUser && normalizeUserLookupKey(u.username) === normUser;
-    if (matchId || matchUser) {
-      updated = true;
-      return { ...u, ...(password ? { password } : {}) };
-    }
-    return u;
-  });
-
-  if (updated) writeDB(db);
-  res.status(200).json({ success: true, updated });
-});
-
-app.patch('/api/users', (req, res) => {
-  const db = readDB();
-  const { customerId, previousUsername, username, photo, password } = req.body || {};
-  const normPrev = normalizeUserLookupKey(previousUsername || username);
-  const normId = String(customerId || '').trim().toUpperCase();
-
-  let updated = false;
-  db.users = db.users.map((u) => {
-    if (!u) return u;
-    const matchId = normId && String(u.customerId || u.userId || '').trim().toUpperCase() === normId;
-    const matchUser = normPrev && normalizeUserLookupKey(u.username) === normPrev;
-    if (matchId || matchUser) {
-      updated = true;
-      return {
-        ...u,
-        ...(username ? { username: normalizeUsername(username) } : {}),
-        ...(photo ? { photo } : {}),
-        ...(password ? { password } : {})
-      };
-    }
-    return u;
-  });
-
-  if (updated) writeDB(db);
-  res.status(200).json({ success: true, updated });
-});
-
-app.post('/api/categories', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.categories = req.body;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-app.post('/api/authors', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.authors = req.body;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-app.post('/api/submissions', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.submissions = req.body;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-// Legacy sync compatibility
-app.post('/api/books/sync', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body.books)) {
-    db.books = req.body.books;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-app.post('/api/categories/sync', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body.categories)) {
-    db.categories = req.body.categories;
-    writeDB(db);
-  }
-  res.status(200).json({ success: true });
-});
-
-// 5. CREATE OR SYNC ORDERS
-app.post('/api/orders', (req, res) => {
-  const db = readDB();
-  if (Array.isArray(req.body)) {
-    db.orders = req.body;
-    writeDB(db);
-    return res.status(200).json({ success: true, orders: db.orders });
-  }
-
-  const { customerId, bookId, duration, totalAmount, date, startAt, expiresAt } = req.body || {};
-  const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
-  const orderDate = date || new Date().toISOString().split('T')[0];
-  const days = parseInt(duration, 10) || 7;
-  const dueObj = new Date(orderDate);
-  dueObj.setDate(dueObj.getDate() + days);
-
-  const newOrder = {
-    orderId,
-    customerId,
-    bookId,
-    date: orderDate,
-    duration: duration || `${days} Days`,
-    dueDate: dueObj.toISOString().split('T')[0],
-    startAt: startAt || Date.now(),
-    expiresAt: expiresAt || (Date.now() + days * 86400000),
-    totalAmount: Number(totalAmount) || 0,
-    status: 'Active'
-  };
-
-  db.orders.push(newOrder);
-  writeDB(db);
-  return res.status(200).json({ success: true, order: newOrder });
-});
-
-// 6. GET ALL USERS
-app.get('/api/users', (req, res) => {
-  const db = readDB();
-  res.status(200).json(db.users);
-});
-
-// 7. CROSS-DEVICE QR PAYMENT SESSIONS
-const paymentSessions = new Map();
-
-// Create a new pending QR payment session (called by Device A)
-app.post('/api/payment-sessions', (req, res) => {
-  const { ref, amount, channel, itemCount } = req.body || {};
-  if (!ref) return res.status(400).json({ error: 'Missing payment ref' });
-  const session = {
-    ref: String(ref),
-    amount: Number(amount) || 0,
-    channel: String(channel || 'QRPh'),
-    itemCount: Number(itemCount) || 1,
-    status: 'PENDING', // 'PENDING' | 'CONFIRMED' | 'CANCELLED'
-    createdAt: Date.now(),
-    updatedAt: Date.now()
-  };
-  paymentSessions.set(session.ref, session);
-  return res.status(200).json(session);
-});
-
-// Check payment session status (polled by Device A & loaded by Device B)
-app.get('/api/payment-sessions/:ref', (req, res) => {
-  const session = paymentSessions.get(String(req.params.ref));
-  if (!session) return res.status(404).json({ error: 'Payment session not found' });
-  return res.status(200).json(session);
-});
-
-// Confirm payment (called by Device B after scanning)
-app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
-  const ref = String(req.params.ref);
-  let session = paymentSessions.get(ref);
-  if (!session) {
-    session = {
-      ref,
-      amount: Number(req.body?.amount) || 0,
-      channel: String(req.body?.channel || 'QRPh'),
-      itemCount: Number(req.body?.itemCount) || 1,
-      createdAt: Date.now()
-    };
-  }
-  session.status = 'CONFIRMED';
-  session.paidAt = new Date().toISOString();
-  session.updatedAt = Date.now();
-  paymentSessions.set(ref, session);
-  return res.status(200).json(session);
-});
-
-// Cancel payment (called by Device B after scanning)
-app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
-  const ref = String(req.params.ref);
-  const session = paymentSessions.get(ref);
-  if (session) {
-    session.status = 'CANCELLED';
-    session.updatedAt = Date.now();
-    paymentSessions.set(ref, session);
-  }
-  return res.status(200).json({ ref, status: 'CANCELLED' });
-});
-
+// ================= NETWORK HELPER =================
 function getLocalIPv4() {
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal) {
-        return net.address;
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name]) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        return iface.address;
       }
     }
   }
   return 'localhost';
 }
 
+// Provide the PC's LAN IP so Device A can generate a phone-scannable QR URL
+app.get('/api/network-info', (req, res) => {
+  res.status(200).json({
+    lanIp: getLocalIPv4(),
+    port: PORT
+  });
+});
+
+// ================= DATABASE HELPERS =================
+const DEFAULT_DB = {
+  users: [],
+  books: [],
+  orders: [],
+  submissions: [],
+  categories: [],
+  authors: [],
+  incidents: [],
+  notifications: []
+};
+
+function readDB() {
+  try {
+    if (!fs.existsSync(DB_FILE)) {
+      fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
+      return { ...DEFAULT_DB };
+    }
+    const raw = fs.readFileSync(DB_FILE, 'utf8');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      ...DEFAULT_DB,
+      ...parsed
+    };
+  } catch (err) {
+    console.error('Error reading database.json:', err.message);
+    return { ...DEFAULT_DB };
+  }
+}
+
+function writeDB(data) {
+  try {
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
+    return true;
+  } catch (err) {
+    console.error('Error writing database.json:', err.message);
+    return false;
+  }
+}
+
+function normalizeUsername(val) {
+  return String(val || '')
+    .replace(/^@+/, '')
+    .replace(/_/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function findUserIndex(users, { customerId, previousUsername, username, normUsername }) {
+  const targetId = String(customerId || '').trim().toUpperCase();
+  const candidates = [previousUsername, username, normUsername]
+    .map(normalizeUsername)
+    .filter(Boolean);
+
+  return users.findIndex((u) => {
+    if (!u) return false;
+    const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+    const uNorm = normalizeUsername(u.username);
+    if (targetId && uId && uId === targetId) return true;
+    if (uNorm && candidates.includes(uNorm)) return true;
+    return false;
+  });
+}
+
+// ================= AUTH & USERS ROUTES =================
+app.get('/api/users', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db.users || []);
+});
+
+app.post('/api/signup', (req, res) => {
+  const payload = req.body;
+  if (!payload || !payload.username) {
+    return res.status(400).json({ error: 'Username is required.' });
+  }
+
+  const db = readDB();
+  const users = Array.isArray(db.users) ? db.users : [];
+  const idx = findUserIndex(users, {
+    customerId: payload.customerId || payload.userId,
+    username: payload.username
+  });
+
+  if (idx > -1) {
+    users[idx] = { ...users[idx], ...payload };
+  } else {
+    users.push(payload);
+  }
+
+  db.users = users;
+  writeDB(db);
+  res.status(200).json({ success: true, user: payload });
+});
+
+app.post('/api/login', (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required.' });
+  }
+
+  const db = readDB();
+  const normInput = normalizeUsername(username);
+  const user = (db.users || []).find(
+    (u) => u && normalizeUsername(u.username) === normInput && u.password === password
+  );
+
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid username or password.' });
+  }
+
+  res.status(200).json({ success: true, user });
+});
+
+// Sync full user list (array) or upsert single user
+app.post('/api/users', (req, res) => {
+  const db = readDB();
+  if (Array.isArray(req.body)) {
+    db.users = req.body;
+    writeDB(db);
+    return res.status(200).json({ success: true, count: db.users.length });
+  }
+
+  const payload = req.body || {};
+  const idx = findUserIndex(db.users, {
+    customerId: payload.customerId || payload.userId,
+    username: payload.username
+  });
+  if (idx > -1) {
+    db.users[idx] = { ...db.users[idx], ...payload };
+  } else {
+    db.users.push(payload);
+  }
+  writeDB(db);
+  res.status(200).json({ success: true, user: payload });
+});
+
+// Update user password / profile (used by Forgot Password & Settings)
+function handleUserUpdate(req, res) {
+  const body = req.body || {};
+  const db = readDB();
+  const users = Array.isArray(db.users) ? db.users : [];
+  const idx = findUserIndex(users, body);
+
+  if (idx === -1) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+
+  const updated = { ...users[idx] };
+  if (body.username) updated.username = String(body.username).replace(/^@+/, '').trim();
+  if (body.password) updated.password = body.password;
+  if (body.photo) updated.photo = body.photo;
+  if (body.guardianPin !== undefined) updated.guardianPin = body.guardianPin;
+  if (body.accountStatus !== undefined) updated.accountStatus = body.accountStatus;
+  if (body.pendingDeletion !== undefined) updated.pendingDeletion = body.pendingDeletion;
+  if (body.deletionRequestedAt !== undefined) updated.deletionRequestedAt = body.deletionRequestedAt;
+  if (body.deletionScheduledAt !== undefined) updated.deletionScheduledAt = body.deletionScheduledAt;
+
+  users[idx] = updated;
+  db.users = users;
+  writeDB(db);
+  res.status(200).json({ success: true, user: updated });
+}
+
+app.put('/api/users', handleUserUpdate);
+app.patch('/api/users', handleUserUpdate);
+
+// ================= ORDERS ROUTES =================
+app.get('/api/orders', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db.orders || []);
+});
+
+app.post('/api/orders', (req, res) => {
+  const db = readDB();
+
+  // Handle full array sync from catalog-data.js
+  if (Array.isArray(req.body)) {
+    db.orders = req.body;
+    writeDB(db);
+    return res.status(200).json({ success: true, count: db.orders.length });
+  }
+
+  // Handle single order creation
+  const order = req.body;
+  if (!order || typeof order !== 'object') {
+    return res.status(400).json({ error: 'Invalid order payload.' });
+  }
+
+  const orders = Array.isArray(db.orders) ? db.orders : [];
+  const orderId = order.orderId || order.id;
+  const existingIdx = orderId
+    ? orders.findIndex((o) => o && (o.orderId === orderId || o.id === orderId))
+    : -1;
+
+  if (existingIdx > -1) {
+    orders[existingIdx] = { ...orders[existingIdx], ...order };
+  } else {
+    orders.push(order);
+  }
+
+  db.orders = orders;
+  writeDB(db);
+  res.status(201).json({ success: true, order });
+});
+
+// ================= CATALOG / BOOKS & SUBMISSIONS ROUTES =================
+app.get('/api/books', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db.books || []);
+});
+
+app.post('/api/books', (req, res) => {
+  const db = readDB();
+  if (Array.isArray(req.body)) {
+    db.books = req.body;
+  } else if (req.body && typeof req.body === 'object') {
+    db.books.push(req.body);
+  }
+  writeDB(db);
+  res.status(200).json({ success: true, count: db.books.length });
+});
+
+app.get('/api/catalog', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db);
+});
+
+app.post('/api/catalog', (req, res) => {
+  const db = readDB();
+  const incoming = req.body || {};
+  const merged = { ...db, ...incoming };
+  writeDB(merged);
+  res.status(200).json({ success: true });
+});
+
+app.get('/api/submissions', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db.submissions || []);
+});
+
+app.post('/api/submissions', (req, res) => {
+  const db = readDB();
+  if (Array.isArray(req.body)) {
+    db.submissions = req.body;
+  } else if (req.body && typeof req.body === 'object') {
+    db.submissions.push(req.body);
+  }
+  writeDB(db);
+  res.status(200).json({ success: true, count: db.submissions.length });
+});
+
+// ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
+const paymentSessions = new Map();
+
+// Device A registers a pending QR payment session
+app.post('/api/payment-sessions', (req, res) => {
+  const { ref, amount, channel, itemCount } = req.body || {};
+  if (!ref) {
+    return res.status(400).json({ error: 'Payment reference (ref) is required.' });
+  }
+
+  const existing = paymentSessions.get(ref);
+  const session = {
+    ref,
+    amount: Number(amount) || 0,
+    channel: channel || 'QRPh',
+    itemCount: Number(itemCount) || 1,
+    status: existing ? existing.status : 'PENDING',
+    createdAt: existing ? existing.createdAt : new Date().toISOString(),
+    paidAt: existing ? existing.paidAt : null
+  };
+
+  paymentSessions.set(ref, session);
+  res.status(200).json({ success: true, session });
+});
+
+// Device A polls this endpoint to detect CONFIRMED or CANCELLED from Device B
+app.get('/api/payment-sessions/:ref', (req, res) => {
+  const ref = req.params.ref;
+  const session = paymentSessions.get(ref);
+  if (!session) {
+    return res.status(404).json({ status: 'NOT_FOUND' });
+  }
+  res.status(200).json(session);
+});
+
+// Device B confirms payment from frontend/pay.html
+app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
+  const ref = req.params.ref;
+  const { amount, channel, itemCount } = req.body || {};
+  const existing = paymentSessions.get(ref) || {
+    ref,
+    amount: Number(amount) || 0,
+    channel: channel || 'QRPh',
+    itemCount: Number(itemCount) || 1,
+    createdAt: new Date().toISOString()
+  };
+
+  const confirmed = {
+    ...existing,
+    amount: amount !== undefined ? Number(amount) : existing.amount,
+    channel: channel || existing.channel,
+    itemCount: itemCount !== undefined ? Number(itemCount) : existing.itemCount,
+    status: 'CONFIRMED',
+    paidAt: new Date().toISOString()
+  };
+
+  paymentSessions.set(ref, confirmed);
+  res.status(200).json({ success: true, session: confirmed });
+});
+
+// Device B cancels payment from frontend/pay.html
+app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
+  const ref = req.params.ref;
+  const existing = paymentSessions.get(ref) || {
+    ref,
+    createdAt: new Date().toISOString()
+  };
+
+  const cancelled = {
+    ...existing,
+    status: 'CANCELLED',
+    cancelledAt: new Date().toISOString()
+  };
+
+  paymentSessions.set(ref, cancelled);
+  res.status(200).json({ success: true, session: cancelled });
+});
+
+// ================= START SERVER =================
 app.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLocalIPv4();
-  console.log('Haraya Aklatan backend server running on:');
-  console.log(`  Local:   http://localhost:${PORT}`);
-  console.log(`  Network: http://${lanIp}:${PORT}`);
+  console.log(`Haraya Aklatan Server running:`);
+  console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
+  console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
 });
