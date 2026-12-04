@@ -1,6 +1,14 @@
 // shared/catalog-data.js
 // Central data store & shared helpers for Haraya Aklatan (Frontend + Backend)
 
+window.HARAYA_API_BASE =
+  window.HARAYA_API_BASE ||
+  (window.location.hostname === 'localhost' ||
+   window.location.hostname === '127.0.0.1' ||
+   window.location.protocol === 'file:'
+    ? `http://${window.location.hostname || 'localhost'}:3000`
+    : window.location.origin);
+
 (function () {
   const CATALOG_KEY = 'haraya_catalog_data';
   const CATALOG_LEGACY_KEY = 'haraya_books';
