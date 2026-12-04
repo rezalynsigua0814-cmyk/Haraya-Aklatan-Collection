@@ -1799,14 +1799,8 @@
       sessionStorage.setItem('loggedInPassword', nextPassword);
     }
 
-    const apiBase =
-      window.HARAYA_API_BASE ||
-      (window.location.port === '3000'
-        ? window.location.origin
-        : `http://${window.location.hostname}:3000`);
-
     try {
-      await fetch(`${apiBase}/api/users`, {
+      await fetch('/api/users', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2538,7 +2532,7 @@
         </div>
         <div class="reader-preview-col">
           <div class="reader-preview-badge">Live Reader Preview</div>
-          <div class="reader-preview-box" style="font-family: ${prefs.readerFont}; font-size: ${prefs.readerSize}; line-height: ${prefs.readerLineHeight}; max-width: ${prefs.readerWidth};">
+          <div class="reader-preview-box" style="font-family:${prefs.readerFont}; font-size:${prefs.readerSize}; line-height:${prefs.readerLineHeight}; max-width:${prefs.readerWidth};">
             "Ang hindi marunong lumingon sa pinanggalingan ay hindi makararating sa paroroonan." — Sample paragraph showing your active reader text size and spacing.
           </div>
         </div>
