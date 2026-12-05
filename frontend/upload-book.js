@@ -1,6 +1,6 @@
 // frontend/upload-book.js
-// Customer Book Upload Portal with warm brown glass theme, live cover preview,
-// automatic image compression, localStorage quota protection, and real-time sync.
+// Customer Book Upload Portal with warm brown glass theme, maximized screen space,
+// live cover preview, automatic image compression, localStorage quota protection, and real-time sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
@@ -51,10 +51,11 @@
     style.textContent = `
       .upload-portal-grid {
         display: grid;
-        grid-template-columns: 1.25fr 0.9fr;
-        gap: 22px;
-        margin-top: 12px;
-        align-items: start;
+        grid-template-columns: 1.38fr 1fr;
+        gap: 16px;
+        margin-top: 8px;
+        width: 100%;
+        align-items: stretch;
       }
       @media (max-width: 960px) {
         .upload-portal-grid {
@@ -67,8 +68,9 @@
         -webkit-backdrop-filter: blur(10px);
         border: 1px solid var(--border-brown, #8c6239);
         border-radius: 10px;
-        padding: 20px 24px;
+        padding: 16px 20px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        width: 100%;
       }
       .upload-card-header {
         display: flex;
@@ -76,43 +78,42 @@
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
-        padding-bottom: 10px;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
         border-bottom: 1px solid rgba(168, 118, 69, 0.35);
       }
       .upload-card-title {
-        font-size: 1.06rem;
+        font-size: 1.04rem;
         font-weight: 700;
         color: var(--accent-primary, #f5f2eb);
       }
       .upload-card-tag {
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 600;
         color: #d4b898;
       }
       .upload-pending-tag {
-        font-size: 0.76rem;
+        font-size: 0.75rem;
         font-weight: 700;
         color: #f3b169;
       }
       .upload-section-label {
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.75px;
         color: #e6c69c;
-        margin: 14px 0 10px;
+        margin: 10px 0 7px;
       }
       .upload-section-label:first-of-type {
-        margin-top: 2px;
+        margin-top: 0;
       }
       .upload-feedback-banner {
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 700;
-        margin-bottom: 14px;
-        padding: 9px 12px;
+        margin-bottom: 10px;
+        padding: 8px 12px;
         border-radius: 6px;
-        min-height: 18px;
       }
       .upload-feedback-banner.ok {
         color: #9be894;
@@ -127,8 +128,8 @@
       .upload-form-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 14px;
-        margin-bottom: 12px;
+        gap: 12px;
+        margin-bottom: 9px;
       }
       @media (max-width: 600px) {
         .upload-form-row {
@@ -138,14 +139,14 @@
       .upload-field {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        margin-bottom: 12px;
+        gap: 4px;
+        margin-bottom: 9px;
       }
       .upload-form-row .upload-field {
         margin-bottom: 0;
       }
       .upload-field label {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 600;
         color: #dfc6a9;
       }
@@ -153,15 +154,23 @@
       .upload-field select,
       .upload-field textarea {
         width: 100%;
-        padding: 10px 12px;
+        padding: 8px 11px;
         background: rgba(22, 15, 11, 0.84);
         border: 1px solid rgba(168, 118, 69, 0.65);
         border-radius: 6px;
         color: var(--text-cream, #f5f2eb);
         font-family: 'Montserrat', sans-serif;
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         outline: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      }
+      .upload-field input[type="file"] {
+        padding: 6px 9px;
+        font-size: 0.78rem;
+      }
+      .upload-field textarea {
+        min-height: 68px;
+        resize: vertical;
       }
       .upload-field input::placeholder,
       .upload-field textarea::placeholder {
@@ -178,36 +187,36 @@
         background: rgba(26, 18, 13, 0.76);
         border: 1px solid rgba(168, 118, 69, 0.5);
         border-radius: 8px;
-        padding: 14px;
-        margin-bottom: 14px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
       }
       .upload-preview-box {
         display: flex;
         align-items: center;
-        gap: 14px;
-        margin-top: 12px;
-        padding-top: 12px;
+        gap: 12px;
+        margin-top: 9px;
+        padding-top: 9px;
         border-top: 1px solid rgba(168, 118, 69, 0.3);
       }
       .upload-preview-thumb {
-        width: 56px;
-        height: 78px;
+        width: 44px;
+        height: 62px;
         object-fit: cover;
-        border-radius: 6px;
+        border-radius: 5px;
         border: 1px solid rgba(214, 174, 132, 0.65);
         flex-shrink: 0;
         background: #1e140f;
       }
       .upload-preview-title {
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 700;
         color: var(--text-cream, #f5f2eb);
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
       .upload-preview-desc {
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         color: #d4b898;
-        line-height: 1.45;
+        line-height: 1.35;
       }
       .upload-tiers-grid {
         display: grid;
@@ -221,15 +230,19 @@
       }
       .upload-tier-mini label {
         display: block;
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         color: #dfc6a9;
-        margin-bottom: 4px;
+        margin-bottom: 3px;
+      }
+      .upload-submit-btn {
+        margin-top: 6px !important;
+        padding: 11px 16px !important;
       }
       .upload-my-list {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        max-height: 680px;
+        gap: 10px;
+        max-height: 620px;
         overflow-y: auto;
         padding-right: 4px;
       }
@@ -239,12 +252,12 @@
         background: rgba(26, 18, 13, 0.8);
         border: 1px solid rgba(168, 118, 69, 0.52);
         border-radius: 8px;
-        padding: 12px 14px;
+        padding: 10px 12px;
         align-items: flex-start;
       }
       .upload-sub-cover {
-        width: 52px;
-        height: 74px;
+        width: 48px;
+        height: 68px;
         object-fit: cover;
         border-radius: 5px;
         border: 1px solid rgba(214, 174, 132, 0.55);
@@ -260,11 +273,11 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 4px;
+        margin-bottom: 3px;
       }
       .upload-sub-id {
         font-family: monospace;
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 700;
         color: #d4b898;
       }
@@ -292,19 +305,19 @@
         color: #ffb3b0;
       }
       .upload-sub-title {
-        font-size: 0.94rem;
+        font-size: 0.92rem;
         font-weight: 700;
         color: var(--text-cream, #f5f2eb);
         margin-bottom: 2px;
       }
       .upload-sub-meta {
-        font-size: 0.76rem;
+        font-size: 0.75rem;
         color: #d4b898;
-        line-height: 1.45;
+        line-height: 1.4;
       }
       .upload-sub-note {
-        margin-top: 6px;
-        font-size: 0.76rem;
+        margin-top: 5px;
+        font-size: 0.75rem;
         color: #f5f2eb;
         background: rgba(20, 14, 10, 0.85);
         border-left: 2px solid var(--accent-primary, #f5f2eb);
@@ -677,10 +690,10 @@
             <div class="upload-section-label">4. Synopsis</div>
             <div class="upload-field">
               <label for="cust-upload-desc">Book Description / Synopsis *</label>
-              <textarea id="cust-upload-desc" rows="3" required placeholder="Brief summary of your book..."></textarea>
+              <textarea id="cust-upload-desc" rows="2" required placeholder="Brief summary of your book..."></textarea>
             </div>
 
-            <button type="submit" class="form-btn">Submit Book for Review</button>
+            <button type="submit" class="form-btn upload-submit-btn">Submit Book for Review</button>
           </form>
         </div>
 
