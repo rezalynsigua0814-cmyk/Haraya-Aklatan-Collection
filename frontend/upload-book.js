@@ -7,14 +7,6 @@
   const FALLBACK_COVER =
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
 
-  const DEFAULT_TIERS = [
-    { duration: '7 Days', days: 7, price: 85 },
-    { duration: '15 Days', days: 15, price: 150 },
-    { duration: '30 Days', days: 30, price: 250 },
-    { duration: '60 Days', days: 60, price: 450 },
-    { duration: '90 Days', days: 90, price: 600 }
-  ];
-
   // Fallback storage helpers in case shared/catalog-data.js does not define them
   if (typeof window.getBookSubmissions !== 'function') {
     window.getBookSubmissions = function () {
@@ -58,9 +50,9 @@
     style.textContent = `
       .upload-portal-grid {
         display: grid;
-        grid-template-columns: 1.25fr 0.95fr;
+        grid-template-columns: 1.25fr 0.9fr;
         gap: 22px;
-        margin-top: 16px;
+        margin-top: 12px;
         align-items: start;
       }
       @media (max-width: 960px) {
@@ -72,7 +64,7 @@
         background: rgba(14, 12, 10, 0.96);
         border: 1px solid var(--border-brown);
         border-radius: 10px;
-        padding: 22px 24px;
+        padding: 20px 24px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
       }
       .upload-card-header {
@@ -82,39 +74,58 @@
         gap: 10px;
         flex-wrap: wrap;
         margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(140, 98, 57, 0.35);
       }
       .upload-card-title {
-        font-size: 1.08rem;
+        font-size: 1.06rem;
         font-weight: 700;
         color: var(--text-cream);
       }
       .upload-card-tag {
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 600;
         color: var(--text-muted);
       }
       .upload-pending-tag {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
         color: #f3b169;
+      }
+      .upload-section-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: var(--accent-primary);
+        margin: 14px 0 10px;
+      }
+      .upload-section-label:first-of-type {
+        margin-top: 2px;
       }
       .upload-feedback-banner {
         font-size: 0.84rem;
         font-weight: 700;
         margin-bottom: 14px;
+        padding: 9px 12px;
+        border-radius: 6px;
         min-height: 18px;
       }
       .upload-feedback-banner.ok {
         color: #7ee276;
+        background: rgba(75, 181, 67, 0.12);
+        border: 1px solid rgba(75, 181, 67, 0.45);
       }
       .upload-feedback-banner.err {
         color: #ff9c99;
+        background: rgba(217, 83, 79, 0.14);
+        border: 1px solid rgba(217, 83, 79, 0.5);
       }
       .upload-form-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 14px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
       @media (max-width: 600px) {
         .upload-form-row {
@@ -125,7 +136,7 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
       .upload-form-row .upload-field {
         margin-bottom: 0;
@@ -154,19 +165,24 @@
         border-color: var(--accent-primary);
         box-shadow: 0 0 8px var(--accent-glow);
       }
+      .upload-media-group {
+        background: rgba(20, 16, 13, 0.94);
+        border: 1px solid rgba(140, 98, 57, 0.45);
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
       .upload-preview-box {
         display: flex;
         align-items: center;
         gap: 14px;
-        background: rgba(20, 16, 13, 0.94);
-        border: 1px solid rgba(140, 98, 57, 0.5);
-        border-radius: 8px;
-        padding: 12px 14px;
-        margin-bottom: 16px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(140, 98, 57, 0.25);
       }
       .upload-preview-thumb {
-        width: 54px;
-        height: 76px;
+        width: 56px;
+        height: 78px;
         object-fit: cover;
         border-radius: 6px;
         border: 1px solid var(--border-brown);
@@ -196,7 +212,7 @@
       }
       .upload-tier-mini label {
         display: block;
-        font-size: 0.7rem;
+        font-size: 0.72rem;
         color: var(--text-muted);
         margin-bottom: 4px;
       }
@@ -378,7 +394,7 @@
     );
   }
 
-  // Compresses uploaded cover image so it stays small (~20-50 KB) and never hits localStorage quota
+  // Compresses uploaded cover image so it stays small and never hits localStorage quota
   function compressBookCoverImage(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -432,18 +448,6 @@
       .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   }
 
-  window.handleUploadCoverUrlInput = function (val) {
-    const previewImg = document.getElementById('upload-live-cover-img');
-    if (!previewImg) return;
-    const trimmed = String(val || '').trim();
-    if (trimmed) {
-      uploadedCoverDataUrl = '';
-      previewImg.src = trimmed;
-    } else if (!uploadedCoverDataUrl) {
-      previewImg.src = FALLBACK_COVER;
-    }
-  };
-
   window.handleUploadCoverFileChange = async function (event) {
     const file = event && event.target && event.target.files ? event.target.files[0] : null;
     const previewImg = document.getElementById('upload-live-cover-img');
@@ -466,7 +470,6 @@
     const author = (document.getElementById('cust-upload-author')?.value || '').trim();
     const genre = (document.getElementById('cust-upload-genre')?.value || 'Classic').trim();
     const published = (document.getElementById('cust-upload-year')?.value || '').trim() || 'N/A';
-    const coverUrl = (document.getElementById('cust-upload-cover-url')?.value || '').trim();
     const mature = document.getElementById('cust-upload-mature')?.value === 'true';
     const desc = (document.getElementById('cust-upload-desc')?.value || '').trim();
     const manuscriptInput = document.getElementById('cust-upload-manuscript');
@@ -498,7 +501,7 @@
     const nextSubId = `SUB-${String(maxSubNum + 1).padStart(3, '0')}`;
 
     const me = getCurrentSubmitterInfo();
-    const finalCover = uploadedCoverDataUrl || coverUrl || FALLBACK_COVER;
+    const finalCover = uploadedCoverDataUrl || FALLBACK_COVER;
 
     const newSubmission = {
       submissionId: nextSubId,
@@ -522,13 +525,11 @@
 
     const updatedList = [newSubmission, ...allSubs];
 
-    // Save directly to localStorage AND via saveBookSubmissions so both tabs stay in sync
     let savedOk = true;
     try {
       localStorage.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify(updatedList));
     } catch (err) {
-      // If cover image still caused quota overflow, retry with fallback cover URL
-      newSubmission.cover = coverUrl || FALLBACK_COVER;
+      newSubmission.cover = FALLBACK_COVER;
       try {
         localStorage.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify(updatedList));
       } catch (err2) {
@@ -543,7 +544,7 @@
     if (!savedOk) {
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg =
-        'Could not save submission because browser storage is full. Try clearing old browser data or using a cover image URL.';
+        'Could not save submission because browser storage is full. Try clearing old browser data and submitting again.';
       window.renderUploadBookPortal();
       return;
     }
@@ -565,13 +566,6 @@
     ).length;
 
     container.innerHTML = `
-      <div class="section-header-row" style="margin-top: 8px;">
-        <div class="section-title-group">
-          <div class="section-heading">Upload a Book</div>
-          <div class="section-subtitle">Submit your book to Haraya Aklatan — all uploads are reviewed by our developer before publishing</div>
-        </div>
-      </div>
-
       <div class="upload-portal-grid">
         <!-- LEFT: BOOK SUBMISSION FORM -->
         <div class="upload-card-box">
@@ -587,6 +581,7 @@
           }
 
           <form id="customer-book-upload-form" onsubmit="submitCustomerBookUpload(event)">
+            <div class="upload-section-label">1. Book Details</div>
             <div class="upload-form-row">
               <div class="upload-field">
                 <label for="cust-upload-title">Book Title *</label>
@@ -616,41 +611,38 @@
               </div>
             </div>
 
-            <div class="upload-form-row">
-              <div class="upload-field">
-                <label for="cust-upload-cover-url">Cover Image URL (Optional)</label>
-                <input type="text" id="cust-upload-cover-url" placeholder="https://..." oninput="handleUploadCoverUrlInput(this.value)">
-              </div>
-              <div class="upload-field">
-                <label for="cust-upload-cover-file">Or Upload Cover Photo</label>
-                <input type="file" id="cust-upload-cover-file" accept="image/*" onchange="handleUploadCoverFileChange(event)">
-              </div>
-            </div>
-
-            <div class="upload-preview-box">
-              <img id="upload-live-cover-img" src="${FALLBACK_COVER}" alt="Live Cover Preview" class="upload-preview-thumb" onerror="this.src='${FALLBACK_COVER}'">
-              <div>
-                <div class="upload-preview-title">Live Cover Preview</div>
-                <div class="upload-preview-desc">Paste an image link or upload a cover photo. If left blank, a default literary cover is used.</div>
-              </div>
-            </div>
-
-            <div class="upload-form-row">
-              <div class="upload-field">
-                <label for="cust-upload-mature">Target Audience</label>
-                <select id="cust-upload-mature">
-                  <option value="false">All Age (General Patronage)</option>
-                  <option value="true">18+ (Adults Only)</option>
-                </select>
-              </div>
-              <div class="upload-field">
-                <label for="cust-upload-manuscript">Manuscript / Book File (Optional)</label>
-                <input type="file" id="cust-upload-manuscript" accept=".pdf,.epub,.doc,.docx,.txt">
-              </div>
-            </div>
-
             <div class="upload-field">
-              <label>Suggested Rental Pricing Tiers (₱)</label>
+              <label for="cust-upload-mature">Target Audience</label>
+              <select id="cust-upload-mature">
+                <option value="false">All Age (General Patronage)</option>
+                <option value="true">18+ (Adults Only)</option>
+              </select>
+            </div>
+
+            <div class="upload-section-label">2. Cover Photo & Manuscript</div>
+            <div class="upload-media-group">
+              <div class="upload-form-row" style="margin-bottom: 0;">
+                <div class="upload-field" style="margin-bottom: 0;">
+                  <label for="cust-upload-cover-file">Cover Photo</label>
+                  <input type="file" id="cust-upload-cover-file" accept="image/*" onchange="handleUploadCoverFileChange(event)">
+                </div>
+                <div class="upload-field" style="margin-bottom: 0;">
+                  <label for="cust-upload-manuscript">Manuscript / Book File (Optional)</label>
+                  <input type="file" id="cust-upload-manuscript" accept=".pdf,.epub,.doc,.docx,.txt">
+                </div>
+              </div>
+
+              <div class="upload-preview-box">
+                <img id="upload-live-cover-img" src="${FALLBACK_COVER}" alt="Live Cover Preview" class="upload-preview-thumb" onerror="this.src='${FALLBACK_COVER}'">
+                <div>
+                  <div class="upload-preview-title">Live Cover Preview</div>
+                  <div class="upload-preview-desc">Upload a cover photo to preview it here. If left blank, a default literary cover is used.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-section-label">3. Suggested Rental Pricing Tiers (₱)</div>
+            <div class="upload-field">
               <div class="upload-tiers-grid">
                 <div class="upload-tier-mini">
                   <label for="cust-price-7d">7 Days</label>
@@ -675,6 +667,7 @@
               </div>
             </div>
 
+            <div class="upload-section-label">4. Synopsis</div>
             <div class="upload-field">
               <label for="cust-upload-desc">Book Description / Synopsis *</label>
               <textarea id="cust-upload-desc" rows="3" required placeholder="Brief summary of your book..."></textarea>
