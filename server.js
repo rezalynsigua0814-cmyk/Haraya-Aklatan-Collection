@@ -350,5 +350,3 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
 });
 ```[cite: 95, 670, 671, 672, 673, 674, 675, 676, 677]
-
-Ready for **File 2 of 6 (`backend/customer.js`)** whenever you say "next".
