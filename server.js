@@ -95,6 +95,13 @@ function normalizeCustomerId(val) {
   return String(val || '').trim().toUpperCase();
 }
 
+function ensureCustomerId(user, index) {
+  const existing = normalizeCustomerId(user && (user.customerId || user.userId));
+  if (existing) return existing;
+  const seq = String((index || 0) + 1).padStart(3, '0');
+  return `CUST-${seq}`;
+}
+
 function findUserIndex(users, { customerId, previousUsername, username, normUsername }) {
   const targetId = normalizeCustomerId(customerId);
   const candidates = [previousUsername, username, normUsername]
@@ -106,6 +113,7 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
     const uId = normalizeCustomerId(u.customerId || u.userId);
     const uNorm = normalizeUsername(u.username);
     if (targetId && uId && uId === targetId) return true;
+    if (targetId && uNorm && uNorm === targetId.toLowerCase()) return true;
     if (uNorm && candidates.includes(uNorm)) return true;
     return false;
   });
@@ -118,9 +126,9 @@ app.get('/api/users', (req, res) => {
 });
 
 app.post('/api/signup', (req, res) => {
-  const payload = req.body;
-  if (!payload || !payload.username) {
-    return res.status(400).json({ error: 'Username is required.' });
+  const payload = { ...(req.body || {}) };
+  if (!payload.username && !payload.customerId && !payload.userId) {
+    return res.status(400).json({ error: 'Username or Customer ID is required.' });
   }
 
   const db = readDB();
@@ -130,29 +138,50 @@ app.post('/api/signup', (req, res) => {
     username: payload.username
   });
 
+  const resolvedCid = ensureCustomerId(payload, idx > -1 ? idx : users.length);
+  payload.customerId = resolvedCid;
+
   if (idx > -1) {
-    users[idx] = { ...users[idx], ...payload };
+    users[idx] = { ...users[idx], ...payload, customerId: ensureCustomerId({ ...users[idx], ...payload }, idx) };
   } else {
     users.push(payload);
   }
 
   db.users = users;
   writeDB(db);
-  res.status(200).json({ success: true, user: payload });
+  res.status(200).json({ success: true, user: idx > -1 ? users[idx] : payload });
 });
 
 app.post('/api/login', (req, res) => {
-  const { customerId, userId, password } = req.body || {};
-  const inputId = normalizeCustomerId(customerId || userId);
+  const { customerId, userId, username, password } = req.body || {};
+  const rawIdentifier = String(customerId || userId || username || '').trim();
+  const inputId = normalizeCustomerId(rawIdentifier);
+  const inputUserNorm = normalizeUsername(rawIdentifier);
 
-  if (!inputId || !password) {
-    return res.status(400).json({ error: 'Customer ID and password are required.' });
+  if (!rawIdentifier || !password) {
+    return res.status(400).json({ error: 'Customer ID (or username) and password are required.' });
   }
 
   const db = readDB();
-  const user = (db.users || []).find(
-    (u) => u && normalizeCustomerId(u.customerId || u.userId) === inputId && u.password === password
-  );
+  const users = Array.isArray(db.users) ? db.users : [];
+  let matchedIndex = -1;
+
+  const user = users.find((u, i) => {
+    if (!u) return false;
+    const uId = normalizeCustomerId(u.customerId || u.userId);
+    const uUserRaw = String(u.username || '').trim().toUpperCase();
+    const uUserNorm = normalizeUsername(u.username);
+    const matchesIdentifier =
+      (inputId && uId && uId === inputId) ||
+      (inputId && uUserRaw && uUserRaw === inputId) ||
+      (inputUserNorm && uUserNorm && uUserNorm === inputUserNorm);
+
+    if (matchesIdentifier && u.password === password) {
+      matchedIndex = i;
+      return true;
+    }
+    return false;
+  });
 
   if (!user) {
     return res.status(401).json({ error: 'Invalid Customer ID or password.' });
@@ -165,23 +194,35 @@ app.post('/api/login', (req, res) => {
     });
   }
 
-  res.status(200).json({ success: true, user });
+  if (!user.customerId && matchedIndex > -1) {
+    users[matchedIndex] = { ...user, customerId: ensureCustomerId(user, matchedIndex) };
+    db.users = users;
+    writeDB(db);
+  }
+
+  res.status(200).json({
+    success: true,
+    user: matchedIndex > -1 ? users[matchedIndex] : user
+  });
 });
 
 // Sync full user list (array) or upsert single user
 app.post('/api/users', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    db.users = req.body;
+    db.users = req.body.map((u, i) =>
+      u && typeof u === 'object' ? { ...u, customerId: ensureCustomerId(u, i) } : u
+    );
     writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
 
-  const payload = req.body || {};
+  const payload = { ...(req.body || {}) };
   const idx = findUserIndex(db.users, {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
+  payload.customerId = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
   if (idx > -1) {
     db.users[idx] = { ...db.users[idx], ...payload };
   } else {
@@ -202,7 +243,7 @@ function handleUserUpdate(req, res) {
     return res.status(404).json({ error: 'User not found.' });
   }
 
-  const updated = { ...users[idx] };
+  const updated = { ...users[idx], customerId: ensureCustomerId(users[idx], idx) };
   if (body.username) updated.username = String(body.username).replace(/^@+/, '').trim();
   if (body.password) updated.password = body.password;
   if (body.photo) updated.photo = body.photo;
