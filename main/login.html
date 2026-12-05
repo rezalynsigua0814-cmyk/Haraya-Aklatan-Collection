@@ -384,6 +384,17 @@
     const DELETED_ACCOUNT_NOTICE =
       'Your account has already been deleted. You may sign up again using your information to create a new account.';
 
+    function resolveApiBase() {
+      if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
+      if (window.location.protocol && window.location.protocol.startsWith('http')) {
+        if (!window.location.port || window.location.port === '3000' || window.location.hostname.endsWith('.onrender.com')) {
+          return window.location.origin;
+        }
+        return `http://${window.location.hostname}:3000`;
+      }
+      return 'http://localhost:3000';
+    }
+
     const DEV_BYPASS_ACCOUNTS = {
       backend: {
         usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin', 'dev-admin'],
@@ -545,14 +556,18 @@
 
     function findDeletedAccountRecord(customerIdInput) {
       const targetId = normalizeCustomerIdLookup(customerIdInput);
-      if (!targetId) return null;
+      const targetUser = normalizeUsernameLookup(customerIdInput);
+      if (!targetId && !targetUser) return null;
       let deletedAccounts = [];
       try {
         deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
       } catch (e) {}
-      const matches = deletedAccounts.filter(
-        (d) => d && getRecordCustomerId(d) === targetId
-      );
+      const matches = deletedAccounts.filter((d) => {
+        if (!d) return false;
+        const dId = getRecordCustomerId(d);
+        const dUser = normalizeUsernameLookup(d.username);
+        return (targetId && dId === targetId) || (targetUser && dUser === targetUser);
+      });
       if (!matches.length) return null;
       return matches[matches.length - 1];
     }
@@ -565,25 +580,28 @@
       return [...(Array.isArray(users) ? users : []), ...(Array.isArray(backups) ? backups : [])];
     }
 
+    function matchesIdentifier(u, rawIdentifier) {
+      if (!u) return false;
+      const targetId = normalizeCustomerIdLookup(rawIdentifier);
+      const targetUser = normalizeUsernameLookup(rawIdentifier);
+      const uId = getRecordCustomerId(u);
+      const uUser = normalizeUsernameLookup(u.username);
+      return (targetId && uId === targetId) || (targetUser && uUser === targetUser);
+    }
+
     function hasLocalActiveCustomerId(customerIdInput) {
-      const targetId = normalizeCustomerIdLookup(customerIdInput);
-      if (!targetId) return false;
+      if (!String(customerIdInput || '').trim()) return false;
       return getCombinedLocalUsers().some(
-        (u) =>
-          u &&
-          getRecordCustomerId(u) === targetId &&
-          !isAccountDeactivated(u)
+        (u) => matchesIdentifier(u, customerIdInput) && !isAccountDeactivated(u)
       );
     }
 
     function findLocalActiveAccount(customerIdInput, passwordInput) {
-      const targetId = normalizeCustomerIdLookup(customerIdInput);
-      if (!targetId) return null;
+      if (!String(customerIdInput || '').trim()) return null;
       return (
         getCombinedLocalUsers().find(
           (u) =>
-            u &&
-            getRecordCustomerId(u) === targetId &&
+            matchesIdentifier(u, customerIdInput) &&
             u.password === passwordInput &&
             !isAccountDeactivated(u)
         ) || null
@@ -591,14 +609,10 @@
     }
 
     function findLocalDeactivatedAccount(customerIdInput) {
-      const targetId = normalizeCustomerIdLookup(customerIdInput);
-      if (!targetId) return null;
+      if (!String(customerIdInput || '').trim()) return null;
       return (
         getCombinedLocalUsers().find(
-          (u) =>
-            u &&
-            getRecordCustomerId(u) === targetId &&
-            isAccountDeactivated(u)
+          (u) => matchesIdentifier(u, customerIdInput) && isAccountDeactivated(u)
         ) || null
       );
     }
@@ -688,7 +702,7 @@
       const merged = { ...(fallbackLocal || {}), ...(rawUser || {}) };
       const cleanRole = String(merged.role || '').toLowerCase();
       const rawUsername = String(merged.username || '').trim();
-      const resolvedCustomerId = getRecordCustomerId(merged) || 'CUST-001';
+      const resolvedCustomerId = getRecordCustomerId(merged) || rawUsername.toUpperCase() || 'CUST-001';
 
       if (cleanRole === 'developer' || rawUsername.toLowerCase().startsWith('@dev')) {
         sessionStorage.setItem('loggedInUser', rawUsername || '@dev_admin');
@@ -783,17 +797,17 @@
       }
 
       const normalizedCid = normalizeCustomerIdLookup(customerIdInput);
-      const apiBase =
-        window.HARAYA_API_BASE ||
-        (window.location.port === '3000'
-          ? window.location.origin
-          : `http://${window.location.hostname}:3000`);
+      const apiBase = resolveApiBase();
 
       try {
         const response = await fetch(`${apiBase}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customerId: normalizedCid, password: passwordInput })
+          body: JSON.stringify({
+            customerId: normalizedCid,
+            username: customerIdInput,
+            password: passwordInput
+          })
         });
         const data = await response.json().catch(() => ({}));
         if (response.ok && (data.success || data.user || data.role)) {
@@ -986,11 +1000,7 @@
       async function findAccountByFullName(rawFullName) {
         const normTarget = normalizeFullNameLookup(rawFullName);
         if (!normTarget) return { account: null, deleted: false };
-        const apiBase =
-          window.HARAYA_API_BASE ||
-          (window.location.port === '3000'
-            ? window.location.origin
-            : `http://${window.location.hostname}:3000`);
+        const apiBase = resolveApiBase();
         let serverUsers = [];
         try {
           const res = await fetch(`${apiBase}/api/users`);
@@ -1576,11 +1586,7 @@
         updateList('haraya_registered_users');
         updateList('haraya_user_profiles');
 
-        const apiBase =
-          window.HARAYA_API_BASE ||
-          (window.location.port === '3000'
-            ? window.location.origin
-            : `http://${window.location.hostname}:3000`);
+        const apiBase = resolveApiBase();
         try {
           await fetch(`${apiBase}/api/users`, {
             method: 'PUT',
