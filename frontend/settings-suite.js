@@ -16,6 +16,7 @@
   const GLOBAL_THEME_FALLBACK_KEY = 'haraya_global_theme_v1';
   const VALID_THEMES = ['warm-brown', 'pure-hard-brown', 'black-glass'];
   const FIXED_READER_FONT = 'Montserrat, sans-serif';
+
   const DEFAULT_PREFS = {
     theme: 'warm-brown', // 'warm-brown' | 'pure-hard-brown' | 'black-glass'
     readerFont: FIXED_READER_FONT,
@@ -52,11 +53,11 @@
 
   function escapeSetAttr(str) {
     return String(str === undefined || str === null ? '' : str)
-      .replace(/&/g, '&' + 'amp;')
-      .replace(/"/g, '&' + 'quot;')
-      .replace(/'/g, '&' + '#39;')
-      .replace(/</g, '&' + 'lt;')
-      .replace(/>/g, '&' + 'gt;');
+      .replace(/&/g, '&')
+      .replace(/"/g, '"')
+      .replace(/'/g, ''')
+      .replace(/</g, '<')
+      .replace(/>/g, '>');
   }
 
   function formatActivityDateTime(ts) {
@@ -101,14 +102,12 @@
         logs = parsed.filter((item) => item && isEssentialActivity(item.action));
       }
     } catch (e) {}
-
     logs.unshift({
       id: `ACT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       action: String(actionTitle || 'Activity'),
       detail: String(detailText || ''),
       timestamp: Date.now()
     });
-
     try {
       localStorage.setItem(key, JSON.stringify(logs.slice(0, 150)));
     } catch (e) {}
@@ -134,13 +133,15 @@
     const username = (sessionStorage.getItem('loggedInUser') || '').trim();
     const currentCustId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
     const normUser = username.replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
-
     const storeUsers = typeof getRegisteredUsers === 'function' ? getRegisteredUsers() : [];
     let localReg = [];
     let localProf = [];
-    try { localReg = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]'); } catch (e) {}
-    try { localProf = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]'); } catch (e) {}
-
+    try {
+      localReg = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
+    } catch (e) {}
+    try {
+      localProf = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]');
+    } catch (e) {}
     return [...localProf, ...localReg, ...storeUsers].find((u) => {
       if (!u) return false;
       const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
@@ -187,10 +188,10 @@
     const cleanUser = rawUser.replace(/^@+/, '');
     return String(
       (rec && rec.guardianPin) ||
-      (match && match.guardianPin) ||
-      localStorage.getItem(`haraya_guardian_pin_${cleanUser}`) ||
-      localStorage.getItem(`haraya_guardian_pin_${rawUser}`) ||
-      ''
+        (match && match.guardianPin) ||
+        localStorage.getItem(`haraya_guardian_pin_${cleanUser}`) ||
+        localStorage.getItem(`haraya_guardian_pin_${rawUser}`) ||
+        ''
     ).trim();
   }
 
@@ -275,7 +276,7 @@
       }
 
       /* =====================================================================
-         THEME 1: WARM BROWN (DEFAULT) — SEMI-GLASS & BLUR ACROSS ALL VIEWS
+         THEME 1: WARM BROWN (DEFAULT) — LIGHTER SEMI-GLASS & BLUR FOR SPEED
          ===================================================================== */
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .navbar,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .dev-navbar,
@@ -285,8 +286,8 @@
         background:
           linear-gradient(180deg, rgba(255, 246, 235, 0.14) 0%, rgba(255, 246, 235, 0.025) 45%, rgba(0, 0, 0, 0.18) 100%),
           rgba(16, 12, 9, 0.68) !important;
-        backdrop-filter: blur(28px) saturate(155%) contrast(105%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%) contrast(105%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         box-shadow: inset 0 1px 0 rgba(255, 246, 235, 0.24), inset 0 0 28px rgba(255, 245, 232, 0.04), 0 10px 32px rgba(0, 0, 0, 0.52);
       }
 
@@ -320,8 +321,8 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 232, 0.13) 0%, rgba(255, 245, 232, 0.025) 48%, rgba(0, 0, 0, 0.18) 100%),
           rgba(22, 17, 13, 0.64) !important;
-        backdrop-filter: blur(28px) saturate(155%) contrast(105%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%) contrast(105%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 232, 0.22), inset 0 0 28px rgba(255, 255, 255, 0.03), 0 12px 32px rgba(0, 0, 0, 0.48);
       }
 
@@ -330,16 +331,18 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 232, 0.12) 0%, rgba(255, 245, 232, 0.02) 50%, rgba(0, 0, 0, 0.2) 100%),
           rgba(16, 13, 10, 0.76) !important;
-        backdrop-filter: blur(30px) saturate(155%);
-        -webkit-backdrop-filter: blur(30px) saturate(155%);
+        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 232, 0.22), 0 25px 60px rgba(0, 0, 0, 0.85);
       }
+
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .book-split-right {
         background:
           radial-gradient(circle at center, rgba(64, 48, 35, 0.52) 0%, rgba(12, 10, 8, 0.78) 100%) !important;
-        backdrop-filter: blur(26px) saturate(145%);
-        -webkit-backdrop-filter: blur(26px) saturate(145%);
+        backdrop-filter: blur(10px) saturate(135%);
+        -webkit-backdrop-filter: blur(10px) saturate(135%);
       }
+
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .book-detail-grid,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .book-detail-desc-box,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .book-general-rating-display,
@@ -355,8 +358,8 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 232, 0.11) 0%, rgba(255, 245, 232, 0.02) 55%, rgba(0, 0, 0, 0.16) 100%),
           rgba(24, 19, 15, 0.64) !important;
-        backdrop-filter: blur(22px) saturate(150%);
-        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 232, 0.18);
       }
 
@@ -378,10 +381,11 @@
         background:
           linear-gradient(180deg, rgba(255, 245, 232, 0.13) 0%, rgba(255, 245, 232, 0.02) 100%),
           rgba(26, 20, 16, 0.64) !important;
-        backdrop-filter: blur(20px) saturate(150%);
-        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 232, 0.2);
       }
+
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .menu-toggle-btn:hover,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .search-toggle-btn:hover,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .search-toggle-btn.active,
@@ -402,10 +406,11 @@
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) select,
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) textarea {
         background: rgba(20, 16, 13, 0.62) !important;
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 232, 0.14);
       }
+
       body:not(.theme-pure-hard-brown):not(.theme-black-glass) .expandable-search-input {
         background: transparent !important;
         backdrop-filter: none !important;
@@ -486,6 +491,7 @@
         border-color: #8c6239 !important;
         box-shadow: 0 22px 54px rgba(0, 0, 0, 0.92) !important;
       }
+
       body.theme-pure-hard-brown .book-split-right {
         background: #120a06 !important;
         backdrop-filter: none !important;
@@ -526,12 +532,14 @@
         box-shadow: none !important;
         color: #f5efe6 !important;
       }
+
       body.theme-pure-hard-brown .settings-accordion-item.open > .settings-accordion-header,
       body.theme-pure-hard-brown .settings-sub-item.open > .settings-sub-header,
       body.theme-pure-hard-brown .settings-mini-item.open > .settings-mini-header {
         background: #5c3d28 !important;
         color: #f5efe6 !important;
       }
+
       body.theme-pure-hard-brown .settings-accordion-body,
       body.theme-pure-hard-brown .settings-sub-body,
       body.theme-pure-hard-brown .settings-mini-body {
@@ -562,6 +570,7 @@
         box-shadow: none !important;
         color: #f5efe6 !important;
       }
+
       body.theme-pure-hard-brown .menu-toggle-btn:hover,
       body.theme-pure-hard-brown .search-toggle-btn:hover,
       body.theme-pure-hard-brown .search-toggle-btn.active,
@@ -596,17 +605,19 @@
         box-shadow: none !important;
         color: #f5efe6 !important;
       }
+
       body.theme-pure-hard-brown input::placeholder,
       body.theme-pure-hard-brown textarea::placeholder {
         color: #8f7761 !important;
       }
+
       body.theme-pure-hard-brown .expandable-search-input {
         background: transparent !important;
         border: none !important;
       }
 
       /* =====================================================================
-         THEME 3: BLACK BROWN — FROSTED BLACK + DARK BROWN GLASS,
+         THEME 3: BLACK BROWN — LIGHTER FROSTED BLACK + DARK BROWN GLASS,
          DARK BROWN BORDER (#3a2518) -> WHITE (#ffffff) ON HOVER
          ===================================================================== */
       body.theme-black-glass {
@@ -630,13 +641,14 @@
         background:
           linear-gradient(180deg, rgba(255, 245, 235, 0.08) 0%, rgba(36, 22, 14, 0.35) 50%, rgba(0, 0, 0, 0.28) 100%),
           rgba(10, 8, 7, 0.68) !important;
-        backdrop-filter: blur(28px) saturate(155%) contrast(106%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%) contrast(106%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         border-color: #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.14), 0 10px 30px rgba(0, 0, 0, 0.68) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease, box-shadow 0.2s ease;
       }
+
       body.theme-black-glass .navbar:hover,
       body.theme-black-glass .dev-navbar:hover,
       body.theme-black-glass .side-nav:hover,
@@ -675,13 +687,14 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 235, 0.08) 0%, rgba(36, 22, 14, 0.34) 50%, rgba(0, 0, 0, 0.26) 100%),
           rgba(13, 9, 7, 0.64) !important;
-        backdrop-filter: blur(28px) saturate(155%) contrast(106%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%) contrast(106%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         border: 1.5px solid #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.14), inset 0 0 24px rgba(58, 37, 24, 0.18), 0 12px 32px rgba(0, 0, 0, 0.62) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
       }
+
       body.theme-black-glass .portal-box:hover,
       body.theme-black-glass .book-card-ref:hover,
       body.theme-black-glass .tx-card:hover,
@@ -701,16 +714,17 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 235, 0.08) 0%, rgba(36, 22, 14, 0.34) 50%, rgba(0, 0, 0, 0.26) 100%),
           rgba(11, 8, 7, 0.74) !important;
-        backdrop-filter: blur(30px) saturate(155%);
-        -webkit-backdrop-filter: blur(30px) saturate(155%);
+        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
         border-color: #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.14), 0 25px 60px rgba(0, 0, 0, 0.9) !important;
       }
+
       body.theme-black-glass .book-split-right {
         background:
           radial-gradient(circle at center, rgba(36, 22, 14, 0.56) 0%, rgba(8, 7, 6, 0.8) 100%) !important;
-        backdrop-filter: blur(26px) saturate(145%);
-        -webkit-backdrop-filter: blur(26px) saturate(145%);
+        backdrop-filter: blur(10px) saturate(135%);
+        -webkit-backdrop-filter: blur(10px) saturate(135%);
       }
 
       body.theme-black-glass .book-detail-grid,
@@ -733,13 +747,14 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 235, 0.07) 0%, rgba(36, 22, 14, 0.32) 55%, rgba(0, 0, 0, 0.22) 100%),
           rgba(15, 11, 9, 0.64) !important;
-        backdrop-filter: blur(22px) saturate(150%);
-        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         border: 1px solid #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.12) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease;
       }
+
       body.theme-black-glass .review-card:hover,
       body.theme-black-glass .settings-checkbox-row:hover,
       body.theme-black-glass .settings-activity-item:hover,
@@ -753,29 +768,32 @@
         background:
           linear-gradient(180deg, rgba(255, 245, 235, 0.08) 0%, rgba(36, 22, 14, 0.34) 100%),
           rgba(16, 11, 9, 0.7) !important;
-        backdrop-filter: blur(24px) saturate(150%);
-        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        backdrop-filter: blur(10px) saturate(135%);
+        -webkit-backdrop-filter: blur(10px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.12) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease, background 0.2s ease;
       }
+
       body.theme-black-glass .settings-accordion-header:hover,
       body.theme-black-glass .settings-sub-header:hover,
       body.theme-black-glass .settings-mini-header:hover {
         border-color: #ffffff !important;
       }
+
       body.theme-black-glass .settings-accordion-item.open > .settings-accordion-header,
       body.theme-black-glass .settings-sub-item.open > .settings-sub-header,
       body.theme-black-glass .settings-mini-item.open > .settings-mini-header {
         background: rgba(34, 21, 13, 0.84) !important;
         color: #ffffff !important;
       }
+
       body.theme-black-glass .settings-accordion-body,
       body.theme-black-glass .settings-sub-body,
       body.theme-black-glass .settings-mini-body {
         background: rgba(12, 9, 7, 0.58) !important;
-        backdrop-filter: blur(24px) saturate(150%);
-        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        backdrop-filter: blur(10px) saturate(135%);
+        -webkit-backdrop-filter: blur(10px) saturate(135%);
       }
 
       body.theme-black-glass .menu-toggle-btn,
@@ -801,13 +819,14 @@
         background:
           linear-gradient(180deg, rgba(255, 245, 235, 0.09) 0%, rgba(36, 22, 14, 0.34) 100%),
           rgba(16, 11, 9, 0.68) !important;
-        backdrop-filter: blur(20px) saturate(150%);
-        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         border: 1.5px solid #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.12) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
       }
+
       body.theme-black-glass .menu-toggle-btn:hover,
       body.theme-black-glass .search-toggle-btn:hover,
       body.theme-black-glass .search-toggle-btn.active,
@@ -837,13 +856,14 @@
       body.theme-black-glass select,
       body.theme-black-glass textarea {
         background: rgba(15, 11, 9, 0.66) !important;
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         border: 1.5px solid #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.1) !important;
         color: #f7f4f0 !important;
         transition: border-color 0.2s ease;
       }
+
       body.theme-black-glass input:not([type="checkbox"]):not([type="radio"]):hover,
       body.theme-black-glass input:not([type="checkbox"]):not([type="radio"]):focus,
       body.theme-black-glass select:hover,
@@ -852,6 +872,7 @@
       body.theme-black-glass textarea:focus {
         border-color: #ffffff !important;
       }
+
       body.theme-black-glass .expandable-search-input {
         background: transparent !important;
         border: none !important;
@@ -875,8 +896,8 @@
         background:
           linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.025) 50%, rgba(0, 0, 0, 0.16) 100%),
           rgba(22, 17, 13, 0.64);
-        backdrop-filter: blur(28px) saturate(160%);
-        -webkit-backdrop-filter: blur(28px) saturate(160%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 24px rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.45);
         cursor: pointer;
         padding: 0;
@@ -896,8 +917,8 @@
         background:
           linear-gradient(145deg, rgba(255, 245, 235, 0.09) 0%, rgba(36, 22, 14, 0.36) 50%, rgba(0, 0, 0, 0.26) 100%),
           rgba(13, 9, 7, 0.66) !important;
-        backdrop-filter: blur(28px) saturate(160%);
-        -webkit-backdrop-filter: blur(28px) saturate(160%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         border: 1.5px solid #3a2518 !important;
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.14), 0 12px 28px rgba(0, 0, 0, 0.58) !important;
       }
@@ -916,7 +937,6 @@
       .theme-preview-card.card-black-brown.active {
         border-color: #ffffff !important;
       }
-
       .theme-mini-canvas {
         position: relative;
         padding: 10px;
@@ -937,8 +957,8 @@
         background:
           linear-gradient(135deg, rgba(255, 245, 232, 0.14) 0%, rgba(44, 31, 23, 0.56) 100%),
           rgba(18, 14, 11, 0.68);
-        backdrop-filter: blur(28px) saturate(155%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
       }
       .theme-mini-canvas.pure-hard-brown {
         background: #140b07;
@@ -949,14 +969,13 @@
         background:
           linear-gradient(135deg, rgba(255, 245, 235, 0.09) 0%, rgba(36, 22, 14, 0.52) 100%),
           rgba(11, 8, 7, 0.7);
-        backdrop-filter: blur(28px) saturate(155%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         border-bottom: 1.5px solid #3a2518;
       }
       .theme-preview-card.card-black-brown:hover .theme-mini-canvas.black-brown {
         border-bottom-color: #ffffff;
       }
-
       .theme-mini-topbar {
         position: relative;
         z-index: 1;
@@ -970,8 +989,8 @@
       }
       .theme-mini-canvas.warm-brown .theme-mini-topbar {
         background: rgba(18, 14, 11, 0.68);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 246, 235, 0.22);
         color: #f5f2eb;
         border: 1px solid rgba(140, 98, 57, 0.52);
@@ -983,8 +1002,8 @@
       }
       .theme-mini-canvas.black-brown .theme-mini-topbar {
         background: rgba(15, 11, 9, 0.72);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.12);
         color: #f7f4f0;
         border: 1.5px solid #3a2518;
@@ -992,7 +1011,6 @@
       .theme-preview-card.card-black-brown:hover .theme-mini-topbar {
         border-color: #ffffff;
       }
-
       .theme-mini-dots {
         display: inline-flex;
         gap: 4px;
@@ -1009,7 +1027,6 @@
       .theme-preview-card.card-black-brown:hover .theme-mini-dots span {
         background: #ffffff;
       }
-
       .theme-mini-body {
         position: relative;
         z-index: 1;
@@ -1028,8 +1045,8 @@
       .theme-mini-canvas.warm-brown .theme-mini-side,
       .theme-mini-canvas.warm-brown .theme-mini-main {
         background: rgba(22, 17, 13, 0.64);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 246, 235, 0.16);
         border: 1px solid rgba(140, 98, 57, 0.44);
       }
@@ -1041,8 +1058,8 @@
       .theme-mini-canvas.black-brown .theme-mini-side,
       .theme-mini-canvas.black-brown .theme-mini-main {
         background: rgba(17, 12, 9, 0.68);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.09);
         border: 1.5px solid #3a2518;
       }
@@ -1050,7 +1067,6 @@
       .theme-preview-card.card-black-brown:hover .theme-mini-main {
         border-color: #ffffff;
       }
-
       .theme-mini-bar {
         height: 6px;
         border-radius: 3px;
@@ -1065,7 +1081,6 @@
       .theme-mini-bar.short {
         width: 68%;
       }
-
       .theme-preview-footer {
         position: relative;
         z-index: 1;
@@ -1077,8 +1092,8 @@
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 100%),
           rgba(20, 16, 13, 0.68);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
         color: #f5f2eb;
       }
@@ -1143,8 +1158,8 @@
         border: 1px solid var(--border-brown);
         border-radius: 12px;
         background: rgba(18, 15, 12, 0.64);
-        backdrop-filter: blur(28px) saturate(155%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         overflow: hidden;
         transition: border-color 0.2s ease, box-shadow 0.2s ease;
       }
@@ -1157,8 +1172,8 @@
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 100%),
           rgba(24, 19, 15, 0.68);
-        backdrop-filter: blur(24px) saturate(150%);
-        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        backdrop-filter: blur(10px) saturate(135%);
+        -webkit-backdrop-filter: blur(10px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
         border: none;
         padding: 16px 22px;
@@ -1207,8 +1222,8 @@
         border: 1px solid rgba(140, 98, 57, 0.55);
         border-radius: 10px;
         background: rgba(20, 16, 13, 0.64);
-        backdrop-filter: blur(28px) saturate(155%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         overflow: hidden;
         transition: border-color 0.2s ease;
       }
@@ -1220,8 +1235,8 @@
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%),
           rgba(28, 22, 17, 0.68);
-        backdrop-filter: blur(22px) saturate(150%);
-        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        backdrop-filter: blur(8px) saturate(135%);
+        -webkit-backdrop-filter: blur(8px) saturate(135%);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
         border: none;
         padding: 13px 18px;
@@ -1259,8 +1274,8 @@
         border: 1px solid rgba(140, 98, 57, 0.45);
         border-radius: 8px;
         background: rgba(16, 13, 10, 0.62);
-        backdrop-filter: blur(26px);
-        -webkit-backdrop-filter: blur(26px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         overflow: hidden;
       }
       .settings-mini-item.open {
@@ -1269,8 +1284,8 @@
       .settings-mini-header {
         width: 100%;
         background: rgba(30, 23, 18, 0.68);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
         border: none;
         padding: 11px 16px;
@@ -1306,8 +1321,8 @@
       }
       .settings-note-box {
         background: rgba(30, 23, 17, 0.64);
-        backdrop-filter: blur(22px);
-        -webkit-backdrop-filter: blur(22px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
         border: 1px solid rgba(140, 98, 57, 0.55);
         border-left: 3px solid var(--accent-primary);
@@ -1322,8 +1337,8 @@
         width: 100%;
         padding: 10px 12px;
         background: rgba(20, 16, 13, 0.62);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(140, 98, 57, 0.45);
         border-radius: 8px;
@@ -1354,8 +1369,8 @@
         gap: 14px;
         padding: 11px 14px;
         background: rgba(24, 19, 15, 0.62);
-        backdrop-filter: blur(22px);
-        -webkit-backdrop-filter: blur(22px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
         border: 1px solid rgba(140, 98, 57, 0.4);
         border-radius: 10px;
@@ -1389,8 +1404,8 @@
       }
       .settings-activity-item {
         background: rgba(24, 19, 15, 0.64);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(140, 98, 57, 0.4);
         border-radius: 8px;
@@ -1443,8 +1458,8 @@
         border-radius: 50%;
         border: 2px solid var(--accent-primary);
         background: rgba(30, 24, 19, 0.66);
-        backdrop-filter: blur(22px);
-        -webkit-backdrop-filter: blur(22px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         overflow: hidden;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px var(--accent-glow);
       }
@@ -1473,8 +1488,8 @@
         border-radius: 10px;
         border: 2px solid var(--border-brown);
         background: rgba(30, 24, 19, 0.66);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         overflow: hidden;
         cursor: pointer;
         padding: 0;
@@ -1501,8 +1516,8 @@
         border-radius: 50%;
         border: 2px dashed var(--accent-primary);
         background: rgba(30, 24, 19, 0.66);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         color: var(--accent-primary);
         font-size: 1.6rem;
         font-weight: 700;
@@ -1543,8 +1558,8 @@
       }
       .reader-preview-col {
         background: rgba(20, 16, 13, 0.64);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
         border: 1px solid var(--border-brown);
         border-radius: 10px;
@@ -1577,8 +1592,8 @@
         z-index: 3000;
         max-width: 360px;
         background: rgba(16, 13, 10, 0.82);
-        backdrop-filter: blur(28px) saturate(155%);
-        -webkit-backdrop-filter: blur(28px) saturate(155%);
+        backdrop-filter: blur(10px) saturate(140%);
+        -webkit-backdrop-filter: blur(10px) saturate(140%);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 30px rgba(0, 0, 0, 0.85);
         border: 1px solid var(--accent-primary);
         border-left: 4px solid var(--accent-primary);
@@ -1617,7 +1632,6 @@
     } else if (p.theme === 'black-glass') {
       document.body.classList.add('theme-black-glass');
     }
-
     const root = document.documentElement;
     root.style.setProperty('--reader-font', FIXED_READER_FONT);
     root.style.setProperty('--reader-size', p.readerSize);
@@ -1629,10 +1643,8 @@
     if (!document.body) return;
     const prefs = window.getUserSettingsPrefs();
     if (prefs && prefs.notifPopout === false) return;
-
     const existing = document.getElementById('haraya-toast-banner');
     if (existing) existing.remove();
-
     const el = document.createElement('div');
     el.id = 'haraya-toast-banner';
     el.className = 'haraya-toast-banner';
@@ -1684,25 +1696,23 @@
       localStorage.getItem(`haraya_avatar_${rawUser}`) ||
       (rec && rec.photo) ||
       '../shared/avatars/avatar-1.jpg';
-
     const choiceUpper = String(
       (rec && rec.accountChoice) || sessionStorage.getItem('accountChoice') || ''
-    ).toUpperCase();
+    ).toUpperCase().replace(/_/g, ' ');
     const typeUpper = String(
       (rec && (rec.accountTypeLabel || rec.accountType)) ||
-      sessionStorage.getItem('loggedInAccountType') ||
-      ''
+        sessionStorage.getItem('loggedInAccountType') ||
+        ''
     ).toUpperCase();
     const ageNum = parseInt(
       (rec && rec.age) || sessionStorage.getItem('verifiedAge') || '18',
       10
     );
-
     const isGuardianMode =
-      choiceUpper === 'MINOR_GUARDIAN' || typeUpper.includes('GUARDIAN');
+      choiceUpper === 'MINOR GUARDIAN' || typeUpper.includes('GUARDIAN');
     const isMinorOwn =
       !isGuardianMode &&
-      (choiceUpper === 'MINOR_OWN' ||
+      (choiceUpper === 'MINOR OWN' ||
         choiceUpper === 'MINOR' ||
         typeUpper === 'MINOR' ||
         (!isNaN(ageNum) && ageNum < 18));
@@ -1804,7 +1814,6 @@
       (window.location.port === '3000'
         ? window.location.origin
         : `http://${window.location.hostname}:3000`);
-
     try {
       await fetch(`${apiBase}/api/users`, {
         method: 'PATCH',
@@ -1823,7 +1832,6 @@
 
   window.saveProfileAccountDetails = async function (event) {
     if (event) event.preventDefault();
-
     const snap = getProfileSnapshot();
     const usernameEl = document.getElementById('prof-edit-username');
     const currentPwEl = document.getElementById('prof-current-password');
@@ -1861,24 +1869,20 @@
         }
         return;
       }
-
       if (newPw.length < 6) {
         setError('New password must be at least 6 characters long.');
         if (newPwEl) newPwEl.focus();
         return;
       }
-
       if (currentPw === newPw) {
         setError('New password must be different from your current password.');
         if (newPwEl) newPwEl.focus();
         return;
       }
-
       passwordUpdated = true;
     }
 
     const nextAvatar = pendingAvatarSelection || snap.savedAvatar;
-
     await persistProfileAccountUpdate({
       nextUsername,
       nextPassword: passwordUpdated ? newPw : '',
@@ -1902,7 +1906,6 @@
     const statusMsg = passwordUpdated
       ? 'Profile changes and new password saved.'
       : 'Profile changes saved.';
-
     window.renderSettingsSuite(statusMsg);
   };
 
@@ -1923,12 +1926,10 @@
     const errEl = document.getElementById('guardian-unlock-err');
     const enteredPin = (pinEl ? pinEl.value : '').trim();
     const storedPin = getStoredGuardianPin();
-
     if (!enteredPin || (storedPin && enteredPin !== storedPin)) {
       if (errEl) errEl.innerText = 'Incorrect Guardian PIN.';
       return;
     }
-
     const rawUser = sessionStorage.getItem('loggedInUser') || '';
     const cleanUser = rawUser.replace(/^@+/, '');
     sessionStorage.setItem(`haraya_guardian_unlocked_${rawUser}`, 'true');
@@ -1953,12 +1954,14 @@
     const pinEl = document.getElementById('set-guardian-pin');
     const confirmEl = document.getElementById('set-guardian-pin-confirm');
     const errEl = document.getElementById('guardian-changepin-err');
-
     const showPinErr = (msg) => {
       if (errEl) errEl.innerText = msg;
     };
 
-    const auth = verifyCurrentAccountPassword(pwEl ? pwEl.value : '', 'Please enter your account password for approval.');
+    const auth = verifyCurrentAccountPassword(
+      pwEl ? pwEl.value : '',
+      'Please enter your account password for approval.'
+    );
     if (!auth.ok) {
       showPinErr(auth.message);
       if (pwEl) pwEl.focus();
@@ -1967,13 +1970,11 @@
 
     const currentPin = (curPinEl ? curPinEl.value : '').trim();
     const storedPin = getStoredGuardianPin();
-
     if (!currentPin) {
       showPinErr('Please enter your current Guardian PIN before changing it.');
       if (curPinEl) curPinEl.focus();
       return;
     }
-
     if (storedPin && currentPin !== storedPin) {
       showPinErr('Current Guardian PIN is incorrect.');
       if (curPinEl) {
@@ -1985,7 +1986,6 @@
 
     const newPin = (pinEl ? pinEl.value : '').trim();
     const confirmPin = (confirmEl ? confirmEl.value : '').trim();
-
     if (!/^\d{4,6}$/.test(newPin)) {
       showPinErr('New Guardian PIN must be 4 to 6 numeric digits.');
       if (pinEl) pinEl.focus();
@@ -2004,14 +2004,12 @@
 
     const rawUser = sessionStorage.getItem('loggedInUser') || '';
     const cleanUser = rawUser.replace(/^@+/, '');
-
     if (typeof persistUpdatedCustomerAccount === 'function') {
       await persistUpdatedCustomerAccount((u) => ({
         ...u,
         guardianPin: newPin
       }));
     }
-
     try {
       localStorage.setItem(`haraya_guardian_pin_${cleanUser}`, newPin);
       localStorage.setItem(`haraya_guardian_pin_${rawUser}`, newPin);
@@ -2028,7 +2026,10 @@
     const pinEl = document.getElementById('guardian-deactivate-pin');
     const errEl = document.getElementById('guardian-deactivate-err');
 
-    const auth = verifyCurrentAccountPassword(pwEl ? pwEl.value : '', 'Please enter your account password for approval.');
+    const auth = verifyCurrentAccountPassword(
+      pwEl ? pwEl.value : '',
+      'Please enter your account password for approval.'
+    );
     if (!auth.ok) {
       if (errEl) errEl.innerText = auth.message;
       return;
@@ -2036,7 +2037,6 @@
 
     const enteredPin = (pinEl ? pinEl.value : '').trim();
     const storedPin = getStoredGuardianPin();
-
     if (!enteredPin || (storedPin && enteredPin !== storedPin)) {
       if (errEl) errEl.innerText = 'Incorrect Guardian PIN.';
       return;
@@ -2045,7 +2045,6 @@
     const rawUser = sessionStorage.getItem('loggedInUser') || '';
     const cleanUser = rawUser.replace(/^@+/, '');
     const nowIso = new Date().toISOString();
-
     if (typeof persistUpdatedCustomerAccount === 'function') {
       await persistUpdatedCustomerAccount((u) => {
         const history = Array.isArray(u.accountHistory) ? [...u.accountHistory] : [];
@@ -2071,7 +2070,6 @@
     sessionStorage.setItem('loggedInAccountType', 'ADULT');
     sessionStorage.removeItem(`haraya_guardian_unlocked_${rawUser}`);
     sessionStorage.removeItem(`haraya_guardian_unlocked_${cleanUser}`);
-
     openGuardianItem = null;
     recordEssentialActivity('Maturity Lock Deactivated', 'Account reverted to ADULT');
     window.renderSettingsSuite('', 'Maturity Lock deactivated. Your account is now ADULT.');
@@ -2080,11 +2078,9 @@
   /* ================= DELETE ACCOUNT HANDLER (3-DAY GRACE PERIOD) ================= */
   window.deleteCurrentCustomerAccount = async function (event) {
     if (event) event.preventDefault();
-
     const pwEl = document.getElementById('delete-account-password');
     const confirmEl = document.getElementById('delete-account-confirm');
     const errEl = document.getElementById('delete-account-err');
-
     const showErr = (msg) => {
       if (errEl) errEl.innerText = msg;
     };
@@ -2131,14 +2127,12 @@
       const rawUser = (sessionStorage.getItem('loggedInUser') || '').trim();
       const currentCustId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
       const normUser = rawUser.replace(/^@+/, '').replace(/_/g, ' ').toLowerCase();
-
       const matchesMe = (u) => {
         if (!u) return false;
         const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
         const uClean = String(u.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
         return (currentCustId && uId === currentCustId) || (normUser && uClean === normUser);
       };
-
       ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
         try {
           const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -2146,7 +2140,6 @@
           localStorage.setItem(key, JSON.stringify(list.map((u) => (matchesMe(u) ? markPending(u) : u))));
         } catch (e) {}
       });
-
       if (typeof getRegisteredUsers === 'function' && typeof saveRegisteredUsers === 'function') {
         try {
           const store = getRegisteredUsers();
@@ -2236,13 +2229,9 @@
       : '';
 
     let guardianCardHTML = '';
-
-    // PERSPECTIVE 3: MINOR (own account) -> does NOT have Guardian PIN & Maturity Lock
     if (snap.isMinorOwn) {
       guardianCardHTML = '';
-    }
-    // PERSPECTIVE 2: MINOR + GUARDIAN (Maturity Lock already activated) -> 3 organized sub-sections
-    else if (snap.isGuardianMode) {
+    } else if (snap.isGuardianMode) {
       const unlockLockInner = isUnlocked
         ? `
           <p class="settings-card-sub">Mature (18+) content is currently
@@ -2332,9 +2321,7 @@
         </div>
       `;
       guardianCardHTML = buildSubAccordion('GUARDIAN', 'Guardian PIN & Maturity Lock', guardianInner, guardianNotice);
-    }
-    // PERSPECTIVE 1: ADULT (Maturity Lock not yet activated)
-    else if (snap.isAdultOnly) {
+    } else if (snap.isAdultOnly) {
       const adultLockInner = !showActivateMinorForm
         ? `
           <div class="settings-note-box">
@@ -2478,7 +2465,7 @@
                   onclick="updateDisplayThemePref('${t.id}')"
                   aria-pressed="${isSelected}"
                 >
-                  <div class="theme-mini-canvas ${t.id}">
+                  <div class="theme-mini-canvas ${t.id === 'black-glass' ? 'black-brown' : t.id}">
                     <div class="theme-mini-topbar">
                       <span>Haraya Aklatan</span>
                       <span class="theme-mini-dots"><span></span><span></span><span></span></span>
@@ -2619,7 +2606,6 @@
               .join('')}
           </div>
         `;
-
     return `
       <div class="settings-stack">
         ${buildSubAccordion('ACTIVITY_LOG', 'Activity History', activityInner)}
@@ -2660,7 +2646,6 @@
             <button type="submit" class="form-btn">Submit Incident Report</button>
           </form>
         </div>
-
         <div class="portal-box">
           <h3 style="color: var(--accent-primary); font-size: 1.05rem; margin-bottom: 6px;">My Submitted Reports (${myReports.length})</h3>
           <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 14px;">
@@ -2724,35 +2709,13 @@
   window.renderSettingsSuite = function (statusMessage = '', guardianStatusMsg = '') {
     const container = document.getElementById('dynamic-content');
     if (!container) return;
-
     applyDisplayAndThemePrefs();
-
     const sections = [
-      {
-        id: 'ACCOUNT',
-        title: 'Account & Profile',
-        render: () => renderAccountProfileTab(guardianStatusMsg)
-      },
-      {
-        id: 'DISPLAY',
-        title: 'Reading & Display Preferences',
-        render: () => renderDisplayPrefsTab()
-      },
-      {
-        id: 'NOTIFICATIONS',
-        title: 'Notification',
-        render: () => renderNotificationsTab()
-      },
-      {
-        id: 'PRIVACY',
-        title: 'Activity History',
-        render: () => renderPrivacyActivityTab()
-      },
-      {
-        id: 'SUPPORT',
-        title: 'Incident Report',
-        render: () => renderSupportIncidentTab()
-      }
+      { id: 'ACCOUNT', title: 'Account & Profile', render: () => renderAccountProfileTab(guardianStatusMsg) },
+      { id: 'DISPLAY', title: 'Reading & Display Preferences', render: () => renderDisplayPrefsTab() },
+      { id: 'NOTIFICATIONS', title: 'Notification', render: () => renderNotificationsTab() },
+      { id: 'PRIVACY', title: 'Activity History', render: () => renderPrivacyActivityTab() },
+      { id: 'SUPPORT', title: 'Incident Report', render: () => renderSupportIncidentTab() }
     ];
 
     container.innerHTML = `
@@ -2797,3 +2760,6 @@
     }
   });
 })();
+``` [cite: 562, 563, 564, 565, 566, 567, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586, 587, 588, 589, 590, 591, 592, 593, 594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617, 618, 619, 620, 621, 622, 623, 624, 625, 626, 627, 628, 629]
+
+Once you push `frontend/collection.html` and `frontend/settings-suite.js` to GitHub, Render will automatically redeploy in about a minute. Let me know how it feels after testing!
