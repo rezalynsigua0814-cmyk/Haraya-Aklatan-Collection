@@ -441,6 +441,11 @@
     .dev-field textarea:focus {
       border-color: var(--text-cream);
     }
+    .dev-txt-status {
+      font-size: 0.74rem;
+      color: #7ee276;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body class="dev-mode">
@@ -505,6 +510,105 @@
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
     `;
+
+    // Parses .txt book files into chapter/episode objects for the rented chapter reader
+    window.parseDevTxtChapters = function (rawText, fallbackTitle) {
+      const cleanText = String(rawText || '').replace(/\r\n/g, '\n').trim();
+      if (!cleanText) return [];
+      const lines = cleanText.split('\n');
+      const headingRegex = /^(?:chapter|episode|ep\.?|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-—–\s]*(.*)$/i;
+      const chapters = [];
+      let current = null;
+
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        const match = trimmed.match(headingRegex);
+        if (match) {
+          if (current) {
+            current.body = current.body.trim();
+            chapters.push(current);
+          }
+          const unitWord = /^ep/i.test(trimmed) ? 'Episode' : 'Chapter';
+          const numPart = match[1] ? match[1].trim() : String(chapters.length + 1);
+          const subTitle = match[2] ? match[2].trim() : '';
+          const baseLabel = `${unitWord} ${numPart}`;
+          current = {
+            index: chapters.length + 1,
+            label: subTitle ? `${baseLabel}: ${subTitle}` : baseLabel,
+            title: subTitle || baseLabel,
+            body: ''
+          };
+        } else if (current) {
+          current.body += line + '\n';
+        } else if (trimmed) {
+          current = {
+            index: 1,
+            label: 'Chapter 1',
+            title: fallbackTitle || 'Chapter 1',
+            body: line + '\n'
+          };
+        }
+      });
+
+      if (current) {
+        current.body = current.body.trim();
+        chapters.push(current);
+      }
+
+      if (!chapters.length && cleanText) {
+        chapters.push({
+          index: 1,
+          label: 'Chapter 1',
+          title: fallbackTitle || 'Chapter 1',
+          body: cleanText
+        });
+      }
+      return chapters;
+    };
+
+    window.devPendingBookTxtData = {
+      fileName: '',
+      text: '',
+      chapters: []
+    };
+
+    window.handleDevBookTxtFileChange = function (event, titleInputId, statusElId) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      const statusEl = statusElId ? document.getElementById(statusElId) : null;
+      const titleVal = titleInputId ? (document.getElementById(titleInputId)?.value || '').trim() : '';
+
+      if (!file) {
+        window.devPendingBookTxtData = { fileName: '', text: '', chapters: [] };
+        if (statusEl) statusEl.textContent = '';
+        return;
+      }
+
+      if (!/\.txt$/i.test(file.name)) {
+        if (statusEl) {
+          statusEl.style.color = '#ff9c99';
+          statusEl.textContent = 'Please select a .txt file so chapters/episodes can be read.';
+        }
+        event.target.value = '';
+        window.devPendingBookTxtData = { fileName: '', text: '', chapters: [] };
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const text = String((ev && ev.target && ev.target.result) || '');
+        const chapters = window.parseDevTxtChapters(text, titleVal || file.name.replace(/\.txt$/i, ''));
+        window.devPendingBookTxtData = {
+          fileName: file.name,
+          text: text,
+          chapters: chapters
+        };
+        if (statusEl) {
+          statusEl.style.color = '#7ee276';
+          statusEl.textContent = `${file.name} loaded (${chapters.length} chapter${chapters.length === 1 ? '' : 's'})`;
+        }
+      };
+      reader.readAsText(file);
+    };
 
     window.openDevModal = function (htmlContent) {
       const modal = document.getElementById('dev-modal');
