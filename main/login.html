@@ -255,8 +255,8 @@
     <h2>Welcome Back</h2>
     <form id="login-form">
       <div class="input-group">
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" required placeholder="Enter your username" autocomplete="username">
+        <label for="customerId">Customer ID</label>
+        <input type="text" id="customerId" name="customerId" required placeholder="Enter your Customer ID" autocomplete="username">
       </div>
       <div class="input-group">
         <label for="password">Password</label>
@@ -386,36 +386,42 @@
 
     const DEV_BYPASS_ACCOUNTS = {
       backend: {
-        usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin'],
+        usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin', 'dev-admin'],
         password: 'password123',
         displayUser: '@dev_admin',
+        customerId: 'DEV-ADMIN',
         role: 'developer',
         redirect: '../backend/developer.html'
       },
       frontend: {
-        usernames: ['@dev cust', 'dev cust', 'dev_cust', '@dev_cust'],
+        usernames: ['@dev cust', 'dev cust', 'dev_cust', '@dev_cust', 'dev-cust'],
         password: 'password123',
         displayUser: '@dev_cust',
+        customerId: 'DEV-CUST',
         role: 'customer',
         redirect: '../frontend/collection.html'
       }
     };
 
     function normalizeDevBypassName(val) {
-      return String(val || '').trim().toLowerCase().replace(/[\s_]+/g, '');
+      return String(val || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
     }
 
-    function tryDevBypassLogin(rawUsername, rawPassword) {
-      const normUser = normalizeDevBypassName(rawUsername);
+    function normalizeCustomerIdLookup(val) {
+      return String(val || '').trim().toUpperCase();
+    }
+
+    function tryDevBypassLogin(rawCustomerId, rawPassword) {
+      const normInput = normalizeDevBypassName(rawCustomerId);
       const pw = String(rawPassword || '');
       for (const [mode, acct] of Object.entries(DEV_BYPASS_ACCOUNTS)) {
-        const matched = acct.usernames.map(normalizeDevBypassName).includes(normUser);
+        const matched = acct.usernames.map(normalizeDevBypassName).includes(normInput);
         if (matched && pw === acct.password) {
           sessionStorage.clear();
           sessionStorage.setItem('loggedInUser', acct.displayUser);
           sessionStorage.setItem('loggedInRole', acct.role);
           if (mode === 'frontend') {
-            sessionStorage.setItem('loggedInCustomerId', 'DEV-CUST');
+            sessionStorage.setItem('loggedInCustomerId', acct.customerId);
             sessionStorage.setItem('loggedInFirstName', 'Developer');
             sessionStorage.setItem('loggedInLastName', 'Customer');
             sessionStorage.setItem('loggedInGender', 'Not Specified');
@@ -434,9 +440,12 @@
     }
 
     (function syncLatestSignup() {
-      const recentUser = sessionStorage.getItem('temp_userid');
-      if (recentUser) {
-        document.getElementById('username').value = recentUser;
+      const recentCustomerId =
+        sessionStorage.getItem('temp_customerId') ||
+        sessionStorage.getItem('temp_customer_id') ||
+        sessionStorage.getItem('temp_userid');
+      if (recentCustomerId) {
+        document.getElementById('customerId').value = recentCustomerId;
       }
     })();
 
@@ -530,14 +539,19 @@
       return false;
     }
 
-    function findDeletedAccountRecord(usernameInput) {
-      const normalizedInput = normalizeUsernameLookup(usernameInput);
+    function getRecordCustomerId(rec) {
+      return normalizeCustomerIdLookup(rec && (rec.customerId || rec.userId));
+    }
+
+    function findDeletedAccountRecord(customerIdInput) {
+      const targetId = normalizeCustomerIdLookup(customerIdInput);
+      if (!targetId) return null;
       let deletedAccounts = [];
       try {
         deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
       } catch (e) {}
       const matches = deletedAccounts.filter(
-        (d) => d && d.username && normalizeUsernameLookup(d.username) === normalizedInput
+        (d) => d && getRecordCustomerId(d) === targetId
       );
       if (!matches.length) return null;
       return matches[matches.length - 1];
@@ -551,49 +565,49 @@
       return [...(Array.isArray(users) ? users : []), ...(Array.isArray(backups) ? backups : [])];
     }
 
-    function hasLocalActiveUsername(usernameInput) {
-      const normalizedInput = normalizeUsernameLookup(usernameInput);
+    function hasLocalActiveCustomerId(customerIdInput) {
+      const targetId = normalizeCustomerIdLookup(customerIdInput);
+      if (!targetId) return false;
       return getCombinedLocalUsers().some(
         (u) =>
           u &&
-          u.username &&
-          normalizeUsernameLookup(u.username) === normalizedInput &&
+          getRecordCustomerId(u) === targetId &&
           !isAccountDeactivated(u)
       );
     }
 
-    function findLocalActiveAccount(usernameInput, passwordInput) {
-      const normalizedInput = normalizeUsernameLookup(usernameInput);
+    function findLocalActiveAccount(customerIdInput, passwordInput) {
+      const targetId = normalizeCustomerIdLookup(customerIdInput);
+      if (!targetId) return null;
       return (
         getCombinedLocalUsers().find(
           (u) =>
             u &&
-            u.username &&
-            normalizeUsernameLookup(u.username) === normalizedInput &&
+            getRecordCustomerId(u) === targetId &&
             u.password === passwordInput &&
             !isAccountDeactivated(u)
         ) || null
       );
     }
 
-    function findLocalDeactivatedAccount(usernameInput) {
-      const normalizedInput = normalizeUsernameLookup(usernameInput);
+    function findLocalDeactivatedAccount(customerIdInput) {
+      const targetId = normalizeCustomerIdLookup(customerIdInput);
+      if (!targetId) return null;
       return (
         getCombinedLocalUsers().find(
           (u) =>
             u &&
-            u.username &&
-            normalizeUsernameLookup(u.username) === normalizedInput &&
+            getRecordCustomerId(u) === targetId &&
             isAccountDeactivated(u)
         ) || null
       );
     }
 
     function syncUserRecordLocally(userRecord) {
-      if (!userRecord || !userRecord.username) return;
+      if (!userRecord || (!userRecord.customerId && !userRecord.userId && !userRecord.username)) return;
       if (normalizeDevBypassName(userRecord.username).startsWith('dev')) return;
       const normTarget = normalizeUsernameLookup(userRecord.username);
-      const targetId = String(userRecord.customerId || userRecord.userId || '').trim().toUpperCase();
+      const targetId = getRecordCustomerId(userRecord);
 
       ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
         try {
@@ -601,9 +615,9 @@
           if (!Array.isArray(list)) return;
           const idx = list.findIndex((u) => {
             if (!u || isAccountDeactivated(u)) return false;
-            const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+            const uId = getRecordCustomerId(u);
             if (targetId && uId) return uId === targetId;
-            return u.username && normalizeUsernameLookup(u.username) === normTarget;
+            return normTarget && u.username && normalizeUsernameLookup(u.username) === normTarget;
           });
           if (idx > -1) {
             const existing = list[idx];
@@ -632,11 +646,11 @@
       const schedMs = new Date(merged.deletionScheduledAt || 0).getTime();
       if (!isNaN(schedMs) && Date.now() >= schedMs) return false;
 
-      const targetId = String(merged.customerId || merged.userId || '').trim().toUpperCase();
+      const targetId = getRecordCustomerId(merged);
       const normTargetUser = normalizeUsernameLookup(merged.username);
       const clearDeletion = (u) => {
         if (!u) return u;
-        const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+        const uId = getRecordCustomerId(u);
         const uUser = normalizeUsernameLookup(u.username);
         const matched = (targetId && uId === targetId) || (normTargetUser && uUser === normTargetUser);
         if (!matched) return u;
@@ -674,9 +688,11 @@
       const merged = { ...(fallbackLocal || {}), ...(rawUser || {}) };
       const cleanRole = String(merged.role || '').toLowerCase();
       const rawUsername = String(merged.username || '').trim();
+      const resolvedCustomerId = getRecordCustomerId(merged) || 'CUST-001';
 
       if (cleanRole === 'developer' || rawUsername.toLowerCase().startsWith('@dev')) {
         sessionStorage.setItem('loggedInUser', rawUsername || '@dev_admin');
+        sessionStorage.setItem('loggedInCustomerId', resolvedCustomerId);
         sessionStorage.setItem('loggedInRole', 'developer');
         window.location.href = '../backend/developer.html';
         return;
@@ -704,6 +720,7 @@
 
       const syncedUser = {
         ...merged,
+        customerId: resolvedCustomerId,
         username: cleanUsername,
         age: finalAge,
         ageGroup: ageGroup,
@@ -720,7 +737,7 @@
       syncUserRecordLocally(syncedUser);
       sessionStorage.setItem('loggedInUser', cleanUsername);
       sessionStorage.setItem('loggedInRole', 'customer');
-      sessionStorage.setItem('loggedInCustomerId', syncedUser.customerId || syncedUser.userId || 'CUST-001');
+      sessionStorage.setItem('loggedInCustomerId', resolvedCustomerId);
       sessionStorage.setItem('loggedInFirstName', syncedUser.firstName || '');
       sessionStorage.setItem('loggedInLastName', syncedUser.lastName || '');
       sessionStorage.setItem('loggedInGender', syncedUser.gender || 'Not Specified');
@@ -732,32 +749,40 @@
       sessionStorage.setItem('loggedInIdType', syncedUser.idType || 'Valid ID');
       if (earliestSignup) sessionStorage.setItem('loggedInSignupDate', earliestSignup);
       sessionStorage.removeItem('temp_userid');
+      sessionStorage.removeItem('temp_customerId');
+      sessionStorage.removeItem('temp_customer_id');
       window.location.href = '../frontend/collection.html';
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const usernameInput = document.getElementById('username').value.trim();
+      const customerIdInput = document.getElementById('customerId').value.trim();
       const passwordInput = document.getElementById('password').value.trim();
       const errorEl = document.getElementById('login-error');
       errorEl.innerText = '';
 
-      if (tryDevBypassLogin(usernameInput, passwordInput)) return;
+      if (!customerIdInput || !passwordInput) {
+        errorEl.innerText = 'Please enter your Customer ID and password.';
+        return;
+      }
+
+      if (tryDevBypassLogin(customerIdInput, passwordInput)) return;
 
       if (typeof window.processExpiredPendingDeletions === 'function') {
         await window.processExpiredPendingDeletions();
       }
 
-      const activeUsernameExists = hasLocalActiveUsername(usernameInput);
-      const localActive = findLocalActiveAccount(usernameInput, passwordInput);
-      const deletedRecord = findDeletedAccountRecord(usernameInput);
-      const localDeactivated = findLocalDeactivatedAccount(usernameInput);
+      const activeIdExists = hasLocalActiveCustomerId(customerIdInput);
+      const localActive = findLocalActiveAccount(customerIdInput, passwordInput);
+      const deletedRecord = findDeletedAccountRecord(customerIdInput);
+      const localDeactivated = findLocalDeactivatedAccount(customerIdInput);
 
-      if ((deletedRecord || localDeactivated) && !activeUsernameExists) {
+      if ((deletedRecord || localDeactivated) && !activeIdExists) {
         errorEl.innerText = DELETED_ACCOUNT_NOTICE;
         return;
       }
 
+      const normalizedCid = normalizeCustomerIdLookup(customerIdInput);
       const apiBase =
         window.HARAYA_API_BASE ||
         (window.location.port === '3000'
@@ -768,20 +793,24 @@
         const response = await fetch(`${apiBase}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: usernameInput, password: passwordInput })
+          body: JSON.stringify({ customerId: normalizedCid, password: passwordInput })
         });
         const data = await response.json().catch(() => ({}));
         if (response.ok && (data.success || data.user || data.role)) {
           const userObj = data.user || data;
           const isDev =
             String(userObj.role || '').toLowerCase() === 'developer' ||
-            String(userObj.username || usernameInput).trim().toLowerCase().startsWith('@dev');
+            String(userObj.username || customerIdInput).trim().toLowerCase().startsWith('@dev');
           if (!isDev && isAccountDeactivated(userObj)) {
             errorEl.innerText = DELETED_ACCOUNT_NOTICE;
             return;
           }
           await completeLoginSession(
-            { ...userObj, username: userObj.username || usernameInput, password: passwordInput },
+            {
+              ...userObj,
+              customerId: getRecordCustomerId(userObj) || normalizedCid,
+              password: passwordInput
+            },
             localActive
           );
           return;
@@ -790,13 +819,13 @@
           await completeLoginSession(localActive, localActive);
           return;
         }
-        errorEl.innerText = data.error || data.message || 'Invalid username or password.';
+        errorEl.innerText = data.error || data.message || 'Invalid Customer ID or password.';
       } catch (err) {
         if (localActive) {
           await completeLoginSession(localActive, localActive);
           return;
         }
-        errorEl.innerText = 'Invalid username or password, or server is offline.';
+        errorEl.innerText = 'Invalid Customer ID or password, or server is offline.';
       }
     });
 
@@ -983,10 +1012,10 @@
         }
 
         const latest = matchedRecords[matchedRecords.length - 1];
-        const latestId = String(latest.customerId || latest.userId || '').trim().toUpperCase();
+        const latestId = getRecordCustomerId(latest);
         const latestUser = normalizeUsernameLookup(latest.username);
         const sameAccountParts = matchedRecords.filter((u) => {
-          const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+          const uId = getRecordCustomerId(u);
           const uUser = normalizeUsernameLookup(u.username);
           return (latestId && uId === latestId) || (latestUser && uUser === latestUser);
         });
@@ -1030,7 +1059,7 @@
           isGuardian: false,
           firstName: fn || parts[0] || '',
           lastName: ln || parts.slice(1).join(' ') || '',
-          label: full || acct.username
+          label: full || getRecordCustomerId(acct) || acct.username
         };
       }
 
@@ -1066,8 +1095,8 @@
           (account.guardian && account.guardian.idType) || account.guardianIdType || account.idType
         );
         if (mappedId) $r('rec-id-type').value = mappedId;
-        const cleanUser = String(account.username || '').replace(/^@+/, '');
-        $r('rec-account-badge').innerText = `Account Found: ${expectedNames.label} (@${cleanUser})`;
+        const cidLabel = getRecordCustomerId(account);
+        $r('rec-account-badge').innerText = `Account Found: ${expectedNames.label}${cidLabel ? ` (${cidLabel})` : ''}`;
         setStep(2);
       });
 
@@ -1524,7 +1553,7 @@
           return;
         }
         const normTargetUser = normalizeUsernameLookup(targetAccount.username);
-        const targetCustId = String(targetAccount.customerId || targetAccount.userId || '').trim();
+        const targetCustId = getRecordCustomerId(targetAccount);
 
         const updateList = (storageKey) => {
           try {
@@ -1533,8 +1562,8 @@
             let changed = false;
             list.forEach((u) => {
               if (!u || isAccountDeactivated(u)) return;
-              const sameUser = u.username && normalizeUsernameLookup(u.username) === normTargetUser;
-              const sameId = targetCustId && String(u.customerId || u.userId || '').trim() === targetCustId;
+              const sameUser = normTargetUser && u.username && normalizeUsernameLookup(u.username) === normTargetUser;
+              const sameId = targetCustId && getRecordCustomerId(u) === targetCustId;
               if (sameUser || sameId) {
                 u.password = newPass;
                 changed = true;
@@ -1564,15 +1593,12 @@
           });
         } catch (e) {}
 
-        $r('username').value = String(targetAccount.username || '').replace(/^@+/, '');
+        $r('customerId').value = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
         $r('password').value = '';
         $r('rec-save-pass-btn').disabled = true;
-        $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in.';
+        $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in with your Customer ID.';
       });
     })();
   </script>
 </body>
 </html>
-``` [cite: 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247]
-
-That completes the 6-file fix batch. Would you like to check any other file next, or test these updates on your deployment?
