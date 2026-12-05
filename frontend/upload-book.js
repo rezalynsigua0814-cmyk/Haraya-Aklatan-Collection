@@ -1,6 +1,6 @@
 // frontend/upload-book.js
-// Customer Book Upload Portal with 2-row stacked layout (My Submitted Books box + full-width
-// Book Submission Form), clickable submitted books modal viewer, warm brown glass theme,
+// Customer Book Upload Portal with .txt chapter parsing, 2-row stacked layout,
+// clickable submitted books modal viewer, warm brown glass theme,
 // live cover preview, automatic image compression, and localStorage/API sync.
 
 (function () {
@@ -39,7 +39,70 @@
     };
   }
 
+  // Parses .txt book content into [{ number, label, title, body }] chapters or episodes
+  function parseTxtChapters(rawText, fallbackTitle) {
+    const cleanText = String(rawText || '').replace(/\r\n/g, '\n').trim();
+    if (!cleanText) return [];
+
+    const lines = cleanText.split('\n');
+    const headingRegex = /^(?:chapter|episode|ep\.?|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-—–\s]*(.*)$/i;
+    const chapters = [];
+    let current = null;
+
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      const match = trimmed.match(headingRegex);
+      if (match) {
+        if (current) {
+          current.body = current.body.trim();
+          chapters.push(current);
+        }
+        const unitWord = /^ep/i.test(trimmed) ? 'Episode' : 'Chapter';
+        const numPart = match[1] ? match[1].trim() : String(chapters.length + 1);
+        const subTitle = match[2] ? match[2].trim() : '';
+        const baseLabel = `${unitWord} ${numPart}`;
+        current = {
+          index: chapters.length + 1,
+          label: subTitle ? `${baseLabel}: ${subTitle}` : baseLabel,
+          title: subTitle || baseLabel,
+          body: ''
+        };
+      } else if (current) {
+        current.body += line + '\n';
+      } else if (trimmed) {
+        current = {
+          index: 1,
+          label: 'Chapter 1',
+          title: fallbackTitle || 'Chapter 1',
+          body: line + '\n'
+        };
+      }
+    });
+
+    if (current) {
+      current.body = current.body.trim();
+      chapters.push(current);
+    }
+
+    if (!chapters.length && cleanText) {
+      chapters.push({
+        index: 1,
+        label: 'Chapter 1',
+        title: fallbackTitle || 'Chapter 1',
+        body: cleanText
+      });
+    }
+
+    return chapters;
+  }
+
+  window.parseHarayaTxtChapters = parseTxtChapters;
+
   let uploadedCoverDataUrl = '';
+  let uploadedTxtFileName = '';
+  let uploadedTxtFileSize = '';
+  let uploadedTxtContent = '';
+  let uploadedParsedChapters = [];
   let lastSubmissionStatusMsg = '';
   let lastSubmissionStatusType = 'ok';
   let isSubmittedBooksModalOpen = false;
@@ -212,6 +275,11 @@
         border-radius: 8px;
         padding: 12px 14px;
         margin-bottom: 10px;
+      }
+      .upload-txt-info {
+        margin-top: 6px;
+        font-size: 0.74rem;
+        color: #9be894;
       }
       .upload-preview-box {
         display: flex;
@@ -497,6 +565,15 @@
     });
   }
 
+  function readTxtBookFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read .txt file'));
+      reader.onload = (ev) => resolve(String(ev.target.result || ''));
+      reader.readAsText(file);
+    });
+  }
+
   function getMyBookSubmissions() {
     const all = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
     const me = getCurrentSubmitterInfo();
@@ -543,6 +620,53 @@
     }
   };
 
+  window.handleUploadManuscriptTxtChange = async function (event) {
+    const inputEl = event && event.target ? event.target : null;
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+    const infoEl = document.getElementById('upload-txt-parse-status');
+    const titleVal = (document.getElementById('cust-upload-title')?.value || '').trim();
+
+    if (!file) {
+      uploadedTxtFileName = '';
+      uploadedTxtFileSize = '';
+      uploadedTxtContent = '';
+      uploadedParsedChapters = [];
+      if (infoEl) infoEl.textContent = '';
+      return;
+    }
+
+    if (!/\.txt$/i.test(file.name)) {
+      if (infoEl) {
+        infoEl.style.color = '#ffb3b0';
+        infoEl.textContent = 'Please select a valid .txt file for the chapter list.';
+      }
+      inputEl.value = '';
+      uploadedTxtFileName = '';
+      uploadedTxtFileSize = '';
+      uploadedTxtContent = '';
+      uploadedParsedChapters = [];
+      return;
+    }
+
+    try {
+      const text = await readTxtBookFile(file);
+      const parsed = parseTxtChapters(text, titleVal || file.name.replace(/\.txt$/i, ''));
+      uploadedTxtFileName = file.name;
+      uploadedTxtFileSize = formatFileSize(file.size);
+      uploadedTxtContent = text;
+      uploadedParsedChapters = parsed;
+      if (infoEl) {
+        infoEl.style.color = '#9be894';
+        infoEl.textContent = `Loaded ${file.name} (${uploadedTxtFileSize}) • ${parsed.length} chapter${parsed.length === 1 ? '' : 's'} detected`;
+      }
+    } catch (e) {
+      if (infoEl) {
+        infoEl.style.color = '#ffb3b0';
+        infoEl.textContent = 'Unable to read the selected .txt file.';
+      }
+    }
+  };
+
   window.submitCustomerBookUpload = async function (event) {
     if (event) event.preventDefault();
 
@@ -564,6 +688,25 @@
       window.renderUploadBookPortal();
       return;
     }
+
+    if (manuscriptFile && !/\.txt$/i.test(manuscriptFile.name)) {
+      lastSubmissionStatusType = 'err';
+      lastSubmissionStatusMsg = 'Manuscript / Book File must be a .txt file so chapters can be read.';
+      window.renderUploadBookPortal();
+      return;
+    }
+
+    if (manuscriptFile && !uploadedTxtContent) {
+      try {
+        uploadedTxtContent = await readTxtBookFile(manuscriptFile);
+        uploadedTxtFileName = manuscriptFile.name;
+        uploadedTxtFileSize = formatFileSize(manuscriptFile.size);
+      } catch (e) {}
+    }
+
+    const chapters = uploadedTxtContent
+      ? parseTxtChapters(uploadedTxtContent, title)
+      : [];
 
     const pricing = [
       { duration: '7 Days', days: 7, price: parseFloat(document.getElementById('cust-price-7d')?.value) || 85 },
@@ -594,8 +737,10 @@
       cover: finalCover,
       desc: desc,
       pricing: pricing,
-      manuscriptFileName: manuscriptFile ? manuscriptFile.name : '',
-      manuscriptFileSize: manuscriptFile ? formatFileSize(manuscriptFile.size) : '',
+      manuscriptFileName: manuscriptFile ? manuscriptFile.name : uploadedTxtFileName,
+      manuscriptFileSize: manuscriptFile ? formatFileSize(manuscriptFile.size) : uploadedTxtFileSize,
+      manuscriptText: uploadedTxtContent,
+      chapters: chapters,
       submittedByUsername: me.username,
       submittedByName: me.fullName,
       submittedByCustomerId: me.customerId,
@@ -630,6 +775,10 @@
     }
 
     uploadedCoverDataUrl = '';
+    uploadedTxtFileName = '';
+    uploadedTxtFileSize = '';
+    uploadedTxtContent = '';
+    uploadedParsedChapters = [];
     lastSubmissionStatusType = 'ok';
     lastSubmissionStatusMsg = `"${title}" (${nextSubId}) was sent to the developer for review!`;
     window.renderUploadBookPortal();
@@ -663,6 +812,7 @@
                 const tiersText = Array.isArray(s.pricing)
                   ? s.pricing.map((t) => `${t.duration}: ₱${t.price}`).join(' • ')
                   : '';
+                const chCount = Array.isArray(s.chapters) ? s.chapters.length : 0;
                 return `
                   <div class="upload-sub-card">
                     <img src="${escapeUploadAttr(s.cover || FALLBACK_COVER)}"
@@ -678,7 +828,7 @@
                       <div class="upload-sub-meta">
                         by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(s.genre || s.category || 'General')} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
                         Submitted: ${escapeUploadHTML(formatUploadDate(s.submittedAt))}
-                        ${s.manuscriptFileName ? `<br>File: ${escapeUploadHTML(s.manuscriptFileName)}${s.manuscriptFileSize ? ` (${escapeUploadHTML(s.manuscriptFileSize)})` : ''}` : ''}
+                        ${s.manuscriptFileName ? `<br>File: ${escapeUploadHTML(s.manuscriptFileName)}${s.manuscriptFileSize ? ` (${escapeUploadHTML(s.manuscriptFileSize)})` : ''}${chCount ? ` • ${chCount} Chapter${chCount === 1 ? '' : 's'}` : ''}` : ''}
                         ${tiersText ? `<br>Tiers: ${escapeUploadHTML(tiersText)}` : ''}
                       </div>
                       ${s.desc ? `<div class="upload-sub-note"><strong>Synopsis:</strong> ${escapeUploadHTML(s.desc)}</div>` : ''}
@@ -766,7 +916,7 @@
               </select>
             </div>
 
-            <div class="upload-section-label">2. Cover Photo & Manuscript</div>
+            <div class="upload-section-label">2. Cover Photo & Chapter File (.txt)</div>
             <div class="upload-media-group">
               <div class="upload-form-row" style="margin-bottom: 0;">
                 <div class="upload-field" style="margin-bottom: 0;">
@@ -774,8 +924,9 @@
                   <input type="file" id="cust-upload-cover-file" accept="image/*" onchange="handleUploadCoverFileChange(event)">
                 </div>
                 <div class="upload-field" style="margin-bottom: 0;">
-                  <label for="cust-upload-manuscript">Manuscript / Book File (Optional)</label>
-                  <input type="file" id="cust-upload-manuscript" accept=".pdf,.epub,.doc,.docx,.txt">
+                  <label for="cust-upload-manuscript">Manuscript / Book File (.txt)</label>
+                  <input type="file" id="cust-upload-manuscript" accept=".txt,text/plain" onchange="handleUploadManuscriptTxtChange(event)">
+                  <div id="upload-txt-parse-status" class="upload-txt-info"></div>
                 </div>
               </div>
 
@@ -783,7 +934,7 @@
                 <img id="upload-live-cover-img" src="${FALLBACK_COVER}" alt="Live Cover Preview" class="upload-preview-thumb" onerror="this.src='${FALLBACK_COVER}'">
                 <div>
                   <div class="upload-preview-title">Live Cover Preview</div>
-                  <div class="upload-preview-desc">Upload a cover photo to preview it here. If left blank, a default literary cover is used.</div>
+                  <div class="upload-preview-desc">Upload a cover photo to preview it here, and attach a .txt book file so chapters/episodes and the book title appear when rented and opened.</div>
                 </div>
               </div>
             </div>
