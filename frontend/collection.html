@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Haraya Aklatan Collection</title>
+  <script>
+    if (!sessionStorage.getItem('loggedInUser')) {
+      window.location.replace('../main/index.html');
+    }
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../main/style.css?v=2">
   <script src="../shared/catalog-data.js"></script>
@@ -20,10 +25,21 @@
   <script src="renewal.js"></script>
   <script src="settings-suite.js?v=2"></script>
   <style>
-    ::-webkit-scrollbar { width: 9px; height: 9px; }
-    ::-webkit-scrollbar-track { background: rgba(14, 11, 9, 0.95); }
-    ::-webkit-scrollbar-thumb { background: var(--border-brown); border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: #a87645; }
+    /* GLOBAL BROWN SCROLLBARS */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(14, 11, 9, 0.95);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-brown);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a87645;
+    }
 
     body.catalog-mode {
       display: block;
@@ -38,6 +54,7 @@
       color: var(--text-cream);
     }
 
+    /* TOP NAVBAR */
     .navbar {
       display: flex;
       justify-content: space-between;
@@ -49,12 +66,36 @@
       top: 0;
       z-index: 100;
     }
-    .navbar-brand-area { display: flex; align-items: center; gap: 15px; cursor: pointer; }
-    .navbar-logo { height: 62px; width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7)); }
-    .brand-title { font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive; font-size: 1.4rem; font-weight: normal; color: var(--accent-primary); letter-spacing: 0.5px; }
+    .navbar-brand-area {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      cursor: pointer;
+    }
+    .navbar-logo {
+      height: 62px;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+    }
+    .brand-title {
+      font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
+      font-size: 1.4rem;
+      font-weight: normal;
+      color: var(--accent-primary);
+      letter-spacing: 0.5px;
+    }
 
-    .user-controls { display: flex; align-items: center; gap: 12px; position: relative; }
-    .icon-wrapper { position: relative; }
+    /* TOP RIGHT ICONS & RECTANGULAR DROPDOWNS */
+    .user-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+    .icon-wrapper {
+      position: relative;
+    }
     .icon-action-btn {
       background: rgba(25, 22, 18, 0.9);
       border: 1px solid var(--border-brown);
@@ -69,10 +110,30 @@
       transition: all 0.25s ease;
       position: relative;
     }
-    .icon-action-btn:hover { background: var(--btn-brown); border-color: var(--accent-primary); color: var(--accent-primary); box-shadow: 0 0 10px var(--accent-glow); }
-    .icon-action-btn.logout-icon:hover { background: rgba(90, 25, 25, 0.9); border-color: var(--status-err); color: var(--status-err); }
-    .unread-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; background: var(--status-err); box-shadow: 0 0 6px rgba(255, 107, 107, 0.8); border-radius: 50%; display: none; }
+    .icon-action-btn:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .icon-action-btn.logout-icon:hover {
+      background: rgba(90, 25, 25, 0.9);
+      border-color: var(--status-err);
+      color: var(--status-err);
+    }
+    .unread-dot {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      background: var(--status-err);
+      box-shadow: 0 0 6px rgba(255, 107, 107, 0.8);
+      border-radius: 50%;
+      display: none;
+    }
 
+    /* RECTANGULAR DROPDOWN POPOVER */
     .header-dropdown {
       position: absolute;
       top: 50px;
@@ -87,40 +148,213 @@
       z-index: 500;
       overflow: hidden;
     }
-    .header-dropdown.open { display: flex; }
-    .dropdown-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid var(--border-brown); font-size: 0.9rem; font-weight: 700; color: var(--accent-primary); }
-    .dropdown-link-btn { background: none; border: none; color: var(--text-muted); font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
-    .dropdown-body { max-height: 260px; overflow-y: auto; }
-    .dropdown-empty { padding: 20px; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
-    .notif-mini-item { padding: 11px 15px; border-bottom: 1px solid rgba(140, 98, 57, 0.25); cursor: pointer; transition: background 0.2s ease; }
-    .notif-mini-item:hover { background: rgba(55, 42, 32, 0.7); }
-    .notif-mini-item.unread { border-left: 3px solid var(--accent-primary); background: rgba(40, 32, 24, 0.5); }
-    .notif-mini-title { font-size: 0.84rem; font-weight: 700; color: var(--text-cream); margin-bottom: 3px; }
-    .notif-mini-msg { font-size: 0.78rem; color: #ccc; line-height: 1.35; }
-    .notif-mini-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
-    .dropdown-footer { padding: 10px 14px; border-top: 1px solid var(--border-brown); background: rgba(10, 10, 10, 0.95); }
+    .header-dropdown.open {
+      display: flex;
+    }
+    .dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border-brown);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+    .dropdown-link-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .dropdown-body {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .dropdown-empty {
+      padding: 20px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .notif-mini-item {
+      padding: 11px 15px;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.25);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .notif-mini-item:hover {
+      background: rgba(55, 42, 32, 0.7);
+    }
+    .notif-mini-item.unread {
+      border-left: 3px solid var(--accent-primary);
+      background: rgba(40, 32, 24, 0.5);
+    }
+    .notif-mini-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 3px;
+    }
+    .notif-mini-msg {
+      font-size: 0.78rem;
+      color: #ccc;
+      line-height: 1.35;
+    }
+    .notif-mini-time {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .dropdown-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-brown);
+      background: rgba(10, 10, 10, 0.95);
+    }
 
-    .profile-mini-top { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 1px solid var(--border-brown); }
-    .profile-avatar-circle { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--accent-primary); background: rgba(35, 28, 22, 0.95); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: var(--text-cream); }
-    .profile-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
-    .profile-mini-name { font-size: 0.92rem; font-weight: 700; color: var(--text-cream); }
-    .profile-mini-user { font-size: 0.78rem; color: var(--text-muted); font-family: monospace; }
-    .profile-mini-id { font-size: 0.75rem; color: var(--accent-primary); margin-top: 2px; font-family: monospace; }
+    /* PROFILE DROPDOWN SPECIFIC */
+    .profile-mini-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 15px;
+      border-bottom: 1px solid var(--border-brown);
+    }
+    .profile-avatar-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid var(--accent-primary);
+      background: rgba(35, 28, 22, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: var(--text-cream);
+    }
+    .profile-avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-mini-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-cream);
+    }
+    .profile-mini-user {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+    .profile-mini-id {
+      font-size: 0.75rem;
+      color: var(--accent-primary);
+      margin-top: 2px;
+      font-family: monospace;
+    }
+    .profile-mini-details {
+      padding: 10px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .profile-mini-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .profile-mini-row strong {
+      color: var(--text-cream);
+    }
 
-    .portal-card-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-    .portal-notif-card { background: rgba(14, 12, 10, 0.94); border: 1px solid var(--border-brown); border-radius: 8px; padding: 16px 20px; }
-    .portal-notif-card.unread { border-left: 4px solid var(--accent-primary); }
-    .profile-portal-grid { display: grid; grid-template-columns: 280px 1fr; gap: 22px; margin-top: 18px; }
-    @media (max-width: 820px) { .profile-portal-grid { grid-template-columns: 1fr; } }
-    .portal-box { background: rgba(14, 12, 10, 0.95); border: 1px solid var(--border-brown); border-radius: 8px; padding: 24px; }
-    .profile-avatar-large { width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--accent-primary); background: rgba(35, 28, 22, 0.95); margin: 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--text-cream); }
-    .profile-avatar-large img { width: 100%; height: 100%; object-fit: cover; }
-    .guardian-pin-panel { margin-top: 22px; padding: 16px; background: rgba(35, 27, 21, 0.85); border: 1px solid var(--accent-primary); border-radius: 8px; }
+    /* PORTAL CARDS */
+    .portal-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .portal-notif-card {
+      background: rgba(14, 12, 10, 0.94);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .portal-notif-card.unread {
+      border-left: 4px solid var(--accent-primary);
+    }
+    .profile-portal-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 22px;
+      margin-top: 18px;
+    }
+    @media (max-width: 820px) {
+      .profile-portal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .portal-box {
+      background: rgba(14, 12, 10, 0.95);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 24px;
+    }
+    .profile-avatar-large {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-primary);
+      background: rgba(35, 28, 22, 0.95);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--text-cream);
+    }
+    .profile-avatar-large img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .guardian-pin-panel {
+      margin-top: 22px;
+      padding: 16px;
+      background: rgba(35, 27, 21, 0.85);
+      border: 1px solid var(--accent-primary);
+      border-radius: 8px;
+    }
 
-    .settings-incident-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-top: 16px; align-items: start; }
-    @media (max-width: 900px) { .settings-incident-grid { grid-template-columns: 1fr; } }
-    .settings-field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .settings-field-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    /* SETTINGS INCIDENT REPORT GRID */
+    .settings-incident-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .settings-incident-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .settings-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .settings-field-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
     .settings-field-group input,
     .settings-field-group select,
     .settings-field-group textarea {
@@ -136,13 +370,51 @@
     }
     .settings-field-group input:focus,
     .settings-field-group select:focus,
-    .settings-field-group textarea:focus { border-color: var(--accent-primary); box-shadow: 0 0 8px var(--accent-glow); }
-    .my-incident-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
-    .my-incident-item { background: rgba(22, 18, 15, 0.95); border: 1px solid rgba(140, 98, 57, 0.5); border-radius: 8px; padding: 12px 14px; }
-    .my-incident-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-    .my-incident-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; border: 1px solid var(--border-brown); background: rgba(38, 29, 23, 0.95); color: var(--text-cream); }
+    .settings-field-group textarea:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .my-incident-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .my-incident-item {
+      background: rgba(22, 18, 15, 0.95);
+      border: 1px solid rgba(140, 98, 57, 0.5);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .my-incident-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .my-incident-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      border: 1px solid var(--border-brown);
+      background: rgba(38, 29, 23, 0.95);
+      color: var(--text-cream);
+    }
 
-    .sub-nav-bar { padding: 14px 40px 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    /* SUB-BAR: SIDE DRAWER TOGGLE + EXPANDABLE SEARCH (HOME ONLY) */
+    .sub-nav-bar {
+      padding: 14px 40px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
     .menu-toggle-btn,
     .search-toggle-btn {
       background: rgba(14, 12, 10, 0.94);
@@ -162,8 +434,11 @@
     }
     .menu-toggle-btn:hover,
     .search-toggle-btn:hover,
-    .search-toggle-btn.active { background: var(--btn-brown); border-color: var(--accent-primary); box-shadow: 0 0 10px var(--accent-glow); }
-
+    .search-toggle-btn.active {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
     .expandable-search-panel {
       display: none;
       align-items: center;
@@ -177,25 +452,107 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
       animation: fadeSlideIn 0.2s ease;
     }
-    .expandable-search-panel.open { display: flex; flex-wrap: wrap; }
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateX(-8px); }
-      to { opacity: 1; transform: translateX(0); }
+    .expandable-search-panel.open {
+      display: flex;
+      flex-wrap: wrap;
     }
-    .search-scope-pills { display: flex; gap: 5px; border-right: 1px solid rgba(140, 98, 57, 0.4); padding-right: 10px; }
-    .scope-pill { background: rgba(25, 22, 18, 0.9); border: 1px solid var(--border-brown); color: var(--text-muted); padding: 5px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: all 0.2s ease; }
-    .scope-pill.active, .scope-pill:hover { background: var(--btn-brown); border-color: var(--accent-primary); color: var(--accent-primary); }
-    .expandable-search-input { background: transparent; border: none; outline: none; color: var(--text-cream); font-family: 'Montserrat', sans-serif; font-size: 0.9rem; flex: 1; min-width: 180px; padding: 4px 6px; }
-    .expandable-search-input::placeholder { color: #7a7a7a; }
-    .clear-search-btn { background: none; border: none; color: var(--text-muted); font-size: 1.15rem; cursor: pointer; padding: 0 4px; }
-    .clear-search-btn:hover { color: var(--accent-primary); }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .search-scope-pills {
+      display: flex;
+      gap: 5px;
+      border-right: 1px solid rgba(140, 98, 57, 0.4);
+      padding-right: 10px;
+    }
+    .scope-pill {
+      background: rgba(25, 22, 18, 0.9);
+      border: 1px solid var(--border-brown);
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Montserrat', sans-serif;
+      transition: all 0.2s ease;
+    }
+    .scope-pill.active,
+    .scope-pill:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .expandable-search-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-cream);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.9rem;
+      flex: 1;
+      min-width: 180px;
+      padding: 4px 6px;
+    }
+    .expandable-search-input::placeholder {
+      color: #7a7a7a;
+    }
+    .clear-search-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .clear-search-btn:hover {
+      color: var(--accent-primary);
+    }
+    .search-options-tray {
+      width: 100%;
+      padding: 10px 40px 0;
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-options-tray.open {
+      display: flex;
+    }
+    .tray-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .option-chip {
+      padding: 6px 14px;
+      background: rgba(14, 12, 10, 0.92);
+      border: 1px solid var(--border-brown);
+      border-radius: 20px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Montserrat', sans-serif;
+      transition: all 0.2s ease;
+    }
+    .option-chip.active,
+    .option-chip:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
 
-    .search-options-tray { width: 100%; padding: 10px 40px 0; display: none; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .search-options-tray.open { display: flex; }
-    .tray-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
-    .option-chip { padding: 6px 14px; background: rgba(14, 12, 10, 0.92); border: 1px solid var(--border-brown); border-radius: 20px; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: all 0.2s ease; }
-    .option-chip.active, .option-chip:hover { background: var(--btn-brown); border-color: var(--accent-primary); color: var(--accent-primary); box-shadow: 0 0 8px var(--accent-glow); }
-
+    /* SIDE NAVIGATION DRAWER */
     .side-nav {
       position: fixed;
       top: 0;
@@ -211,187 +568,1118 @@
       display: flex;
       flex-direction: column;
     }
-    .side-nav.open { left: 0; }
-    .side-nav-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-brown); padding: 16px 20px; background: #080707; }
-    .side-nav-brand { display: flex; align-items: center; gap: 10px; }
-    .side-nav-brand img { height: 42px; width: auto; }
-    .side-nav-brand span { font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive; font-size: 1.05rem; color: var(--accent-primary); }
-    .close-nav-btn { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
-    .close-nav-btn:hover { color: var(--accent-primary); }
-    .side-nav-links { display: flex; flex-direction: column; padding-top: 10px; overflow-y: auto; flex: 1; }
-    .side-nav-item { display: flex; align-items: center; justify-content: space-between; padding: 15px 26px; color: var(--text-muted); text-decoration: none; font-size: 0.96rem; font-weight: 600; border-left: 4px solid transparent; transition: all 0.2s ease; cursor: pointer; }
-    .side-nav-item:hover { background: rgba(92, 64, 51, 0.35); color: var(--text-cream); }
-    .side-nav-item.active { background: #5c4033; border-left: 4px solid var(--accent-primary); color: var(--accent-primary); font-weight: 700; }
-    .nav-unread-dot { width: 9px; height: 9px; border-radius: 50%; background-color: var(--status-err); box-shadow: 0 0 8px rgba(255, 107, 107, 0.8); display: none; }
-    .side-nav-item.logout-row { margin-top: auto; border-top: 1px solid rgba(140, 98, 57, 0.3); color: #ff6b6b; }
-    .side-nav-item.logout-row:hover { background: rgba(90, 25, 25, 0.45); border-left-color: #ff6b6b; color: #ff9e9e; }
+    .side-nav.open {
+      left: 0;
+    }
+    .side-nav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-brown);
+      padding: 16px 20px;
+      background: #080707;
+    }
+    .side-nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .side-nav-brand img {
+      height: 42px;
+      width: auto;
+    }
+    .side-nav-brand span {
+      font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
+      font-size: 1.05rem;
+      color: var(--accent-primary);
+    }
+    .close-nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .close-nav-btn:hover {
+      color: var(--accent-primary);
+    }
+    .side-nav-links {
+      display: flex;
+      flex-direction: column;
+      padding-top: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .side-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 26px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.96rem;
+      font-weight: 600;
+      border-left: 4px solid transparent;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .side-nav-item:hover {
+      background: rgba(92, 64, 51, 0.35);
+      color: var(--text-cream);
+    }
+    .side-nav-item.active {
+      background: #5c4033;
+      border-left: 4px solid var(--accent-primary);
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+    .nav-unread-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--status-err);
+      box-shadow: 0 0 8px rgba(255, 107, 107, 0.8);
+      display: none;
+    }
+    .side-nav-item.logout-row {
+      margin-top: auto;
+      border-top: 1px solid rgba(140, 98, 57, 0.3);
+      color: #ff6b6b;
+    }
+    .side-nav-item.logout-row:hover {
+      background: rgba(90, 25, 25, 0.45);
+      border-left-color: #ff6b6b;
+      color: #ff9e9e;
+    }
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      z-index: 999;
+    }
+    .overlay.active {
+      display: block;
+    }
 
-    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); display: none; z-index: 999; }
-    .overlay.active { display: block; }
+    /* MAXIMIZED COLLECTION CONTAINER */
+    .catalog-wrapper {
+      width: 100%;
+      max-width: 100%;
+      margin: 14px 0 0;
+      padding: 0 40px 60px;
+    }
+    .restriction-banner {
+      background: rgba(40, 25, 20, 0.95);
+      border: 1px solid var(--status-err);
+      border-left: 4px solid var(--status-err);
+      padding: 10px 16px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: var(--text-cream);
+    }
+    .section-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 24px 0 12px;
+      border-bottom: 1px solid var(--border-brown);
+      padding-bottom: 8px;
+    }
+    .section-header-row:first-child {
+      margin-top: 8px;
+    }
+    .section-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .section-heading {
+      font-size: 1.25rem;
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+    .section-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .section-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scroll-arrow-btn {
+      background: rgba(25, 22, 18, 0.9);
+      border: 1px solid var(--border-brown);
+      color: var(--accent-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scroll-arrow-btn:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+    }
 
-    .catalog-wrapper { width: 100%; max-width: 100%; margin: 14px 0 0; padding: 0 40px 60px; }
-    .restriction-banner { background: rgba(40, 25, 20, 0.95); border: 1px solid var(--status-err); border-left: 4px solid var(--status-err); padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 0.85rem; color: var(--text-cream); }
-    .section-header-row { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px; border-bottom: 1px solid var(--border-brown); padding-bottom: 8px; }
-    .section-header-row:first-child { margin-top: 8px; }
-    .section-title-group { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-    .section-heading { font-size: 1.25rem; color: var(--accent-primary); font-weight: 700; }
-    .section-subtitle { font-size: 0.82rem; color: var(--text-muted); }
-    .section-controls { display: flex; align-items: center; gap: 10px; }
-    .scroll-arrow-btn { background: rgba(25, 22, 18, 0.9); border: 1px solid var(--border-brown); color: var(--accent-primary); width: 32px; height: 32px; border-radius: 4px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; }
-    .scroll-arrow-btn:hover { background: var(--btn-brown); border-color: var(--accent-primary); }
+    /* HORIZONTAL SCROLL */
+    .horizontal-scroll {
+      display: flex;
+      gap: 22px;
+      overflow-x: auto;
+      padding: 30px 18px 28px;
+      margin-top: -14px;
+      margin-bottom: 12px;
+    }
+    .horizontal-scroll::-webkit-scrollbar {
+      height: 9px;
+    }
+    .horizontal-scroll::-webkit-scrollbar-track {
+      background: rgba(18, 14, 11, 0.92);
+      border-radius: 10px;
+      border: 1px solid rgba(140, 98, 57, 0.28);
+    }
+    .horizontal-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-brown);
+      border-radius: 10px;
+    }
+    .horizontal-scroll::-webkit-scrollbar-thumb:hover {
+      background: #a87645;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      .horizontal-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-brown) rgba(18, 14, 11, 0.92);
+      }
+    }
 
-    .horizontal-scroll { display: flex; gap: 22px; overflow-x: auto; padding: 30px 18px 28px; margin-top: -14px; margin-bottom: 12px; }
-    .horizontal-scroll::-webkit-scrollbar { height: 9px; }
-    .horizontal-scroll::-webkit-scrollbar-track { background: rgba(18, 14, 11, 0.92); border-radius: 10px; border: 1px solid rgba(140, 98, 57, 0.28); }
-    .horizontal-scroll::-webkit-scrollbar-thumb { background: var(--border-brown); border-radius: 10px; }
-    .horizontal-scroll::-webkit-scrollbar-thumb:hover { background: #a87645; }
+    /* MAXIMIZED RESPONSIVE GRID */
+    .books-full-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 20px;
+      padding: 18px 10px 24px;
+      width: 100%;
+    }
+    .book-card-ref {
+      width: 230px;
+      min-width: 230px;
+      max-width: 230px;
+      background: rgba(22, 18, 15, 0.96);
+      border: 1px solid var(--border-brown);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex-shrink: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+    }
+    .books-full-grid .book-card-ref {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+    .book-card-ref:hover {
+      transform: translateY(-6px) scale(1.045);
+      border-color: var(--accent-primary);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 14px var(--accent-glow);
+      z-index: 5;
+    }
+    .shelf-badge {
+      position: absolute;
+      top: 22px;
+      left: 22px;
+      background: rgba(12, 11, 10, 0.92);
+      border: 1px solid var(--accent-primary);
+      color: var(--accent-primary);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      z-index: 2;
+      letter-spacing: 0.4px;
+    }
+    .book-cover-frame {
+      width: 100%;
+      height: 280px;
+      background: #151310;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid rgba(140, 98, 57, 0.4);
+    }
+    .book-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .book-card-ref:hover .book-cover-img {
+      transform: scale(1.04);
+    }
+    .card-title-text {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-author-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 8px;
+    }
+    .card-author-text:hover {
+      color: var(--accent-primary);
+    }
+    .card-footer-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    .card-subtag {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .card-action-btn {
+      background: var(--accent-primary);
+      color: #111;
+      border: none;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
-    .books-full-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 20px; padding: 18px 10px 24px; width: 100%; }
-    .book-card-ref { width: 230px; min-width: 230px; max-width: 230px; background: rgba(22, 18, 15, 0.96); border: 1px solid var(--border-brown); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; position: relative; flex-shrink: 0; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease; cursor: pointer; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6); }
-    .books-full-grid .book-card-ref { width: 100%; min-width: 0; max-width: none; }
-    .book-card-ref:hover { transform: translateY(-6px) scale(1.045); border-color: var(--accent-primary); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 14px var(--accent-glow); z-index: 5; }
-    .shelf-badge { position: absolute; top: 22px; left: 22px; background: rgba(12, 11, 10, 0.92); border: 1px solid var(--accent-primary); color: var(--accent-primary); font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2; letter-spacing: 0.4px; }
-    .book-cover-frame { width: 100%; height: 280px; background: #151310; border-radius: 8px; overflow: hidden; margin-bottom: 12px; border: 1px solid rgba(140, 98, 57, 0.4); }
-    .book-cover-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
-    .book-card-ref:hover .book-cover-img { transform: scale(1.04); }
-    .card-title-text { font-size: 0.98rem; font-weight: 700; color: var(--text-cream); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-author-text { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
-    .card-author-text:hover { color: var(--accent-primary); }
-    .card-footer-info { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }
-    .card-subtag { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
-    .card-action-btn { background: var(--accent-primary); color: #111; border: none; padding: 4px 12px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+    /* SPLIT-SCREEN BOOK DISPLAY MODAL */
+    .book-split-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .book-split-modal.open {
+      pointer-events: auto;
+      opacity: 1;
+    }
+    .book-split-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 4, 4, 0.88);
+      backdrop-filter: blur(5px);
+    }
+    .book-split-dialog {
+      position: relative;
+      z-index: 2;
+      width: 96vw;
+      max-width: 1440px;
+      height: 92vh;
+      background: #0d0b0a;
+      border: 2px solid var(--border-brown);
+      border-radius: 14px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95);
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      overflow: hidden;
+    }
+    @media (max-width: 860px) {
+      .book-split-dialog {
+        grid-template-columns: 1fr;
+        height: 94vh;
+        overflow-y: auto;
+      }
+    }
+    .book-split-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      z-index: 10;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(15, 12, 10, 0.92);
+      border: 1px solid var(--border-brown);
+      color: var(--text-cream);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .book-split-close:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .book-split-left {
+      padding: 24px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      height: 100%;
+      border-right: 1px solid var(--border-brown);
+      background: rgba(14, 12, 10, 0.98);
+      overflow: hidden;
+    }
+    .book-detail-scroll {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+    .book-detail-meta-pill {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border: 1px solid var(--border-brown);
+      border-radius: 16px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 10px;
+      background: rgba(30, 24, 20, 0.9);
+    }
+    .book-detail-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .book-detail-author {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .book-detail-author strong {
+      color: var(--text-cream);
+    }
+    .book-detail-grid {
+      background: rgba(22, 18, 15, 0.95);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .book-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.25);
+      padding-bottom: 8px;
+    }
+    .book-detail-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .detail-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+    .detail-val {
+      color: var(--text-cream);
+      font-weight: 600;
+    }
+    .detail-val.age-mature {
+      color: var(--status-err);
+    }
+    .detail-val.age-safe {
+      color: var(--status-ok);
+    }
+    .book-detail-desc-box {
+      background: rgba(20, 17, 14, 0.9);
+      border: 1px solid rgba(140, 98, 57, 0.45);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .book-detail-desc {
+      font-size: 0.88rem;
+      color: #d8d3c8;
+      line-height: 1.6;
+    }
+    .book-rental-box {
+      margin-bottom: 14px;
+    }
+    .rental-tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 10px;
+    }
+    .rental-tier-btn {
+      background: rgba(22, 18, 15, 0.95);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 10px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+      font-family: 'Montserrat', sans-serif;
+    }
+    .rental-tier-btn:hover {
+      border-color: var(--accent-primary);
+    }
+    .rental-tier-btn.active {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .tier-days {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .rental-tier-btn.active .tier-days {
+      color: var(--text-cream);
+    }
+    .tier-price {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+    .book-action-feedback {
+      min-height: 18px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .book-action-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: auto;
+    }
+    .book-action-row .form-btn {
+      flex: 1;
+      min-width: 170px;
+      margin-top: 0;
+    }
+    .wishlist-toggle-btn.active {
+      border-color: var(--accent-primary);
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--accent-primary);
+    }
 
-    .book-split-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity 0.28s ease; }
-    .book-split-modal.open { pointer-events: auto; opacity: 1; }
-    .book-split-backdrop { position: absolute; inset: 0; background: rgba(5, 4, 4, 0.88); backdrop-filter: blur(5px); }
-    .book-split-dialog { position: relative; z-index: 2; width: 96vw; max-width: 1440px; height: 92vh; background: #0d0b0a; border: 2px solid var(--border-brown); border-radius: 14px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95); display: grid; grid-template-columns: 1.08fr 0.92fr; overflow: hidden; }
-    @media (max-width: 860px) { .book-split-dialog { grid-template-columns: 1fr; height: 94vh; overflow-y: auto; } }
-    .book-split-close { position: absolute; top: 16px; right: 20px; z-index: 10; width: 38px; height: 38px; border-radius: 50%; background: rgba(15, 12, 10, 0.92); border: 1px solid var(--border-brown); color: var(--text-cream); font-size: 1.5rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; }
-    .book-split-close:hover { background: var(--btn-brown); border-color: var(--accent-primary); color: var(--accent-primary); }
-    .book-split-left { padding: 24px 30px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; height: 100%; border-right: 1px solid var(--border-brown); background: rgba(14, 12, 10, 0.98); overflow: hidden; }
-    .book-detail-scroll { flex: 1; height: 100%; display: flex; flex-direction: column; overflow-y: auto; padding-right: 6px; }
-    .book-detail-meta-pill { display: inline-block; align-self: flex-start; padding: 4px 12px; border: 1px solid var(--border-brown); border-radius: 16px; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; background: rgba(30, 24, 20, 0.9); }
-    .book-detail-title { font-size: 1.9rem; font-weight: 700; color: var(--text-cream); line-height: 1.2; margin-bottom: 6px; }
-    .book-detail-author { font-size: 0.98rem; color: var(--text-muted); margin-bottom: 18px; }
-    .book-detail-author strong { color: var(--text-cream); }
-    .book-detail-grid { background: rgba(22, 18, 15, 0.95); border: 1px solid var(--border-brown); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .book-detail-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; border-bottom: 1px solid rgba(140, 98, 57, 0.25); padding-bottom: 8px; }
-    .book-detail-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .detail-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
-    .detail-val { color: var(--text-cream); font-weight: 600; }
-    .detail-val.age-mature { color: var(--status-err); }
-    .detail-val.age-safe { color: var(--status-ok); }
-    .book-detail-desc-box { background: rgba(20, 17, 14, 0.9); border: 1px solid rgba(140, 98, 57, 0.45); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
-    .book-detail-desc { font-size: 0.88rem; color: #d8d3c8; line-height: 1.6; }
-    .book-rental-box { margin-bottom: 14px; }
-    .rental-tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 10px; }
-    .rental-tier-btn { background: rgba(22, 18, 15, 0.95); border: 1px solid var(--border-brown); border-radius: 8px; padding: 10px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.2s ease; font-family: 'Montserrat', sans-serif; }
-    .rental-tier-btn:hover { border-color: var(--accent-primary); }
-    .rental-tier-btn.active { background: var(--btn-brown); border-color: var(--accent-primary); box-shadow: 0 0 12px var(--accent-glow); }
-    .tier-days { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
-    .rental-tier-btn.active .tier-days { color: var(--text-cream); }
-    .tier-price { font-size: 1rem; font-weight: 700; color: var(--accent-primary); }
-    .book-action-feedback { min-height: 18px; font-size: 0.84rem; font-weight: 600; margin-bottom: 8px; }
-    .book-action-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: auto; }
-    .book-action-row .form-btn { flex: 1; min-width: 170px; margin-top: 0; }
-    .wishlist-toggle-btn.active { border-color: var(--accent-primary); background: rgba(255, 255, 255, 0.12); color: var(--accent-primary); }
+    /* RIGHT HALF: ZOOMED BOOK COVER STAGE */
+    .book-split-right {
+      background: radial-gradient(circle at center, rgba(45, 34, 25, 0.85) 0%, rgba(10, 9, 8, 0.98) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      overflow: hidden;
+    }
+    .zoomed-cover-wrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zoomed-cover-img {
+      max-width: 90%;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 2px solid var(--border-brown);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
+      transform: scale(0.82);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .book-split-modal.open .zoomed-cover-img {
+      transform: scale(1);
+    }
 
-    .book-split-right { background: radial-gradient(circle at center, rgba(45, 34, 25, 0.85) 0%, rgba(10, 9, 8, 0.98) 100%); display: flex; align-items: center; justify-content: center; padding: 30px; overflow: hidden; }
-    .zoomed-cover-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    .zoomed-cover-img { max-width: 90%; max-height: 82vh; width: auto; height: auto; object-fit: contain; border-radius: 10px; border: 2px solid var(--border-brown); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95); transform: scale(0.82); transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
-    .book-split-modal.open .zoomed-cover-img { transform: scale(1); }
+    /* ORDER SUMMARY & FINAL RECEIPT STYLES */
+    .receipt-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .receipt-back-btn {
+      background: transparent;
+      border: 1px solid var(--border-brown);
+      color: var(--text-cream);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Montserrat', sans-serif;
+      transition: all 0.2s ease;
+    }
+    .receipt-back-btn:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+    }
+    .receipt-step-tag {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .receipt-heading {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: 4px;
+    }
+    .receipt-subtext {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .relocated-add-book-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: 2px 0 12px;
+    }
+    .add-second-book-btn {
+      background: rgba(35, 28, 22, 0.95);
+      border: 1px solid var(--accent-primary);
+      color: var(--accent-primary);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Montserrat', sans-serif;
+      transition: all 0.2s ease;
+    }
+    .add-second-book-btn:hover {
+      background: var(--btn-brown);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .summary-duration-select {
+      background: rgba(12, 10, 9, 0.96);
+      border: 1px solid var(--border-brown);
+      color: var(--accent-primary);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .summary-duration-select:focus {
+      border-color: var(--accent-primary);
+    }
+    .checkout-item-card {
+      display: flex;
+      gap: 14px;
+      background: rgba(22, 18, 15, 0.96);
+      border: 1px solid var(--border-brown);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .checkout-item-thumb {
+      width: 64px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid rgba(140, 98, 57, 0.5);
+      flex-shrink: 0;
+    }
+    .checkout-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .checkout-item-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 3px;
+    }
+    .checkout-item-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .checkout-item-price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .checkout-item-price {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+    .checkout-item-qty {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .checkout-section-box {
+      background: rgba(20, 17, 14, 0.94);
+      border: 1px solid var(--border-brown);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .checkout-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 10px;
+    }
+    .checkout-badge-instant {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(75, 181, 67, 0.18);
+      border: 1px solid var(--status-ok);
+      color: var(--status-ok);
+      font-weight: 700;
+    }
+    .checkout-schedule-card {
+      background: rgba(32, 25, 20, 0.85);
+      border: 1px solid var(--accent-primary);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .schedule-date-range {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: 3px;
+    }
+    .schedule-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .checkout-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.22);
+    }
+    .checkout-info-row strong {
+      color: var(--text-cream);
+    }
+    .checkout-info-row.total-line {
+      border-bottom: none;
+      padding-top: 10px;
+      font-size: 0.94rem;
+      color: var(--text-cream);
+    }
+    .checkout-total-highlight {
+      font-size: 1.15rem;
+      color: var(--accent-primary) !important;
+    }
+    .checkout-Sticky-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(18, 15, 12, 0.98);
+      border: 1px solid var(--border-brown);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: auto;
+    }
+    .checkout-footer-total {
+      display: flex;
+      flex-direction: column;
+    }
+    .footer-total-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .footer-total-amount {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+    .confirm-order-btn {
+      width: auto;
+      min-width: 180px;
+      margin-top: 0;
+    }
 
-    .receipt-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .receipt-back-btn { background: transparent; border: 1px solid var(--border-brown); color: var(--text-cream); padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: all 0.2s ease; }
-    .receipt-back-btn:hover { background: var(--btn-brown); border-color: var(--accent-primary); }
-    .receipt-step-tag { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
-    .receipt-heading { font-size: 1.45rem; font-weight: 700; color: var(--accent-primary); margin-bottom: 4px; }
-    .receipt-subtext { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px; }
-    .relocated-add-book-row { display: flex; justify-content: flex-end; margin: 2px 0 12px; }
-    .add-second-book-btn { background: rgba(35, 28, 22, 0.95); border: 1px solid var(--accent-primary); color: var(--accent-primary); padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: all 0.2s ease; }
-    .add-second-book-btn:hover { background: var(--btn-brown); box-shadow: 0 0 10px var(--accent-glow); }
-    .summary-duration-select { background: rgba(12, 10, 9, 0.96); border: 1px solid var(--border-brown); color: var(--accent-primary); padding: 4px 8px; border-radius: 5px; font-family: 'Montserrat', sans-serif; font-size: 0.78rem; font-weight: 600; outline: none; cursor: pointer; }
-    .summary-duration-select:focus { border-color: var(--accent-primary); }
+    /* Official Final E-Receipt Ticket */
+    .final-receipt-ticket {
+      background: rgba(20, 17, 14, 0.98);
+      border: 1px solid var(--accent-primary);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+    .receipt-stamp-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .receipt-check-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(75, 181, 67, 0.2);
+      border: 2px solid var(--status-ok);
+      color: var(--status-ok);
+      font-size: 1.3rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px;
+    }
+    .receipt-brand-name {
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .receipt-official-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-top: 2px;
+    }
+    .receipt-order-no {
+      font-family: monospace;
+      font-size: 1rem;
+      color: var(--text-cream);
+      background: rgba(40, 32, 24, 0.9);
+      border: 1px solid var(--border-brown);
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 4px;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+    .receipt-timestamp {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .receipt-divider {
+      border-top: 1px dashed var(--border-brown);
+      margin: 14px 0;
+    }
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+    .receipt-line strong {
+      color: var(--text-cream);
+    }
+    .receipt-line.grand-total {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      border-top: 1px solid rgba(140, 98, 57, 0.4);
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+    .receipt-footer-note {
+      margin-top: 14px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
 
-    .checkout-item-card { display: flex; gap: 14px; background: rgba(22, 18, 15, 0.96); border: 1px solid var(--border-brown); border-radius: 10px; padding: 12px; margin-bottom: 10px; align-items: center; }
-    .checkout-item-thumb { width: 64px; height: 86px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(140, 98, 57, 0.5); flex-shrink: 0; }
-    .checkout-item-info { flex: 1; min-width: 0; }
-    .checkout-item-title { font-size: 1rem; font-weight: 700; color: var(--text-cream); margin-bottom: 3px; }
-    .checkout-item-sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
-    .checkout-item-price-row { display: flex; justify-content: space-between; align-items: center; }
-    .checkout-item-price { font-size: 1.05rem; font-weight: 700; color: var(--accent-primary); }
-    .checkout-item-qty { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+    /* WISHLIST */
+    .wishlist-select-toggle-btn {
+      background: rgba(25, 22, 18, 0.95);
+      border: 1px solid var(--border-brown);
+      color: var(--text-cream);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .wishlist-select-toggle-btn.active,
+    .wishlist-select-toggle-btn:hover {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .wishlist-trash-btn {
+      background: rgba(90, 25, 25, 0.9);
+      border: 1px solid var(--status-err);
+      color: #ffdada;
+      width: 36px;
+      height: 34px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .wishlist-trash-btn:hover {
+      background: var(--status-err);
+      color: #111;
+    }
+    .wishlist-check-box {
+      position: absolute;
+      top: 22px;
+      left: 22px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: rgba(12, 11, 10, 0.92);
+      border: 2px solid var(--border-brown);
+      color: var(--accent-primary);
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .wishlist-check-box.checked {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .book-card-ref.wishlist-checked-card {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+    .wishlist-bottom-rent-bar {
+      margin-top: 20px;
+      padding: 14px 22px;
+      background: rgba(14, 12, 10, 0.96);
+      border: 1px solid var(--border-brown);
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+    }
+    .wishlist-bottom-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .wishlist-bottom-info span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .wishlist-bottom-info strong {
+      font-size: 1.05rem;
+      color: var(--accent-primary);
+    }
+    .wishlist-bottom-rent-btn {
+      width: auto;
+      min-width: 210px;
+      margin-top: 0;
+    }
 
-    .checkout-section-box { background: rgba(20, 17, 14, 0.94); border: 1px solid var(--border-brown); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
-    .checkout-box-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 700; color: var(--text-cream); margin-bottom: 10px; }
-    .checkout-badge-instant { font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: rgba(75, 181, 67, 0.18); border: 1px solid var(--status-ok); color: var(--status-ok); font-weight: 700; }
-    .checkout-schedule-card { background: rgba(32, 25, 20, 0.85); border: 1px solid var(--accent-primary); border-radius: 8px; padding: 10px 14px; }
-    .schedule-date-range { font-size: 0.92rem; font-weight: 700; color: var(--accent-primary); margin-bottom: 3px; }
-    .schedule-sub { font-size: 0.76rem; color: var(--text-muted); }
-    .checkout-info-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; color: var(--text-muted); padding: 7px 0; border-bottom: 1px solid rgba(140, 98, 57, 0.22); }
-    .checkout-info-row strong { color: var(--text-cream); }
-    .checkout-info-row.total-line { border-bottom: none; padding-top: 10px; font-size: 0.94rem; color: var(--text-cream); }
-    .checkout-total-highlight { font-size: 1.15rem; color: var(--accent-primary) !important; }
-    .checkout-Sticky-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: rgba(18, 15, 12, 0.98); border: 1px solid var(--border-brown); border-radius: 10px; padding: 12px 16px; margin-top: auto; }
-    .checkout-footer-total { display: flex; flex-direction: column; }
-    .footer-total-label { font-size: 0.75rem; color: var(--text-muted); }
-    .footer-total-amount { font-size: 1.3rem; font-weight: 700; color: var(--accent-primary); }
-    .confirm-order-btn { width: auto; min-width: 180px; margin-top: 0; }
+    /* TRANSACTION PORTAL & ACTIVATION MODAL STYLES */
+    .tx-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .tx-card {
+      background: rgba(14, 12, 10, 0.95);
+      border: 1px solid var(--border-brown);
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    }
+    .tx-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.3);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .tx-order-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tx-order-badge {
+      font-family: monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      background: rgba(40, 32, 24, 0.9);
+      border: 1px solid var(--border-brown);
+      padding: 3px 10px;
+      border-radius: 4px;
+    }
+    .tx-date-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .tx-status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .tx-status-active {
+      background: rgba(75, 181, 67, 0.18);
+      border: 1px solid var(--status-ok);
+      color: var(--status-ok);
+    }
+    .tx-status-expired {
+      background: rgba(140, 98, 57, 0.2);
+      border: 1px solid var(--border-brown);
+      color: var(--text-muted);
+    }
+    .tx-card-body {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .tx-book-thumb {
+      width: 62px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid rgba(140, 98, 57, 0.5);
+      flex-shrink: 0;
+    }
+    .tx-book-details {
+      flex: 1;
+      min-width: 220px;
+    }
+    .tx-book-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 3px;
+    }
+    .tx-book-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .tx-schedule-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .tx-schedule-row strong {
+      color: var(--text-cream);
+    }
+    .tx-price-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      min-width: 130px;
+    }
+    .tx-price-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .tx-price-val {
+      font-size: 1.2rem;
+      color: var(--accent-primary);
+    }
+    .tx-immutable-tag {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
 
-    .final-receipt-ticket { background: rgba(20, 17, 14, 0.98); border: 1px solid var(--accent-primary); border-radius: 12px; padding: 22px 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); }
-    .receipt-stamp-header { text-align: center; margin-bottom: 14px; }
-    .receipt-check-badge { width: 42px; height: 42px; border-radius: 50%; background: rgba(75, 181, 67, 0.2); border: 2px solid var(--status-ok); color: var(--status-ok); font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
-    .receipt-brand-name { font-size: 0.85rem; letter-spacing: 1.5px; font-weight: 700; color: var(--text-muted); }
-    .receipt-official-label { font-size: 1.25rem; font-weight: 700; color: var(--accent-primary); margin-top: 2px; }
-    .receipt-timestamp { font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; }
-    .receipt-divider { border-top: 1px dashed var(--border-brown); margin: 14px 0; }
-    .receipt-line { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 7px; }
-    .receipt-line strong { color: var(--text-cream); }
-    .receipt-line.grand-total { font-size: 1.05rem; font-weight: 700; color: var(--accent-primary); border-top: 1px solid rgba(140, 98, 57, 0.4); padding-top: 8px; margin-top: 8px; }
-    .receipt-footer-note { margin-top: 14px; font-size: 0.76rem; color: var(--text-muted); text-align: center; line-height: 1.5; }
-
-    .wishlist-select-toggle-btn { background: rgba(25, 22, 18, 0.95); border: 1px solid var(--border-brown); color: var(--text-cream); padding: 7px 14px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
-    .wishlist-select-toggle-btn.active, .wishlist-select-toggle-btn:hover { background: var(--btn-brown); border-color: var(--accent-primary); color: var(--accent-primary); }
-    .wishlist-trash-btn { background: rgba(90, 25, 25, 0.9); border: 1px solid var(--status-err); color: #ffdada; width: 36px; height: 34px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; }
-    .wishlist-trash-btn:hover { background: var(--status-err); color: #111; }
-    .wishlist-check-box { position: absolute; top: 22px; left: 22px; width: 26px; height: 26px; border-radius: 6px; background: rgba(12, 11, 10, 0.92); border: 2px solid var(--border-brown); color: var(--accent-primary); font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 4; cursor: pointer; transition: all 0.2s ease; }
-    .wishlist-check-box.checked { background: var(--btn-brown); border-color: var(--accent-primary); box-shadow: 0 0 8px var(--accent-glow); }
-    .book-card-ref.wishlist-checked-card { border-color: var(--accent-primary); box-shadow: 0 0 15px var(--accent-glow); }
-    .wishlist-bottom-rent-bar { margin-top: 20px; padding: 14px 22px; background: rgba(14, 12, 10, 0.96); border: 1px solid var(--border-brown); border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 16px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75); }
-    .wishlist-bottom-info { display: flex; flex-direction: column; gap: 2px; }
-    .wishlist-bottom-info span { font-size: 0.78rem; color: var(--text-muted); }
-    .wishlist-bottom-info strong { font-size: 1.05rem; color: var(--accent-primary); }
-    .wishlist-bottom-rent-btn { width: auto; min-width: 210px; margin-top: 0; }
-
-    .tx-history-list { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
-    .tx-card { background: rgba(14, 12, 10, 0.95); border: 1px solid var(--border-brown); border-radius: 10px; padding: 16px 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); }
-    .tx-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(140, 98, 57, 0.3); padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
-    .tx-order-meta { display: flex; align-items: center; gap: 12px; }
-    .tx-order-badge { font-family: monospace; font-size: 0.9rem; font-weight: 700; color: var(--text-cream); background: rgba(40, 32, 24, 0.9); border: 1px solid var(--border-brown); padding: 3px 10px; border-radius: 4px; }
-    .tx-date-text { font-size: 0.8rem; color: var(--text-muted); }
-    .tx-status-pill { font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 4px; letter-spacing: 0.5px; }
-    .tx-status-active { background: rgba(75, 181, 67, 0.18); border: 1px solid var(--status-ok); color: var(--status-ok); }
-    .tx-status-expired { background: rgba(140, 98, 57, 0.2); border: 1px solid var(--border-brown); color: var(--text-muted); }
-    .tx-card-body { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .tx-book-thumb { width: 62px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(140, 98, 57, 0.5); flex-shrink: 0; }
-    .tx-book-details { flex: 1; min-width: 220px; }
-    .tx-book-title { font-size: 1.02rem; font-weight: 700; color: var(--text-cream); margin-bottom: 3px; }
-    .tx-book-sub { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 8px; }
-    .tx-schedule-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-muted); }
-    .tx-schedule-row strong { color: var(--text-cream); }
-    .tx-price-col { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 130px; }
-    .tx-price-label { font-size: 0.74rem; color: var(--text-muted); }
-    .tx-price-val { font-size: 1.2rem; color: var(--accent-primary); font-weight: 700; }
-    .tx-immutable-tag { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
-
-    .tx-modal-overlay { position: fixed; inset: 0; background: rgba(5, 4, 4, 0.86); backdrop-filter: blur(4px); z-index: 2500; display: none; align-items: center; justify-content: center; padding: 20px; }
-    .tx-modal-overlay.open { display: flex; }
-    .tx-modal-box { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+    /* Modal Overlay */
+    .tx-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 4, 0.86);
+      backdrop-filter: blur(4px);
+      z-index: 2500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .tx-modal-overlay.open {
+      display: flex;
+    }
+    .tx-modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body class="catalog-mode">
+  <!-- Overlay -->
   <div class="overlay" id="side-overlay" onclick="toggleSideNav()"></div>
 
+  <!-- Side Navigation Menu -->
   <div class="side-nav" id="side-drawer">
     <div class="side-nav-header">
       <div class="side-nav-brand">
@@ -401,18 +1689,34 @@
       <button type="button" class="close-nav-btn" onclick="toggleSideNav()">×</button>
     </div>
     <div class="side-nav-links">
-      <div class="side-nav-item active" id="nav-item-collection" onclick="navigateTo('collection')"><span>Book Collection</span></div>
-      <div class="side-nav-item" id="nav-item-library" onclick="navigateTo('library')"><span>Library</span></div>
-      <div class="side-nav-item" id="nav-item-wishlist" onclick="navigateTo('wishlist')"><span>Wishlist</span></div>
-      <div class="side-nav-item" id="nav-item-transactions" onclick="navigateTo('transactions')"><span>Transactions</span></div>
+      <div class="side-nav-item active" id="nav-item-collection" onclick="navigateTo('collection')">
+        <span>Book Collection</span>
+      </div>
+      <div class="side-nav-item" id="nav-item-library" onclick="navigateTo('library')">
+        <span>Library</span>
+      </div>
+      <div class="side-nav-item" id="nav-item-wishlist" onclick="navigateTo('wishlist')">
+        <span>Wishlist</span>
+      </div>
+      <div class="side-nav-item" id="nav-item-transactions" onclick="navigateTo('transactions')">
+        <span>Transactions</span>
+      </div>
       <div class="side-nav-item" id="nav-item-notification" onclick="navigateTo('notification')">
         <span>Notification</span>
         <span class="nav-unread-dot" id="side-notif-dot"></span>
       </div>
-      <div class="side-nav-item" id="nav-item-profile" onclick="navigateTo('profile')"><span>My Profile</span></div>
-      <div class="side-nav-item" id="nav-item-upload" onclick="navigateTo('upload')"><span>Upload Book</span></div>
-      <div class="side-nav-item" id="nav-item-setting" onclick="navigateTo('setting')"><span>Settings</span></div>
-      <div class="side-nav-item logout-row" onclick="logout()"><span>Log out</span></div>
+      <div class="side-nav-item" id="nav-item-profile" onclick="navigateTo('profile')">
+        <span>My Profile</span>
+      </div>
+      <div class="side-nav-item" id="nav-item-upload" onclick="navigateTo('upload')">
+        <span>Upload Book</span>
+      </div>
+      <div class="side-nav-item" id="nav-item-setting" onclick="navigateTo('setting')">
+        <span>Settings</span>
+      </div>
+      <div class="side-nav-item logout-row" onclick="logout()">
+        <span>Log out</span>
+      </div>
     </div>
   </div>
 
@@ -421,7 +1725,7 @@
   <script>
     const loggedInUser = sessionStorage.getItem('loggedInUser');
     if (!loggedInUser) {
-      window.location.href = '../main/login.html';
+      window.location.replace('../main/index.html');
     }
 
     const STORAGE_KEY = `haraya_lib_${loggedInUser}`;
@@ -574,21 +1878,143 @@
     let lastKnownMinorState = getCurrentAgeState().isMinor;
 
     const BUILTIN_DEFAULT_BOOKS = [
-      { id: 1, bookId: 'BK-001', title: 'Noli Me Tángere', author: 'José Rizal', genre: 'Classic', category: 'Classic', published: '1887', mature: false, available: true, cover: DEFAULT_COVER, desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines through the homecoming of Crisostomo Ibarra." },
-      { id: 2, bookId: 'BK-002', title: 'El Filibusterismo', author: 'José Rizal', genre: 'Classic', category: 'Classic', published: '1891', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400', desc: 'The darker, revolutionary sequel to Noli Me Tángere following the mysterious jeweler Simoun as he plots to upend colonial society.' },
-      { id: 3, bookId: 'BK-003', title: 'Florante at Laura', author: 'Francisco Balagtas', genre: 'Poetry', category: 'Poetry', published: '1838', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400', desc: 'A masterwork of Tagalog metrical romance (awit) chronicling love, betrayal, and justice in the kingdom of Albania.' },
-      { id: 4, bookId: 'BK-004', title: 'Ibong Adarna', author: 'José de la Cruz', genre: 'Folklore', category: 'Folklore', published: '1850', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400', desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird whose song cures the king.' },
-      { id: 5, bookId: 'BK-005', title: 'Mga Ibong Mandaragit', author: 'Amado V. Hernandez', genre: 'Historical Fiction', category: 'Historical Fiction', published: '1969', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400', desc: 'A powerful socio-political novel set after World War II exploring agrarian reform, social justice, and national awakening.' },
-      { id: 6, bookId: 'BK-006', title: "Dekada '70", author: 'Lualhati Bautista', genre: 'History', category: 'History', published: '1983', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400', desc: 'The story of Amanda Bartolome and her family navigating love, conscience, and awakening during the Martial Law era in the 1970s.' },
-      { id: 7, bookId: 'BK-007', title: 'Banaag at Sikat', author: 'Lope K. Santos', genre: 'Classic', category: 'Classic', published: '1906', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400', desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements and social consciousness.' },
-      { id: 8, bookId: 'BK-008', title: 'Po-on (Dusk)', author: 'F. Sionil José', genre: 'Historical Fiction', category: 'Historical Fiction', published: '1984', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1481627834876-67833e8f5570?auto=format&fit=crop&q=80&w=400', desc: "The opening novel of the Rosales Saga following Istak Samson and his family's flight across Luzon during the late 1800s." },
-      { id: 9, bookId: 'BK-009', title: 'Smaller and Smaller Circles', author: 'F.H. Batacan', genre: 'Mystery', category: 'Mystery', published: '2002', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400', desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila in this award-winning crime novel.' },
-      { id: 10, bookId: 'BK-010', title: 'Ilustrado', author: 'Miguel Syjuco', genre: 'Contemporary', category: 'Contemporary', published: '2008', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400', desc: "A literary mystery spanning 150 years of Philippine history as a young writer investigates his mentor's sudden death." }
+      {
+        id: 1,
+        bookId: 'BK-001',
+        title: 'Noli Me Tangere',
+        author: 'José Rizal',
+        genre: 'Classic',
+        category: 'Classic',
+        published: '1887',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400',
+        desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines through the homecoming of Crisostomo Ibarra."
+      },
+      {
+        id: 2,
+        bookId: 'BK-002',
+        title: 'El Filibusterismo',
+        author: 'José Rizal',
+        genre: 'Classic',
+        category: 'Classic',
+        published: '1891',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400',
+        desc: 'The darker, revolutionary sequel to Noli Me Tangere following the mysterious jeweler Simoun as he plots to upend colonial society.'
+      },
+      {
+        id: 3,
+        bookId: 'BK-003',
+        title: 'Florante at Laura',
+        author: 'Francisco Balagtas',
+        genre: 'Poetry',
+        category: 'Poetry',
+        published: '1838',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400',
+        desc: 'A masterwork of Tagalog metrical romance (awit) chronicling love, betrayal, and justice in the kingdom of Albania.'
+      },
+      {
+        id: 4,
+        bookId: 'BK-004',
+        title: 'Ibong Adarna',
+        author: 'José de la Cruz',
+        genre: 'Folklore',
+        category: 'Folklore',
+        published: '1850',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400',
+        desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird whose song cures the king.'
+      },
+      {
+        id: 5,
+        bookId: 'BK-005',
+        title: 'Mga Ibong Mandaragit',
+        author: 'Amado V. Hernandez',
+        genre: 'Historical Fiction',
+        category: 'Historical Fiction',
+        published: '1969',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400',
+        desc: 'A powerful socio-political novel set after World War II exploring agrarian reform, social justice, and national awakening.'
+      },
+      {
+        id: 6,
+        bookId: 'BK-006',
+        title: "Dekada '70",
+        author: 'Lualhati Bautista',
+        genre: 'History',
+        category: 'History',
+        published: '1983',
+        mature: true,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400',
+        desc: 'The story of Amanda Bartolome and her family navigating love, conscience, and awakening during the Martial Law era in the 1970s.'
+      },
+      {
+        id: 7,
+        bookId: 'BK-007',
+        title: 'Banaag at Sikat',
+        author: 'Lope K. Santos',
+        genre: 'Classic',
+        category: 'Classic',
+        published: '1906',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400',
+        desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements and social consciousness.'
+      },
+      {
+        id: 8,
+        bookId: 'BK-008',
+        title: 'Po-on (Dusk)',
+        author: 'F. Sionil José',
+        genre: 'Historical Fiction',
+        category: 'Historical Fiction',
+        published: '1984',
+        mature: false,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&q=80&w=400',
+        desc: "The opening novel of the Rosales Saga following Istak Samson and his family's flight across Luzon during the late 1800s."
+      },
+      {
+        id: 9,
+        bookId: 'BK-009',
+        title: 'Smaller and Smaller Circles',
+        author: 'F.H. Batacan',
+        genre: 'Mystery',
+        category: 'Mystery',
+        published: '2002',
+        mature: true,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400',
+        desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila in this award-winning crime novel.'
+      },
+      {
+        id: 10,
+        bookId: 'BK-010',
+        title: 'Ilustrado',
+        author: 'Miguel Syjuco',
+        genre: 'Contemporary',
+        category: 'Contemporary',
+        published: '2008',
+        mature: true,
+        available: true,
+        cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400',
+        desc: "A literary mystery spanning 150 years of Philippine history as a young writer investigates his mentor's sudden death."
+      }
     ];
 
     function ensureCatalogBooksLoaded() {
       let current = typeof getCatalog === 'function' ? getCatalog() : [];
-      if (Array.isArray(current) && current.length > 0) return current;
+      if (Array.isArray(current) && current.length > 0) {
+        return current;
+      }
       try {
         const savedRaw = localStorage.getItem('haraya_catalog_data') || localStorage.getItem('haraya_books');
         if (savedRaw) {
@@ -601,7 +2027,9 @@
       } catch (e) {}
       try {
         localStorage.setItem('haraya_catalog_data', JSON.stringify(BUILTIN_DEFAULT_BOOKS));
-        if (typeof saveCatalog === 'function') saveCatalog(BUILTIN_DEFAULT_BOOKS);
+        if (typeof saveCatalog === 'function') {
+          saveCatalog(BUILTIN_DEFAULT_BOOKS);
+        }
       } catch (e) {}
       const origGetCatalog = window.getCatalog;
       window.getCatalog = function () {
@@ -623,7 +2051,10 @@
         const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return { rentals: [], wishlist: [] };
+      return {
+        rentals: [],
+        wishlist: []
+      };
     }
 
     let userLib = loadUserLibrary();
@@ -684,6 +2115,7 @@
       if (profDrop && !e.target.closest('#profile-wrapper')) profDrop.classList.remove('open');
     });
 
+    /* ================= EXPANDABLE SEARCH LOGIC (HOME PAGE ONLY) ================= */
     window.toggleSearchBar = function () {
       if (currentView !== 'collection') return;
       isSearchOpen = !isSearchOpen;
@@ -820,6 +2252,7 @@
       }
     }
 
+    /* ================= AUTHOR BIO MODAL (READER VIEW) ================= */
     window.openReaderAuthorModal = function (authorName) {
       const cleanName = String(authorName || '').trim();
       if (!cleanName) return;
@@ -829,7 +2262,9 @@
       } catch (e) {}
       const prof = profilesMap[cleanName.toLowerCase()] || {};
       const catalog = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
-      const authorBooks = catalog.filter((b) => String(b.author || '').trim().toLowerCase() === cleanName.toLowerCase());
+      const authorBooks = catalog.filter(
+        (b) => String(b.author || '').trim().toLowerCase() === cleanName.toLowerCase()
+      );
 
       let modal = document.getElementById('reader-author-modal');
       if (!modal) {
@@ -846,7 +2281,7 @@
             <div>
               <h3 style="color:var(--accent-primary); font-size:1.15rem; margin:0;">${escapeSettingHTML(cleanName)}</h3>
               <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">
-                ${escapeSettingHTML(prof.era || 'Philippine Literature')}
+                ${escapeSettingHTML(prof.era || 'Philippine Literature Author')}
                 ${prof.featured ? ' • <strong style="color:#7ee276;">Featured Author</strong>' : ''}
               </div>
             </div>
@@ -883,9 +2318,12 @@
       modal.classList.add('open');
     };
 
+    /* ================= MAIN APP RENDER ================= */
     function renderApp() {
       ensureCatalogBooksLoaded();
-      if (typeof syncRentalExpirations === 'function') syncRentalExpirations();
+      if (typeof syncRentalExpirations === 'function') {
+        syncRentalExpirations();
+      }
       const ageState = getCurrentAgeState();
       lastKnownMinorState = ageState.isMinor;
       const guardianUnlocked = isGuardianUnlockedForCurrentUser();
@@ -946,7 +2384,7 @@
 
       if (currentView === 'collection') {
         renderHomeCollection();
-      } else if (currentView === 'library' && typeof renderLibraryPage === 'function') {
+      } else if (currentView === 'library') {
         renderLibraryPage();
       } else if (currentView === 'wishlist' && typeof renderWishlistPage === 'function') {
         renderWishlistPage();
@@ -996,13 +2434,22 @@
       if (isSearchOpen || q.length > 0) {
         const matched = allBooks.filter((b) => {
           if (!q) return true;
-          if (searchScope === 'title') return String(b.title || '').toLowerCase().includes(q);
-          if (searchScope === 'genre') return String(b.genre || b.category || '').toLowerCase().includes(q);
-          if (searchScope === 'author') return String(b.author || '').toLowerCase().includes(q);
+          if (searchScope === 'title') {
+            return String(b.title || '').toLowerCase().includes(q);
+          }
+          if (searchScope === 'genre') {
+            return String(b.genre || b.category || '').toLowerCase().includes(q);
+          }
+          if (searchScope === 'author') {
+            return String(b.author || '').toLowerCase().includes(q);
+          }
           return true;
         });
         const scopeTitle = searchScope.charAt(0).toUpperCase() + searchScope.slice(1);
-        const headerLabel = q ? `Search Results by ${scopeTitle}: "${escapeSettingHTML(searchQuery)}"` : `Browse by ${scopeTitle}`;
+        const headerLabel = q
+          ? `Search Results by ${scopeTitle}: "${escapeSettingHTML(searchQuery)}"`
+          : `Browse by ${scopeTitle}`;
+
         container.innerHTML = `
           <div class="section-header-row">
             <div class="section-title-group">
@@ -1023,8 +2470,12 @@
       }
 
       let html = '';
-      if (typeof renderCurrentReadsSection === 'function') html += renderCurrentReadsSection(allBooks);
-      if (typeof renderTopPicksSection === 'function') html += renderTopPicksSection(allBooks);
+      if (typeof renderCurrentReadsSection === 'function') {
+        html += renderCurrentReadsSection(allBooks);
+      }
+      if (typeof renderTopPicksSection === 'function') {
+        html += renderTopPicksSection(allBooks);
+      }
       html += `
         <div class="section-header-row">
           <div class="section-title-group">
@@ -1036,7 +2487,11 @@
       if (!allBooks.length) {
         html += `<p style="color:#bfa181; text-align:center; padding:30px;">No available books found in the catalog.</p>`;
       } else {
-        html += `<div class="books-full-grid">${allBooks.map((b) => buildBookCardHTML(b)).join('')}</div>`;
+        html += `
+          <div class="books-full-grid">
+            ${allBooks.map((b) => buildBookCardHTML(b)).join('')}
+          </div>
+        `;
       }
       container.innerHTML = html;
     }
@@ -1049,8 +2504,10 @@
     function renderLibraryPage() {
       const container = document.getElementById('dynamic-content');
       const catalog = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
-      const activeBooks = typeof getActiveRentedBooksForUser === 'function' ? getActiveRentedBooksForUser(catalog) : [];
-      const expiredBooks = typeof getExpiredRentedBooksForUser === 'function' ? getExpiredRentedBooksForUser(catalog) : [];
+      const activeBooks =
+        typeof getActiveRentedBooksForUser === 'function' ? getActiveRentedBooksForUser(catalog) : [];
+      const expiredBooks =
+        typeof getExpiredRentedBooksForUser === 'function' ? getExpiredRentedBooksForUser(catalog) : [];
 
       container.innerHTML = `
         <div class="section-heading">Library Management</div>
@@ -1059,7 +2516,7 @@
         </div>
         ${
           !activeBooks.length
-            ? `<p style="color:#bfa181; padding:10px 0 20px;">No active rentals found.</p>`
+            ? `<p style="color: #bfa181; padding: 10px 0 20px;">No active rentals found.</p>`
             : `<div class="books-full-grid">${activeBooks.map((b) => buildBookCardHTML(b, 'Active Rent', 'Read ↗')).join('')}</div>`
         }
         <div class="section-header-row" style="margin-top: 30px;">
@@ -1067,7 +2524,7 @@
         </div>
         ${
           !expiredBooks.length
-            ? `<p style="color:#bfa181; padding:10px 0 20px;">No expired rentals found.</p>`
+            ? `<p style="color: #bfa181; padding: 10px 0 20px;">No expired rentals found.</p>`
             : `<div class="books-full-grid">${expiredBooks
                 .map((b) => {
                   const bkKey = String(b.bookId || b.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -1092,6 +2549,7 @@
       `;
     }
 
+    /* ================= SETTINGS: MATURE CONTENT RESTRICTION & INCIDENT REPORT ================= */
     function escapeSettingHTML(str) {
       const div = document.createElement('div');
       div.textContent = String(str === undefined || str === null ? '' : str);
@@ -1108,16 +2566,25 @@
       const fb = document.getElementById('mg-settings-feedback');
 
       if (!fn || !ln || !dob || !pin) {
-        if (fb) { fb.style.color = 'var(--status-err)'; fb.innerText = 'Please complete all minor details and set a Guardian PIN.'; }
+        if (fb) {
+          fb.style.color = 'var(--status-err)';
+          fb.innerText = 'Please complete all minor details and set a Guardian PIN.';
+        }
         return;
       }
       if (!/^\d{4,6}$/.test(pin)) {
-        if (fb) { fb.style.color = 'var(--status-err)'; fb.innerText = 'Guardian PIN must be 4 to 6 numeric digits.'; }
+        if (fb) {
+          fb.style.color = 'var(--status-err)';
+          fb.innerText = 'Guardian PIN must be 4 to 6 numeric digits.';
+        }
         return;
       }
       const minorAge = calculateAgeFromDOB(dob);
       if (minorAge === null || minorAge < 1 || minorAge >= 18) {
-        if (fb) { fb.style.color = 'var(--status-err)'; fb.innerText = 'Minor must be under 18 years old to activate Minor + Guardian mode.'; }
+        if (fb) {
+          fb.style.color = 'var(--status-err)';
+          fb.innerText = 'Minor must be under 18 years old to activate Minor + Guardian mode.';
+        }
         return;
       }
 
@@ -1175,11 +2642,14 @@
       sessionStorage.removeItem(`haraya_guardian_unlocked_${loggedInUser}`);
       sessionStorage.removeItem(`haraya_guardian_unlocked_${cleanUser}`);
 
-      const msg = "Mature content restriction enabled! Account updated to MINOR + Guardian's Credentials.";
       if (typeof window.renderSettingsSuite === 'function') {
-        window.renderSettingsSuite(msg);
+        window.renderSettingsSuite(
+          "Mature content restriction enabled! Account updated to MINOR + Guardian's Credentials."
+        );
       } else {
-        renderSettingPage(msg);
+        renderSettingPage(
+          "Mature content restriction enabled! Account updated to MINOR + Guardian's Credentials."
+        );
       }
     };
 
@@ -1195,8 +2665,9 @@
         const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         if (Array.isArray(parsed)) list = parsed;
-      } catch (e) { list = []; }
-
+      } catch (e) {
+        list = [];
+      }
       return list
         .filter((r) => {
           if (!r) return false;
@@ -1216,51 +2687,48 @@
       const category = (catEl ? catEl.value : 'General Issue').trim();
       const subject = (subjEl ? subjEl.value : '').trim();
       const description = (descEl ? descEl.value : '').trim();
-
       if (!subject || !description) {
-        if (fbEl) { fbEl.style.color = 'var(--status-err)'; fbEl.innerText = 'Please enter both a subject and a description of the incident.'; }
+        if (fbEl) {
+          fbEl.style.color = 'var(--status-err)';
+          fbEl.innerText = 'Please enter both a subject and a description of the incident.';
+        }
         return;
       }
-
       const cust =
         typeof getCheckoutCustomerInfo === 'function'
           ? getCheckoutCustomerInfo()
           : { customerId: 'CUST-001', username: loggedInUser || 'Customer', fullName: 'Customer' };
-
       let allReports = [];
       try {
         const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         if (Array.isArray(parsed)) allReports = parsed;
-      } catch (e) { allReports = []; }
-
+      } catch (e) {
+        allReports = [];
+      }
       const maxNum = allReports.reduce((max, r) => {
         const n = parseInt(String((r && r.reportId) || '').replace(/\D/g, ''), 10) || 0;
         return Math.max(max, n);
       }, 0);
       const nextReportId = `INC-${String(maxNum + 1).padStart(3, '0')}`;
-
       allReports.unshift({
         reportId: nextReportId,
         customerId: cust.customerId,
         username: String(cust.username || loggedInUser || '').replace(/^@+/, ''),
         customerName: cust.fullName,
-        category,
-        subject,
-        description,
+        category: category,
+        subject: subject,
+        description: description,
         submittedAt: Date.now(),
         status: 'OPEN'
       });
-
       try {
         localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(allReports));
       } catch (e) {}
-
-      const msg = `Incident report ${nextReportId} has been sent to the backend team.`;
       if (typeof window.renderSettingsSuite === 'function') {
-        window.renderSettingsSuite(msg);
+        window.renderSettingsSuite(`Incident report ${nextReportId} has been sent to the backend team.`);
       } else {
-        renderSettingPage(msg);
+        renderSettingPage(`Incident report ${nextReportId} has been sent to the backend team.`);
       }
     };
 
@@ -1269,7 +2737,8 @@
       if (!container) return;
       const myReports = getMyIncidentReports();
       const currentRec = typeof getCurrentUserRecord === 'function' ? getCurrentUserRecord() : null;
-      const isAdultOnly = currentRec && String(currentRec.accountTypeLabel || '').toUpperCase() === 'ADULT';
+      const isAdultOnly =
+        currentRec && String(currentRec.accountTypeLabel || '').toUpperCase() === 'ADULT';
 
       const matureRestrictionPanelHTML = isAdultOnly
         ? `
@@ -1321,7 +2790,11 @@
 
       container.innerHTML = `
         <div class="section-heading">Settings</div>
-        ${statusMessage ? `<div style="color: var(--status-ok); font-size: 0.85rem; font-weight: 600; margin-top: 12px;">${escapeSettingHTML(statusMessage)}</div>` : ''}
+        ${
+          statusMessage
+            ? `<div style="color: var(--status-ok); font-size: 0.85rem; font-weight: 600; margin-top: 12px;">${escapeSettingHTML(statusMessage)}</div>`
+            : ''
+        }
         ${matureRestrictionPanelHTML}
         <div class="settings-incident-grid">
           <div class="portal-box">
@@ -1354,30 +2827,42 @@
           </div>
           <div class="portal-box">
             <h3 style="color: var(--accent-primary); font-size: 1.08rem; margin-bottom: 6px;">My Submitted Reports (${myReports.length})</h3>
-            <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 14px;">Track the status of reports you have sent.</p>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 14px;">
+              Track the status of reports you have sent.
+            </p>
             ${
               myReports.length === 0
-                ? `<p style="color:#bfa181; font-size:0.84rem; padding:12px 0;">You have not submitted any incident reports yet.</p>`
-                : `<div class="my-incident-list">${myReports
-                    .map((r) => {
-                      const stUpper = String(r.status || 'OPEN').toUpperCase();
-                      const stLabel = stUpper === 'IN_REVIEW' ? 'In Review' : stUpper === 'RESOLVED' ? 'Resolved' : 'Open';
-                      const dateText = r.submittedAt
-                        ? new Date(r.submittedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
-                        : '';
-                      return `
-                        <div class="my-incident-item">
-                          <div class="my-incident-top">
-                            <strong style="font-family:monospace; font-size:0.8rem; color:var(--text-cream);">${escapeSettingHTML(r.reportId)}</strong>
-                            <span class="my-incident-badge">${escapeSettingHTML(stLabel)}</span>
+                ? `<p style="color: #bfa181; font-size: 0.84rem; padding: 12px 0;">You have not submitted any incident reports yet.</p>`
+                : `<div class="my-incident-list">
+                    ${myReports
+                      .map((r) => {
+                        const stUpper = String(r.status || 'OPEN').toUpperCase();
+                        const stLabel =
+                          stUpper === 'IN_REVIEW' ? 'In Review' : stUpper === 'RESOLVED' ? 'Resolved' : 'Open';
+                        const dateText = r.submittedAt
+                          ? new Date(r.submittedAt).toLocaleString('en-PH', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                              hour: 'numeric',
+                              minute: '2-digit',
+                              hour12: true
+                            })
+                          : '';
+                        return `
+                          <div class="my-incident-item">
+                            <div class="my-incident-top">
+                              <strong style="font-family: monospace; font-size: 0.8rem; color: var(--text-cream);">${escapeSettingHTML(r.reportId)}</strong>
+                              <span class="my-incident-badge">${escapeSettingHTML(stLabel)}</span>
+                            </div>
+                            <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-cream); margin-bottom: 3px;">${escapeSettingHTML(r.subject)}</div>
+                            <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 6px;">${escapeSettingHTML(r.category)} • ${escapeSettingHTML(dateText)}</div>
+                            <div style="font-size: 0.82rem; color: #d8d3c8; line-height: 1.45; white-space: pre-wrap;">${escapeSettingHTML(r.description)}</div>
                           </div>
-                          <div style="font-weight:700; font-size:0.9rem; color:var(--text-cream); margin-bottom:3px;">${escapeSettingHTML(r.subject)}</div>
-                          <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:6px;">${escapeSettingHTML(r.category)} • ${escapeSettingHTML(dateText)}</div>
-                          <div style="font-size:0.82rem; color:#d8d3c8; line-height:1.45; white-space:pre-wrap;">${escapeSettingHTML(r.description)}</div>
-                        </div>
-                      `;
-                    })
-                    .join('')}</div>`
+                        `;
+                      })
+                      .join('')}
+                  </div>`
             }
           </div>
         </div>
@@ -1421,8 +2906,12 @@
 
     setInterval(async () => {
       const upgraded = await checkMinorTurns18AutoUpgrade();
-      if (typeof syncRentalExpirations === 'function') syncRentalExpirations();
-      if (typeof updateNotifBadge === 'function') updateNotifBadge();
+      if (typeof syncRentalExpirations === 'function') {
+        syncRentalExpirations();
+      }
+      if (typeof updateNotifBadge === 'function') {
+        updateNotifBadge();
+      }
       const ageState = getCurrentAgeState();
       const ageStatusChanged = ageState.isMinor !== lastKnownMinorState;
       lastKnownMinorState = ageState.isMinor;
@@ -1434,17 +2923,22 @@
         (bookModal && bookModal.classList.contains('open')) ||
         (txModal && txModal.classList.contains('open')) ||
         (activationModal && activationModal.classList.contains('open'));
-      const isTypingInSearch = document.activeElement && document.activeElement.id === 'expandable-search-input';
+      const isTypingInSearch =
+        document.activeElement && document.activeElement.id === 'expandable-search-input';
 
       if (upgraded || ageStatusChanged) {
         renderApp();
-      } else if (!isAnyModalOpen && !isTypingInSearch && (currentView === 'collection' || currentView === 'library' || currentView === 'transactions')) {
+      } else if (
+        !isAnyModalOpen &&
+        !isTypingInSearch &&
+        (currentView === 'collection' || currentView === 'library' || currentView === 'transactions')
+      ) {
         renderApp();
       }
     }, 30000);
   </script>
 </body>
 </html>
-``` [cite: 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467]
+```[cite: 399, 435, 438, 439, 466]
 
-Reply **next** for the final file, **File 6 of 6 (`main/login.html`)**.
+Reply **next** for **File 2 of 2 (`frontend/settings-suite.js`)** with the lighter blur values for faster scrolling and clicking.
