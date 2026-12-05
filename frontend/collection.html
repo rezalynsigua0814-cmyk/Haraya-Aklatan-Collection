@@ -303,7 +303,7 @@
       background: rgba(14, 12, 10, 0.95);
       border: 1px solid var(--border-brown);
       border-radius: 8px;
-      padding: 24px;
+      padding: 20px 24px;
     }
     .profile-avatar-large {
       width: 110px;
@@ -407,12 +407,12 @@
       color: var(--text-cream);
     }
 
-    /* SUB-BAR: SIDE DRAWER TOGGLE + EXPANDABLE SEARCH (HOME ONLY) */
+    /* SUB-BAR: SIDE DRAWER TOGGLE + PAGE TITLE / EXPANDABLE SEARCH */
     .sub-nav-bar {
       padding: 14px 40px 0;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
     }
     .menu-toggle-btn,
@@ -444,14 +444,25 @@
       font-weight: 700;
       color: var(--accent-primary);
       letter-spacing: 0.4px;
-      line-height: 1;
+      line-height: 1.1;
     }
+
+    /* PREVENT DOUBLED HEADINGS ON NON-COLLECTION VIEWS */
+    body.non-collection-view #dynamic-content > .section-heading,
+    body.non-collection-view #dynamic-content > .section-header-row,
+    body.non-collection-view #dynamic-content > h2:first-child,
+    body.non-collection-view #dynamic-content .portal-box > .section-header-row:first-child,
+    body.non-collection-view #dynamic-content .portal-box > h2:first-child,
+    body.non-collection-view #dynamic-content .portal-box > h3:first-child {
+      display: none !important;
+    }
+
     .library-tab-bar {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border-brown);
       flex-wrap: wrap;
     }
@@ -459,10 +470,10 @@
       background: rgba(25, 22, 18, 0.92);
       border: 1px solid var(--border-brown);
       color: var(--text-muted);
-      padding: 9px 18px;
+      padding: 8px 16px;
       border-radius: 7px;
       font-family: 'Montserrat', sans-serif;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -595,8 +606,8 @@
     .side-nav {
       position: fixed;
       top: 0;
-      left: -290px;
-      width: 290px;
+      left: -296px;
+      width: 296px;
       height: 100%;
       background: #0b0a09;
       border-right: 1px solid var(--border-brown);
@@ -615,7 +626,7 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border-brown);
-      padding: 16px 20px;
+      padding: 14px 18px;
       background: #080707;
     }
     .side-nav-brand {
@@ -624,12 +635,12 @@
       gap: 10px;
     }
     .side-nav-brand img {
-      height: 42px;
+      height: 38px;
       width: auto;
     }
     .side-nav-brand span {
       font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: var(--accent-primary);
     }
     .close-nav-btn {
@@ -642,10 +653,72 @@
     .close-nav-btn:hover {
       color: var(--accent-primary);
     }
+
+    /* SIDEBAR PROFILE HEADER CARD */
+    .drawer-profile-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 18px;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.45);
+      background: rgba(24, 19, 15, 0.92);
+    }
+    .drawer-profile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-primary);
+      background: rgba(38, 29, 23, 0.95);
+      color: var(--accent-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .drawer-profile-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .drawer-profile-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .drawer-customer-id {
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+    .drawer-username {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 1px 0 3px;
+    }
+    .drawer-view-profile-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text-muted);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .drawer-view-profile-btn:hover {
+      color: var(--accent-primary);
+    }
+
     .side-nav-links {
       display: flex;
       flex-direction: column;
-      padding-top: 10px;
+      padding-top: 8px;
       overflow-y: auto;
       flex: 1;
     }
@@ -653,10 +726,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 15px 26px;
+      padding: 13px 22px;
       color: var(--text-muted);
       text-decoration: none;
-      font-size: 0.96rem;
+      font-size: 0.92rem;
       font-weight: 600;
       border-left: 4px solid transparent;
       transition: all 0.2s ease;
@@ -708,8 +781,8 @@
     .catalog-wrapper {
       width: 100%;
       max-width: 100%;
-      margin: 14px 0 0;
-      padding: 0 40px 60px;
+      margin: 12px 0 0;
+      padding: 0 40px 56px;
     }
     .restriction-banner {
       background: rgba(40, 25, 20, 0.95);
@@ -725,12 +798,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 24px 0 12px;
+      margin: 22px 0 10px;
       border-bottom: 1px solid var(--border-brown);
       padding-bottom: 8px;
     }
     .section-header-row:first-child {
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .section-title-group {
       display: flex;
@@ -773,11 +846,11 @@
     /* HORIZONTAL SCROLL */
     .horizontal-scroll {
       display: flex;
-      gap: 22px;
+      gap: 20px;
       overflow-x: auto;
-      padding: 30px 18px 28px;
-      margin-top: -14px;
-      margin-bottom: 12px;
+      padding: 24px 14px 22px;
+      margin-top: -10px;
+      margin-bottom: 10px;
     }
     .horizontal-scroll::-webkit-scrollbar {
       height: 9px;
@@ -804,19 +877,19 @@
     /* MAXIMIZED RESPONSIVE GRID */
     .books-full-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-      gap: 20px;
-      padding: 18px 10px 24px;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 18px;
+      padding: 12px 4px 16px;
       width: 100%;
     }
     .book-card-ref {
-      width: 230px;
-      min-width: 230px;
-      max-width: 230px;
+      width: 220px;
+      min-width: 220px;
+      max-width: 220px;
       background: rgba(22, 18, 15, 0.96);
       border: 1px solid var(--border-brown);
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -831,15 +904,15 @@
       max-width: none;
     }
     .book-card-ref:hover {
-      transform: translateY(-6px) scale(1.045);
+      transform: translateY(-5px) scale(1.03);
       border-color: var(--accent-primary);
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 14px var(--accent-glow);
       z-index: 5;
     }
     .shelf-badge {
       position: absolute;
-      top: 22px;
-      left: 22px;
+      top: 20px;
+      left: 20px;
       background: rgba(12, 11, 10, 0.92);
       border: 1px solid var(--accent-primary);
       color: var(--accent-primary);
@@ -852,11 +925,12 @@
     }
     .book-cover-frame {
       width: 100%;
-      height: 280px;
+      aspect-ratio: 3 / 4;
+      max-height: 255px;
       background: #151310;
       border-radius: 8px;
       overflow: hidden;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       border: 1px solid rgba(140, 98, 57, 0.4);
     }
     .book-cover-img {
@@ -869,7 +943,7 @@
       transform: scale(1.04);
     }
     .card-title-text {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--text-cream);
       margin-bottom: 2px;
@@ -880,6 +954,7 @@
     .card-author-text {
       font-size: 0.8rem;
       color: var(--text-muted);
+      text-decoration: none;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1727,6 +1802,22 @@
       </div>
       <button type="button" class="close-nav-btn" onclick="toggleSideNav()">×</button>
     </div>
+
+    <!-- 1. Profile Icon, Customer ID, Username & View My Profile -->
+    <div class="drawer-profile-header" id="drawer-profile-header">
+      <div class="drawer-profile-icon" id="drawer-profile-avatar">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <div class="drawer-profile-meta">
+        <div class="drawer-customer-id" id="drawer-customer-id">ID: —</div>
+        <div class="drawer-username" id="drawer-username">@reader</div>
+        <button type="button" class="drawer-view-profile-btn" onclick="navigateTo('profile')">View My Profile</button>
+      </div>
+    </div>
+
     <div class="side-nav-links">
       <div class="side-nav-item active" id="nav-item-collection" onclick="navigateTo('collection')">
         <span>Book Collection</span>
@@ -1737,21 +1828,18 @@
       <div class="side-nav-item" id="nav-item-wishlist" onclick="navigateTo('wishlist')">
         <span>Wishlist</span>
       </div>
-      <div class="side-nav-item" id="nav-item-transactions" onclick="navigateTo('transactions')">
-        <span>Transactions</span>
-      </div>
       <div class="side-nav-item" id="nav-item-notification" onclick="navigateTo('notification')">
         <span>Notification</span>
         <span class="nav-unread-dot" id="side-notif-dot"></span>
       </div>
-      <div class="side-nav-item" id="nav-item-profile" onclick="navigateTo('profile')">
-        <span>My Profile</span>
+      <div class="side-nav-item" id="nav-item-transactions" onclick="navigateTo('transactions')">
+        <span>Transaction</span>
       </div>
       <div class="side-nav-item" id="nav-item-upload" onclick="navigateTo('upload')">
         <span>Upload Book</span>
       </div>
       <div class="side-nav-item" id="nav-item-setting" onclick="navigateTo('setting')">
-        <span>Settings</span>
+        <span>Setting</span>
       </div>
       <div class="side-nav-item logout-row" onclick="logout()">
         <span>Log out</span>
@@ -2085,10 +2173,26 @@
 
     ensureCatalogBooksLoaded();
 
+    function getActiveCustomerIdForStorage() {
+      const cust =
+        typeof getCheckoutCustomerInfo === 'function'
+          ? getCheckoutCustomerInfo()
+          : { customerId: sessionStorage.getItem('loggedInCustomerId') || '', username: loggedInUser || '' };
+      return String(cust.customerId || sessionStorage.getItem('loggedInCustomerId') || loggedInUser || '')
+        .trim()
+        .toUpperCase();
+    }
+
     function loadUserLibrary() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            rentals: Array.isArray(parsed.rentals) ? parsed.rentals : [],
+            wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : []
+          };
+        }
       } catch (e) {}
       return {
         rentals: [],
@@ -2103,6 +2207,61 @@
     let searchScope = 'title';
     let searchQuery = '';
     let selectedOptionValue = '';
+
+    function saveUserLibraryLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userLib));
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(userLib));
+      } catch (e) {}
+    }
+
+    async function syncWishlistWithServer() {
+      const cid = getActiveCustomerIdForStorage();
+      if (!cid) return;
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location.port === '3000'
+          ? window.location.origin
+          : `http://${window.location.hostname}:3000`);
+      try {
+        const res = await fetch(`${apiBase}/api/wishlist/${encodeURIComponent(cid)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.wishlist)) {
+          const localList = Array.isArray(userLib.wishlist) ? userLib.wishlist.map(String) : [];
+          userLib.wishlist = Array.from(new Set([...data.wishlist.map(String), ...localList]));
+          saveUserLibraryLocal();
+        }
+      } catch (e) {}
+    }
+
+    function updateDrawerProfile() {
+      const cidEl = document.getElementById('drawer-customer-id');
+      const unameEl = document.getElementById('drawer-username');
+      const avatarEl = document.getElementById('drawer-profile-avatar');
+      if (!cidEl || !unameEl) return;
+
+      const rec = typeof getCurrentUserRecord === 'function' ? getCurrentUserRecord() : null;
+      const custInfo =
+        typeof getCheckoutCustomerInfo === 'function'
+          ? getCheckoutCustomerInfo()
+          : { customerId: sessionStorage.getItem('loggedInCustomerId') || '', username: loggedInUser || '' };
+
+      const resolvedId =
+        String((rec && (rec.customerId || rec.userId)) || custInfo.customerId || sessionStorage.getItem('loggedInCustomerId') || '—')
+          .trim()
+          .toUpperCase() || '—';
+      const rawName = String((rec && rec.username) || custInfo.username || loggedInUser || 'Reader').trim();
+      const cleanName = rawName.replace(/^@+/, '');
+
+      cidEl.textContent = `ID: ${resolvedId}`;
+      unameEl.textContent = cleanName ? `@${cleanName}` : '@reader';
+
+      const photo = (rec && rec.photo) || sessionStorage.getItem('loggedInPhoto') || '';
+      if (avatarEl && photo) {
+        avatarEl.innerHTML = `<img src="${photo}" alt="${escapeSettingHTML(cleanName)}">`;
+      }
+    }
 
     function isBookAvailable(book) {
       return Boolean(book) && book.available !== false;
@@ -2126,6 +2285,7 @@
     }
 
     function toggleSideNav() {
+      updateDrawerProfile();
       updateSideNavIndicators();
       document.getElementById('side-drawer').classList.toggle('open');
       document.getElementById('side-overlay').classList.toggle('active');
@@ -2133,6 +2293,7 @@
 
     function navigateTo(view, closeDrawer = true) {
       currentView = view;
+      document.body.classList.toggle('non-collection-view', view !== 'collection');
       if (view !== 'collection') {
         isSearchOpen = false;
         searchQuery = '';
@@ -2375,6 +2536,7 @@
       if (typeof syncRentalExpirations === 'function') {
         syncRentalExpirations();
       }
+      updateDrawerProfile();
       const ageState = getCurrentAgeState();
       lastKnownMinorState = ageState.isMinor;
       const guardianUnlocked = isGuardianUnlockedForCurrentUser();
@@ -2467,7 +2629,7 @@
             <img src="${b.cover || DEFAULT_COVER}" alt="${String(b.title || '').replace(/"/g, '"')}" class="book-cover-img" onerror="this.src='${DEFAULT_COVER}'">
           </div>
           <div class="card-title-text">${escapeSettingHTML(b.title)}</div>
-          <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="text-decoration:underline; cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
+          <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
           <div class="card-footer-info">
             <span class="card-subtag">${escapeSettingHTML(genreLabel)}</span>
             <button type="button" class="card-action-btn" onclick="event.stopPropagation(); openBookDisplay('${bookKey}')">${actionLabel}</button>
@@ -2570,19 +2732,16 @@
       container.innerHTML = `
         <div class="library-tab-bar">
           <button type="button" class="library-tab-btn ${!isExpiredTab ? 'active' : ''}" onclick="switchLibraryTab('active')">
-            Active Rentals
+            Active Rentals (${activeBooks.length})
           </button>
           <button type="button" class="library-tab-btn ${isExpiredTab ? 'active' : ''}" onclick="switchLibraryTab('expired')">
-            Expired Rentals
+            Expired Rentals (${expiredBooks.length})
           </button>
         </div>
         ${
           !isExpiredTab
             ? `
               <div class="portal-box">
-                <div class="section-header-row" style="margin-top: 0;">
-                  <div class="section-heading">Active Rentals</div>
-                </div>
                 ${
                   !activeBooks.length
                     ? `<p style="color: #bfa181; padding: 14px 0;">No active rentals found.</p>`
@@ -2592,9 +2751,6 @@
             `
             : `
               <div class="portal-box">
-                <div class="section-header-row" style="margin-top: 0;">
-                  <div class="section-heading">Expired Rentals</div>
-                </div>
                 ${
                   !expiredBooks.length
                     ? `<p style="color: #bfa181; padding: 14px 0;">No expired rentals found.</p>`
@@ -2609,7 +2765,7 @@
                                 <img src="${b.cover || DEFAULT_COVER}" alt="${String(b.title || '').replace(/"/g, '"')}" class="book-cover-img" onerror="this.src='${DEFAULT_COVER}'">
                               </div>
                               <div class="card-title-text">${escapeSettingHTML(b.title)}</div>
-                              <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="text-decoration:underline; cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
+                              <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
                               <div class="card-footer-info">
                                 <span class="card-subtag">${escapeSettingHTML(b.genre || b.category || 'General')}</span>
                                 <button type="button" class="renew-quick-btn" onclick="quickRenewRental('${bkKey}', event)">Renew ↻</button>
@@ -2977,7 +3133,9 @@
     });
 
     checkMinorTurns18AutoUpgrade().finally(() => {
-      renderApp();
+      syncWishlistWithServer().finally(() => {
+        renderApp();
+      });
     });
 
     setInterval(async () => {
@@ -2988,6 +3146,7 @@
       if (typeof updateNotifBadge === 'function') {
         updateNotifBadge();
       }
+      updateSideNavIndicators();
       const ageState = getCurrentAgeState();
       const ageStatusChanged = ageState.isMinor !== lastKnownMinorState;
       lastKnownMinorState = ageState.isMinor;
