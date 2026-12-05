@@ -1,6 +1,7 @@
 // frontend/upload-book.js
-// Customer Book Upload Portal with warm brown glass theme, maximized screen space,
-// live cover preview, automatic image compression, localStorage quota protection, and real-time sync.
+// Customer Book Upload Portal with maximized Book Submission Form space,
+// clickable My Submitted Books box + modal viewer, warm brown glass theme,
+// live cover preview, automatic image compression, and localStorage/API sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
@@ -41,6 +42,7 @@
   let uploadedCoverDataUrl = '';
   let lastSubmissionStatusMsg = '';
   let lastSubmissionStatusType = 'ok';
+  let isSubmittedBooksModalOpen = false;
 
   (function injectUploadBookStyles() {
     const existing = document.getElementById('haraya-upload-book-styles');
@@ -51,13 +53,13 @@
     style.textContent = `
       .upload-portal-grid {
         display: grid;
-        grid-template-columns: 1.38fr 1fr;
+        grid-template-columns: 1.75fr 0.72fr;
         gap: 16px;
         margin-top: 8px;
         width: 100%;
-        align-items: stretch;
+        align-items: start;
       }
-      @media (max-width: 960px) {
+      @media (max-width: 980px) {
         .upload-portal-grid {
           grid-template-columns: 1fr;
         }
@@ -68,9 +70,29 @@
         -webkit-backdrop-filter: blur(10px);
         border: 1px solid var(--border-brown, #8c6239);
         border-radius: 10px;
-        padding: 16px 20px;
+        padding: 18px 24px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
         width: 100%;
+      }
+      .upload-submitted-trigger-box {
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      }
+      .upload-submitted-trigger-box:hover {
+        transform: translateY(-2px);
+        background: rgba(45, 32, 24, 0.88);
+        border-color: var(--accent-primary, #f5f2eb);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78), 0 0 12px var(--accent-glow, rgba(212, 163, 115, 0.22));
+      }
+      .upload-trigger-cta {
+        margin-top: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--accent-primary, #f5f2eb);
+        text-decoration: underline;
       }
       .upload-card-header {
         display: flex;
@@ -83,7 +105,7 @@
         border-bottom: 1px solid rgba(168, 118, 69, 0.35);
       }
       .upload-card-title {
-        font-size: 1.04rem;
+        font-size: 1.05rem;
         font-weight: 700;
         color: var(--accent-primary, #f5f2eb);
       }
@@ -103,7 +125,7 @@
         text-transform: uppercase;
         letter-spacing: 0.75px;
         color: #e6c69c;
-        margin: 10px 0 7px;
+        margin: 11px 0 7px;
       }
       .upload-section-label:first-of-type {
         margin-top: 0;
@@ -128,7 +150,7 @@
       .upload-form-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
+        gap: 14px;
         margin-bottom: 9px;
       }
       @media (max-width: 600px) {
@@ -169,7 +191,7 @@
         font-size: 0.78rem;
       }
       .upload-field textarea {
-        min-height: 68px;
+        min-height: 70px;
         resize: vertical;
       }
       .upload-field input::placeholder,
@@ -187,7 +209,7 @@
         background: rgba(26, 18, 13, 0.76);
         border: 1px solid rgba(168, 118, 69, 0.5);
         border-radius: 8px;
-        padding: 10px 12px;
+        padding: 10px 14px;
         margin-bottom: 10px;
       }
       .upload-preview-box {
@@ -221,7 +243,7 @@
       .upload-tiers-grid {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
       }
       @media (max-width: 640px) {
         .upload-tiers-grid {
@@ -230,7 +252,7 @@
       }
       .upload-tier-mini label {
         display: block;
-        font-size: 0.7rem;
+        font-size: 0.72rem;
         color: #dfc6a9;
         margin-bottom: 3px;
       }
@@ -238,26 +260,50 @@
         margin-top: 6px !important;
         padding: 11px 16px !important;
       }
+      .upload-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 4, 4, 0.84);
+        backdrop-filter: blur(4px);
+        z-index: 2500;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .upload-modal-overlay.open {
+        display: flex;
+      }
+      .upload-modal-card {
+        width: 100%;
+        max-width: 680px;
+        max-height: 86vh;
+        overflow-y: auto;
+        background: rgba(34, 24, 18, 0.96);
+        backdrop-filter: blur(12px);
+        border: 1.5px solid var(--border-brown, #8c6239);
+        border-radius: 12px;
+        padding: 20px 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      }
       .upload-my-list {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        max-height: 620px;
-        overflow-y: auto;
-        padding-right: 4px;
+        gap: 12px;
+        margin-top: 12px;
       }
       .upload-sub-card {
         display: flex;
         gap: 12px;
-        background: rgba(26, 18, 13, 0.8);
+        background: rgba(24, 17, 12, 0.9);
         border: 1px solid rgba(168, 118, 69, 0.52);
         border-radius: 8px;
-        padding: 10px 12px;
+        padding: 12px 14px;
         align-items: flex-start;
       }
       .upload-sub-cover {
-        width: 48px;
-        height: 68px;
+        width: 52px;
+        height: 74px;
         object-fit: cover;
         border-radius: 5px;
         border: 1px solid rgba(214, 174, 132, 0.55);
@@ -273,11 +319,11 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 3px;
+        margin-bottom: 4px;
       }
       .upload-sub-id {
         font-family: monospace;
-        font-size: 0.73rem;
+        font-size: 0.74rem;
         font-weight: 700;
         color: #d4b898;
       }
@@ -305,21 +351,21 @@
         color: #ffb3b0;
       }
       .upload-sub-title {
-        font-size: 0.92rem;
+        font-size: 0.94rem;
         font-weight: 700;
         color: var(--text-cream, #f5f2eb);
         margin-bottom: 2px;
       }
       .upload-sub-meta {
-        font-size: 0.75rem;
+        font-size: 0.76rem;
         color: #d4b898;
-        line-height: 1.4;
+        line-height: 1.45;
       }
       .upload-sub-note {
-        margin-top: 5px;
-        font-size: 0.75rem;
+        margin-top: 6px;
+        font-size: 0.76rem;
         color: #f5f2eb;
-        background: rgba(20, 14, 10, 0.85);
+        background: rgba(18, 12, 9, 0.85);
         border-left: 2px solid var(--accent-primary, #f5f2eb);
         padding: 5px 8px;
         border-radius: 4px;
@@ -469,6 +515,18 @@
       .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   }
 
+  window.openMySubmittedBooksModal = function () {
+    isSubmittedBooksModalOpen = true;
+    const modal = document.getElementById('my-submitted-books-modal');
+    if (modal) modal.classList.add('open');
+  };
+
+  window.closeMySubmittedBooksModal = function () {
+    isSubmittedBooksModalOpen = false;
+    const modal = document.getElementById('my-submitted-books-modal');
+    if (modal) modal.classList.remove('open');
+  };
+
   window.handleUploadCoverFileChange = async function (event) {
     const file = event && event.target && event.target.files ? event.target.files[0] : null;
     const previewImg = document.getElementById('upload-live-cover-img');
@@ -586,8 +644,58 @@
       (s) => String(s.status || 'Pending').toLowerCase() === 'pending'
     ).length;
 
+    const submittedListHTML =
+      mySubs.length === 0
+        ? `<p style="color: #d4b898; font-size: 0.85rem; line-height: 1.55;">
+             You haven't uploaded any books yet. Fill out the Book Submission Form to submit a book for developer review.
+           </p>`
+        : `<div class="upload-my-list">
+            ${mySubs
+              .map((s) => {
+                const stLower = String(s.status || 'Pending').toLowerCase();
+                const pillClass =
+                  stLower === 'approved'
+                    ? 'approved'
+                    : stLower === 'rejected'
+                    ? 'rejected'
+                    : 'pending';
+                const tiersText = Array.isArray(s.pricing)
+                  ? s.pricing.map((t) => `${t.duration}: ₱${t.price}`).join(' • ')
+                  : '';
+                return `
+                  <div class="upload-sub-card">
+                    <img src="${escapeUploadAttr(s.cover || FALLBACK_COVER)}"
+                         alt="${escapeUploadAttr(s.title)}"
+                         class="upload-sub-cover"
+                         onerror="this.src='${FALLBACK_COVER}'">
+                    <div class="upload-sub-info">
+                      <div class="upload-sub-top">
+                        <span class="upload-sub-id">${escapeUploadHTML(s.submissionId)}${s.publishedBookId ? ` → ${escapeUploadHTML(s.publishedBookId)}` : ''}</span>
+                        <span class="upload-status-pill ${pillClass}">${escapeUploadHTML((s.status || 'Pending').toUpperCase())}</span>
+                      </div>
+                      <div class="upload-sub-title">${escapeUploadHTML(s.title)}</div>
+                      <div class="upload-sub-meta">
+                        by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(s.genre || s.category || 'General')} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
+                        Submitted: ${escapeUploadHTML(formatUploadDate(s.submittedAt))}
+                        ${s.manuscriptFileName ? `<br>File: ${escapeUploadHTML(s.manuscriptFileName)}${s.manuscriptFileSize ? ` (${escapeUploadHTML(s.manuscriptFileSize)})` : ''}` : ''}
+                        ${tiersText ? `<br>Tiers: ${escapeUploadHTML(tiersText)}` : ''}
+                      </div>
+                      ${s.desc ? `<div class="upload-sub-note"><strong>Synopsis:</strong> ${escapeUploadHTML(s.desc)}</div>` : ''}
+                      ${
+                        s.reviewNote
+                          ? `<div class="upload-sub-note"><strong>Developer Note:</strong> ${escapeUploadHTML(s.reviewNote)}</div>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>`;
+
     container.innerHTML = `
       <div class="upload-portal-grid">
+        <!-- LEFT: MAXIMIZED BOOK SUBMISSION FORM -->
         <div class="upload-card-box">
           <div class="upload-card-header">
             <div class="upload-card-title">Book Submission Form</div>
@@ -697,55 +805,31 @@
           </form>
         </div>
 
-        <div class="upload-card-box">
+        <!-- RIGHT: CLICKABLE SUBMITTED BOOKS BOX -->
+        <div class="upload-card-box upload-submitted-trigger-box" onclick="openMySubmittedBooksModal()" role="button" tabindex="0" aria-label="Open My Submitted Books">
           <div class="upload-card-header">
             <div class="upload-card-title">My Submitted Books (${mySubs.length})</div>
             <div class="upload-pending-tag">${pendingCount} Pending</div>
           </div>
+          <p style="color: #d4b898; font-size: 0.84rem; line-height: 1.55;">
+            ${
+              mySubs.length === 0
+                ? "You haven't uploaded any books yet. Click this box to view your submitted books list."
+                : `You have ${mySubs.length} submitted book${mySubs.length === 1 ? '' : 's'} (${pendingCount} pending review). Click this box to view your submitted books.`
+            }
+          </p>
+          <div class="upload-trigger-cta">View Submitted Books →</div>
+        </div>
+      </div>
 
-          ${
-            mySubs.length === 0
-              ? `<p style="color: #d4b898; font-size: 0.85rem; line-height: 1.55;">
-                   You haven't uploaded any books yet. Fill out the form on the left to submit a book for developer review.
-                 </p>`
-              : `<div class="upload-my-list">
-                  ${mySubs
-                    .map((s) => {
-                      const stLower = String(s.status || 'Pending').toLowerCase();
-                      const pillClass =
-                        stLower === 'approved'
-                          ? 'approved'
-                          : stLower === 'rejected'
-                          ? 'rejected'
-                          : 'pending';
-                      return `
-                        <div class="upload-sub-card">
-                          <img src="${escapeUploadAttr(s.cover || FALLBACK_COVER)}"
-                               alt="${escapeUploadAttr(s.title)}"
-                               class="upload-sub-cover"
-                               onerror="this.src='${FALLBACK_COVER}'">
-                          <div class="upload-sub-info">
-                            <div class="upload-sub-top">
-                              <span class="upload-sub-id">${escapeUploadHTML(s.submissionId)}${s.publishedBookId ? ` → ${escapeUploadHTML(s.publishedBookId)}` : ''}</span>
-                              <span class="upload-status-pill ${pillClass}">${escapeUploadHTML((s.status || 'Pending').toUpperCase())}</span>
-                            </div>
-                            <div class="upload-sub-title">${escapeUploadHTML(s.title)}</div>
-                            <div class="upload-sub-meta">
-                              by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(s.genre || s.category || 'General')} • ${escapeUploadHTML(s.published || 'N/A')}<br>
-                              Submitted: ${escapeUploadHTML(formatUploadDate(s.submittedAt))}
-                            </div>
-                            ${
-                              s.reviewNote
-                                ? `<div class="upload-sub-note"><strong>Developer Note:</strong> ${escapeUploadHTML(s.reviewNote)}</div>`
-                                : ''
-                            }
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join('')}
-                </div>`
-          }
+      <!-- MODAL VIEWER FOR SUBMITTED BOOKS -->
+      <div id="my-submitted-books-modal" class="upload-modal-overlay ${isSubmittedBooksModalOpen ? 'open' : ''}" onclick="closeMySubmittedBooksModal()">
+        <div class="upload-modal-card" onclick="event.stopPropagation()">
+          <div class="upload-card-header">
+            <div class="upload-card-title">My Submitted Books (${mySubs.length})</div>
+            <button type="button" class="close-nav-btn" onclick="closeMySubmittedBooksModal()" aria-label="Close Submitted Books">×</button>
+          </div>
+          ${submittedListHTML}
         </div>
       </div>
     `;
