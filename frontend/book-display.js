@@ -11,8 +11,10 @@ var selectedTierIndex = 0;
   let selectedReviewRating = 0;
   let editingReviewId = null;
   let stageViewMode = '3d'; // '3d' | 'flat' | 'zoom'
+  let activeChapterReaderIndex = null;
 
   const BOOK_REVIEWS_STORAGE_KEY = 'haraya_book_reviews_v1';
+  const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
   const FALLBACK_COVER = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=600';
   const REVIEW_AVATAR_DIRS = [
     '../shared/avatars/',
@@ -633,10 +635,27 @@ var selectedTierIndex = 0;
       }
       .chapter-item-card {
         background: rgba(22, 18, 15, 0.95); border: 1px solid var(--border-brown);
-        border-radius: 8px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        border-radius: 8px; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease;
       }
-      .chapter-item-num { font-family: monospace; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
-      .chapter-item-title { font-size: 0.92rem; font-weight: 700; color: var(--text-cream); margin-top: 2px; }
+      .chapter-item-card:hover {
+        border-color: var(--accent-primary);
+        background: rgba(38, 29, 22, 0.96);
+      }
+      .chapter-item-num { font-family: monospace; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+      .chapter-item-title { font-size: 0.9rem; font-weight: 700; color: var(--text-cream); margin-top: 2px; }
+      .chapter-content-box {
+        background: rgba(22, 18, 15, 0.96);
+        border: 1px solid var(--border-brown);
+        border-radius: 10px;
+        padding: 16px 18px;
+        max-height: calc(92vh - 230px);
+        overflow-y: auto;
+        white-space: pre-wrap;
+        line-height: 1.65;
+        font-size: 0.88rem;
+        color: #e8e1d5;
+      }
 
       /* ================= DEDICATED COMMENTS & RATINGS VIEW ================= */
       .reviews-view-summary-box {
@@ -1013,22 +1032,113 @@ var selectedTierIndex = 0;
     return false;
   }
 
+  function splitTxtLinesToChapters(rawText) {
+    const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
+    const lines = cleanText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    return lines.map((lineText, idx) => ({
+      number: idx + 1,
+      title: lineText,
+      body: lineText
+    }));
+  }
+
+  function findMatchingSubmissionForBook(book) {
+    if (!book) return null;
+    let subs = [];
+    if (typeof window.getBookSubmissions === 'function') {
+      subs = window.getBookSubmissions();
+    } else {
+      try {
+        subs = JSON.parse(localStorage.getItem(SUBMISSIONS_STORAGE_KEY) || '[]');
+      } catch (e) {}
+    }
+    if (!Array.isArray(subs)) return null;
+
+    const bookTitleNorm = String(book.title || '').trim().toLowerCase();
+    const bookIdNorm = String(book.bookId || book.id || '').trim().toUpperCase();
+
+    return (
+      subs.find((s) => {
+        if (!s) return false;
+        const sPubId = String(s.publishedBookId || s.bookId || '').trim().toUpperCase();
+        const sSubId = String(s.submissionId || '').trim().toUpperCase();
+        const sTitle = String(s.title || '').trim().toLowerCase();
+        return (
+          (bookIdNorm && (sPubId === bookIdNorm || sSubId === bookIdNorm)) ||
+          (bookTitleNorm && sTitle === bookTitleNorm)
+        );
+      }) || null
+    );
+  }
+
   function getChaptersForBook(book) {
     if (!book) return [];
+
+    // 1. Direct chapters array on the book
     if (Array.isArray(book.chapters) && book.chapters.length > 0) {
       return book.chapters.map((ch, idx) => {
-        if (typeof ch === 'string') return { number: idx + 1, title: ch };
+        if (typeof ch === 'string') {
+          const line = ch.trim();
+          return { number: idx + 1, title: line || `Chapter ${idx + 1}`, body: line };
+        }
+        const label = ch.title || ch.label || ch.name || `Chapter ${idx + 1}`;
         return {
-          number: ch.number || ch.chapterNumber || idx + 1,
-          title: ch.title || ch.name || `Chapter ${idx + 1}`
+          number: ch.number || ch.index || idx + 1,
+          title: label,
+          body: ch.body || label
         };
       });
     }
-    return [
-      { number: 1, title: 'Chapter 1' },
-      { number: 2, title: 'Chapter 2' },
-      { number: 3, title: 'Chapter 3' }
-    ];
+
+    // 2. Direct .txt / manuscript text on the book (line-by-line)
+    const directTxt = book.manuscriptText || book.chaptersTxt || book.txtContent || '';
+    if (String(directTxt).trim()) {
+      const fromBookTxt = splitTxtLinesToChapters(directTxt);
+      if (fromBookTxt.length > 0) return fromBookTxt;
+    }
+
+    // 3. Matching customer submission record (chapters or manuscriptText)
+    const matchedSub = findMatchingSubmissionForBook(book);
+    if (matchedSub) {
+      if (Array.isArray(matchedSub.chapters) && matchedSub.chapters.length > 0) {
+        return matchedSub.chapters.map((ch, idx) => {
+          if (typeof ch === 'string') {
+            const line = ch.trim();
+            return { number: idx + 1, title: line || `Chapter ${idx + 1}`, body: line };
+          }
+          const label = ch.title || ch.label || ch.name || `Chapter ${idx + 1}`;
+          return {
+            number: ch.number || ch.index || idx + 1,
+            title: label,
+            body: ch.body || label
+          };
+        });
+      }
+      const subTxt = matchedSub.manuscriptText || matchedSub.chaptersTxt || '';
+      if (String(subTxt).trim()) {
+        const fromSubTxt = splitTxtLinesToChapters(subTxt);
+        if (fromSubTxt.length > 0) return fromSubTxt;
+      }
+    }
+
+    // 4. Pending developer .txt upload if currently in-memory
+    if (
+      window.devPendingBookTxtData &&
+      Array.isArray(window.devPendingBookTxtData.chapters) &&
+      window.devPendingBookTxtData.chapters.length > 0
+    ) {
+      return window.devPendingBookTxtData.chapters.map((ch, idx) => ({
+        number: ch.number || ch.index || idx + 1,
+        title: ch.title || ch.label || `Chapter ${idx + 1}`,
+        body: ch.body || ch.title || ''
+      }));
+    }
+
+    return [];
   }
 
   function isBookActivelyRentedByCustomer(book) {
@@ -1047,39 +1157,88 @@ var selectedTierIndex = 0;
     return false;
   }
 
+  window.openRentedChapterDetail = function (idx) {
+    if (!activeModalBook) return;
+    const chapters = getChaptersForBook(activeModalBook);
+    if (!chapters.length) return;
+    const safeIdx = Math.max(0, Math.min(chapters.length - 1, Number(idx) || 0));
+    activeChapterReaderIndex = safeIdx;
+    window.openBookChaptersOnlyView();
+  };
+
+  window.backToChapterRows = function () {
+    activeChapterReaderIndex = null;
+    window.openBookChaptersOnlyView();
+  };
+
   window.openBookChaptersOnlyView = function () {
     const leftPanel = document.querySelector('#book-split-modal .book-split-left');
     if (!leftPanel || !activeModalBook) return;
 
     const b = activeModalBook;
+    const bookTitle = b.title || 'Untitled Book';
     const chapters = getChaptersForBook(b);
 
+    if (activeChapterReaderIndex !== null && chapters[activeChapterReaderIndex]) {
+      const ch = chapters[activeChapterReaderIndex];
+      const combinedHeading = `${bookTitle} — ${ch.title}`;
+      leftPanel.innerHTML = `
+        <div class="book-detail-scroll">
+          <div class="receipt-top-bar">
+            <button type="button" class="receipt-back-btn" onclick="backToChapterRows()">← Back to Chapters (${chapters.length})</button>
+            <span class="receipt-step-tag">Row ${ch.number} of ${chapters.length}</span>
+          </div>
+          <h2 class="receipt-heading">${escapeReviewHTML(combinedHeading)}</h2>
+          <p class="receipt-subtext">${escapeReviewHTML(bookTitle)} • ${escapeReviewHTML(ch.title)}</p>
+          <div class="chapter-reader-box">
+            <div class="chapter-reader-header">
+              <span class="detail-label">${escapeReviewHTML(ch.title)}</span>
+              <span class="status-badge ok">Active Rental</span>
+            </div>
+            <div class="chapter-content-box">${escapeReviewHTML(ch.body || ch.title || '')}</div>
+            <div style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
+              <button type="button" class="receipt-back-btn" ${activeChapterReaderIndex === 0 ? 'disabled' : ''} onclick="openRentedChapterDetail(${activeChapterReaderIndex - 1})">← Previous</button>
+              <button type="button" class="receipt-back-btn" ${activeChapterReaderIndex >= chapters.length - 1 ? 'disabled' : ''} onclick="openRentedChapterDetail(${activeChapterReaderIndex + 1})">Next →</button>
+            </div>
+          </div>
+        </div>
+      `;
+      syncBookNavArrowsVisibility();
+      return;
+    }
+
+    activeChapterReaderIndex = null;
     leftPanel.innerHTML = `
       <div class="book-detail-scroll">
         <div class="receipt-top-bar">
           <button type="button" class="receipt-back-btn" onclick="renderBookModalContent()">← Back to Book Details</button>
-          <span class="receipt-step-tag">Chapters Only (${chapters.length})</span>
+          <span class="receipt-step-tag">CHAPTERS (${chapters.length})</span>
         </div>
-        <h2 class="receipt-heading">${escapeReviewHTML(b.title || 'Untitled Book')}</h2>
-        <p class="receipt-subtext">Active rental access — chapter list.</p>
+        <h2 class="receipt-heading">${escapeReviewHTML(bookTitle)}</h2>
+        <p class="receipt-subtext">Active rental access — chapter list from .txt file (${chapters.length} ${chapters.length === 1 ? 'row' : 'rows'}).</p>
         <div class="chapter-reader-box">
           <div class="chapter-reader-header">
-            <span class="detail-label">Chapters</span>
+            <span class="detail-label">${escapeReviewHTML(bookTitle)} — Chapters</span>
             <span class="status-badge ok">Active Rental</span>
           </div>
           <div class="chapter-list">
-            ${chapters
-              .map(
-                (ch) => `
-              <div class="chapter-item-card">
-                <div>
-                  <div class="chapter-item-num">Chapter ${escapeReviewHTML(String(ch.number))}</div>
-                  <div class="chapter-item-title">${escapeReviewHTML(String(ch.title))}</div>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
+            ${
+              chapters.length === 0
+                ? `<div class="chapter-item-card"><div><div class="chapter-item-title">No .txt chapter lines found for ${escapeReviewHTML(bookTitle)}.</div></div></div>`
+                : chapters
+                    .map(
+                      (ch, idx) => `
+                  <div class="chapter-item-card" onclick="openRentedChapterDetail(${idx})">
+                    <div>
+                      <div class="chapter-item-num">Row ${escapeReviewHTML(String(ch.number))} • ${escapeReviewHTML(bookTitle)}</div>
+                      <div class="chapter-item-title">${escapeReviewHTML(bookTitle)} — ${escapeReviewHTML(String(ch.title))}</div>
+                    </div>
+                    <span class="detail-label">Open ›</span>
+                  </div>
+                `
+                    )
+                    .join('')
+            }
           </div>
         </div>
       </div>
@@ -1292,6 +1451,7 @@ var selectedTierIndex = 0;
   window.returnFromBookReviews = function () {
     editingReviewId = null;
     selectedReviewRating = 0;
+    activeChapterReaderIndex = null;
     window.renderBookModalContent();
   };
 
@@ -1523,6 +1683,7 @@ var selectedTierIndex = 0;
     selectedTierIndex = 0;
     selectedReviewRating = 0;
     editingReviewId = null;
+    activeChapterReaderIndex = null;
     stageViewMode = '3d';
     window.renderBookModalContent();
   };
@@ -1575,6 +1736,7 @@ var selectedTierIndex = 0;
     selectedTierIndex = 0;
     selectedReviewRating = 0;
     editingReviewId = null;
+    activeChapterReaderIndex = null;
     stageViewMode = '3d';
     window.renderBookModalContent();
     const modal = document.getElementById('book-split-modal');
@@ -1594,6 +1756,7 @@ var selectedTierIndex = 0;
     activeSectionBookKeys = null;
     selectedReviewRating = 0;
     editingReviewId = null;
+    activeChapterReaderIndex = null;
   };
 
   window.selectRentalTier = function (idx) {
