@@ -439,6 +439,45 @@
       border-color: var(--accent-primary);
       box-shadow: 0 0 10px var(--accent-glow);
     }
+    .sub-nav-page-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      letter-spacing: 0.4px;
+      line-height: 1;
+    }
+    .library-tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-brown);
+      flex-wrap: wrap;
+    }
+    .library-tab-btn {
+      background: rgba(25, 22, 18, 0.92);
+      border: 1px solid var(--border-brown);
+      color: var(--text-muted);
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .library-tab-btn:hover {
+      background: var(--btn-brown-hover);
+      color: var(--text-cream);
+      border-color: var(--accent-primary);
+    }
+    .library-tab-btn.active {
+      background: var(--btn-brown);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
     .expandable-search-panel {
       display: none;
       align-items: center;
@@ -2059,6 +2098,7 @@
 
     let userLib = loadUserLibrary();
     let currentView = 'collection';
+    let libraryActiveTab = 'active'; // 'active' | 'expired'
     let isSearchOpen = false;
     let searchScope = 'title';
     let searchQuery = '';
@@ -2164,9 +2204,20 @@
       const subBar = document.getElementById('sub-nav-container');
       if (!subBar) return;
       if (currentView !== 'collection') {
+        const sidebarTitles = {
+          library: 'Library',
+          wishlist: 'Wishlist',
+          transactions: 'Transactions',
+          notification: 'Notification',
+          profile: 'My Profile',
+          upload: 'Upload Book',
+          setting: 'Settings'
+        };
+        const pageTitle = sidebarTitles[currentView] || '';
         subBar.innerHTML = `
           <div class="sub-nav-bar">
-            <button type="button" class="menu-toggle-btn" onclick="toggleSideNav()" title="Open Navigation Menu" aria-label="Open Navigation Menu">=</button>
+            <button type="button" class="menu-toggle-btn" onclick="toggleSideNav()" title="Open Navigation Menu" aria-label="Open Navigation Menu">≡</button>
+            <span class="sub-nav-page-title">${pageTitle}</span>
           </div>
         `;
         return;
@@ -2222,7 +2273,7 @@
 
       subBar.innerHTML = `
         <div class="sub-nav-bar">
-          <button type="button" class="menu-toggle-btn" onclick="toggleSideNav()" title="Open Navigation Menu" aria-label="Open Navigation Menu">=</button>
+          <button type="button" class="menu-toggle-btn" onclick="toggleSideNav()" title="Open Navigation Menu" aria-label="Open Navigation Menu">≡</button>
           <button type="button" class="search-toggle-btn ${isSearchOpen ? 'active' : ''}" onclick="toggleSearchBar()" title="Search Books" aria-label="Search Books">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
@@ -2501,6 +2552,11 @@
       if (el) el.scrollBy({ left: offset, behavior: 'smooth' });
     };
 
+    window.switchLibraryTab = function (tab) {
+      libraryActiveTab = tab === 'expired' ? 'expired' : 'active';
+      renderLibraryPage();
+    };
+
     function renderLibraryPage() {
       const container = document.getElementById('dynamic-content');
       const catalog = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
@@ -2509,42 +2565,62 @@
       const expiredBooks =
         typeof getExpiredRentedBooksForUser === 'function' ? getExpiredRentedBooksForUser(catalog) : [];
 
+      const isExpiredTab = libraryActiveTab === 'expired';
+
       container.innerHTML = `
-        <div class="section-heading">Library Management</div>
-        <div class="section-header-row" style="margin-top: 20px;">
-          <div class="section-heading">Active Rentals</div>
+        <div class="library-tab-bar">
+          <button type="button" class="library-tab-btn ${!isExpiredTab ? 'active' : ''}" onclick="switchLibraryTab('active')">
+            Active Rentals
+          </button>
+          <button type="button" class="library-tab-btn ${isExpiredTab ? 'active' : ''}" onclick="switchLibraryTab('expired')">
+            Expired Rentals
+          </button>
         </div>
         ${
-          !activeBooks.length
-            ? `<p style="color: #bfa181; padding: 10px 0 20px;">No active rentals found.</p>`
-            : `<div class="books-full-grid">${activeBooks.map((b) => buildBookCardHTML(b, 'Active Rent', 'Read ↗')).join('')}</div>`
-        }
-        <div class="section-header-row" style="margin-top: 30px;">
-          <div class="section-heading">Expired Rentals</div>
-        </div>
-        ${
-          !expiredBooks.length
-            ? `<p style="color: #bfa181; padding: 10px 0 20px;">No expired rentals found.</p>`
-            : `<div class="books-full-grid">${expiredBooks
-                .map((b) => {
-                  const bkKey = String(b.bookId || b.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                  const authorKey = String(b.author || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                  return `
-                    <div class="book-card-ref" onclick="openBookDisplay('${bkKey}')">
-                      <div class="shelf-badge">Expired</div>
-                      <div class="book-cover-frame">
-                        <img src="${b.cover || DEFAULT_COVER}" alt="${String(b.title || '').replace(/"/g, '"')}" class="book-cover-img" onerror="this.src='${DEFAULT_COVER}'">
-                      </div>
-                      <div class="card-title-text">${escapeSettingHTML(b.title)}</div>
-                      <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="text-decoration:underline; cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
-                      <div class="card-footer-info">
-                        <span class="card-subtag">${escapeSettingHTML(b.genre || b.category || 'General')}</span>
-                        <button type="button" class="renew-quick-btn" onclick="quickRenewRental('${bkKey}', event)">Renew ↻</button>
-                      </div>
-                    </div>
-                  `;
-                })
-                .join('')}</div>`
+          !isExpiredTab
+            ? `
+              <div class="portal-box">
+                <div class="section-header-row" style="margin-top: 0;">
+                  <div class="section-heading">Active Rentals</div>
+                </div>
+                ${
+                  !activeBooks.length
+                    ? `<p style="color: #bfa181; padding: 14px 0;">No active rentals found.</p>`
+                    : `<div class="books-full-grid">${activeBooks.map((b) => buildBookCardHTML(b, 'Active Rent', 'Read ↗')).join('')}</div>`
+                }
+              </div>
+            `
+            : `
+              <div class="portal-box">
+                <div class="section-header-row" style="margin-top: 0;">
+                  <div class="section-heading">Expired Rentals</div>
+                </div>
+                ${
+                  !expiredBooks.length
+                    ? `<p style="color: #bfa181; padding: 14px 0;">No expired rentals found.</p>`
+                    : `<div class="books-full-grid">${expiredBooks
+                        .map((b) => {
+                          const bkKey = String(b.bookId || b.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                          const authorKey = String(b.author || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                          return `
+                            <div class="book-card-ref" onclick="openBookDisplay('${bkKey}')">
+                              <div class="shelf-badge">Expired</div>
+                              <div class="book-cover-frame">
+                                <img src="${b.cover || DEFAULT_COVER}" alt="${String(b.title || '').replace(/"/g, '"')}" class="book-cover-img" onerror="this.src='${DEFAULT_COVER}'">
+                              </div>
+                              <div class="card-title-text">${escapeSettingHTML(b.title)}</div>
+                              <div class="card-author-text" onclick="event.stopPropagation(); openReaderAuthorModal('${authorKey}')" title="View Author Profile" style="text-decoration:underline; cursor:pointer;">by ${escapeSettingHTML(b.author)}</div>
+                              <div class="card-footer-info">
+                                <span class="card-subtag">${escapeSettingHTML(b.genre || b.category || 'General')}</span>
+                                <button type="button" class="renew-quick-btn" onclick="quickRenewRental('${bkKey}', event)">Renew ↻</button>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')}</div>`
+                }
+              </div>
+            `
         }
       `;
     }
@@ -2939,6 +3015,6 @@
   </script>
 </body>
 </html>
-```[cite: 399, 435, 438, 439, 466]
+```[cite: 399, 435, 445, 455, 466]
 
-Reply **next** for **File 2 of 2 (`frontend/settings-suite.js`)** with the lighter blur values for faster scrolling and clicking.
+Once you save and push this to GitHub, wait for Render to finish deploying, then press `Ctrl + Shift + R` to see the updated Library layout.
