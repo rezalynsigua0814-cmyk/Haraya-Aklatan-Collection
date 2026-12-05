@@ -50,24 +50,26 @@ const DEFAULT_DB = {
   categories: [],
   authors: [],
   incidents: [],
-  notifications: []
+  notifications: [],
+  wishlists: {}
 };
 
 function readDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
-      return { ...DEFAULT_DB };
+      return { ...DEFAULT_DB, wishlists: {} };
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = raw ? JSON.parse(raw) : {};
     return {
       ...DEFAULT_DB,
-      ...parsed
+      ...parsed,
+      wishlists: parsed.wishlists && typeof parsed.wishlists === 'object' ? parsed.wishlists : {}
     };
   } catch (err) {
     console.error('Error reading database.json:', err.message);
-    return { ...DEFAULT_DB };
+    return { ...DEFAULT_DB, wishlists: {} };
   }
 }
 
@@ -89,15 +91,19 @@ function normalizeUsername(val) {
     .toLowerCase();
 }
 
+function normalizeCustomerId(val) {
+  return String(val || '').trim().toUpperCase();
+}
+
 function findUserIndex(users, { customerId, previousUsername, username, normUsername }) {
-  const targetId = String(customerId || '').trim().toUpperCase();
+  const targetId = normalizeCustomerId(customerId);
   const candidates = [previousUsername, username, normUsername]
     .map(normalizeUsername)
     .filter(Boolean);
 
   return users.findIndex((u) => {
     if (!u) return false;
-    const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+    const uId = normalizeCustomerId(u.customerId || u.userId);
     const uNorm = normalizeUsername(u.username);
     if (targetId && uId && uId === targetId) return true;
     if (uNorm && candidates.includes(uNorm)) return true;
@@ -136,19 +142,27 @@ app.post('/api/signup', (req, res) => {
 });
 
 app.post('/api/login', (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password are required.' });
+  const { customerId, userId, password } = req.body || {};
+  const inputId = normalizeCustomerId(customerId || userId);
+
+  if (!inputId || !password) {
+    return res.status(400).json({ error: 'Customer ID and password are required.' });
   }
 
   const db = readDB();
-  const normInput = normalizeUsername(username);
   const user = (db.users || []).find(
-    (u) => u && normalizeUsername(u.username) === normInput && u.password === password
+    (u) => u && normalizeCustomerId(u.customerId || u.userId) === inputId && u.password === password
   );
 
   if (!user) {
-    return res.status(401).json({ error: 'Invalid username or password.' });
+    return res.status(401).json({ error: 'Invalid Customer ID or password.' });
+  }
+
+  const statusText = String(user.accountStatus || user.status || '').toLowerCase();
+  if (user.isDeactivated || statusText === 'deactivated' || statusText === 'deleted') {
+    return res.status(403).json({
+      error: 'This account has been deactivated and can no longer be accessed.'
+    });
   }
 
   res.status(200).json({ success: true, user });
@@ -207,6 +221,43 @@ function handleUserUpdate(req, res) {
 app.put('/api/users', handleUserUpdate);
 app.patch('/api/users', handleUserUpdate);
 
+// ================= WISHLIST ROUTES =================
+app.get('/api/wishlist/:customerId', (req, res) => {
+  const db = readDB();
+  const cid = normalizeCustomerId(req.params.customerId);
+  const list = Array.isArray(db.wishlists[cid]) ? db.wishlists[cid].map(String) : [];
+  res.status(200).json({ wishlist: list });
+});
+
+app.post('/api/wishlist/toggle', (req, res) => {
+  const { customerId, userId, bookId } = req.body || {};
+  const cid = normalizeCustomerId(customerId || userId);
+  const bid = String(bookId || '').trim();
+
+  if (!cid || !bid) {
+    return res.status(400).json({ error: 'customerId and bookId are required.' });
+  }
+
+  const db = readDB();
+  if (!db.wishlists || typeof db.wishlists !== 'object') db.wishlists = {};
+  if (!Array.isArray(db.wishlists[cid])) db.wishlists[cid] = [];
+
+  const list = db.wishlists[cid].map(String);
+  const idx = list.indexOf(bid);
+  let added = false;
+  if (idx > -1) {
+    list.splice(idx, 1);
+    added = false;
+  } else {
+    list.push(bid);
+    added = true;
+  }
+
+  db.wishlists[cid] = list;
+  writeDB(db);
+  res.status(200).json({ success: true, added, wishlist: list });
+});
+
 // ================= ORDERS ROUTES =================
 app.get('/api/orders', (req, res) => {
   const db = readDB();
@@ -239,6 +290,23 @@ app.post('/api/orders', (req, res) => {
     orders[existingIdx] = { ...orders[existingIdx], ...order };
   } else {
     orders.push(order);
+  }
+
+  // Rule 3: Automatically remove rented book(s) from the customer's wishlist
+  const cid = normalizeCustomerId(order.customerId || order.userId);
+  if (cid && db.wishlists && Array.isArray(db.wishlists[cid])) {
+    const rentedIds = new Set();
+    if (order.bookId) rentedIds.add(String(order.bookId));
+    if (Array.isArray(order.items)) {
+      order.items.forEach((item) => {
+        if (item && (item.bookId || item.id)) {
+          rentedIds.add(String(item.bookId || item.id));
+        }
+      });
+    }
+    if (rentedIds.size > 0) {
+      db.wishlists[cid] = db.wishlists[cid].filter((id) => !rentedIds.has(String(id)));
+    }
   }
 
   db.orders = orders;
@@ -377,4 +445,3 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
   console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
 });
-
