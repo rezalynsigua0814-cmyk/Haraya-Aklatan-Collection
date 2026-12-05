@@ -642,8 +642,7 @@ var selectedTierIndex = 0;
         border-color: var(--accent-primary);
         background: rgba(38, 29, 22, 0.96);
       }
-      .chapter-item-num { font-family: monospace; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
-      .chapter-item-title { font-size: 0.9rem; font-weight: 700; color: var(--text-cream); margin-top: 2px; }
+      .chapter-item-title { font-size: 0.9rem; font-weight: 700; color: var(--text-cream); }
       .chapter-content-box {
         background: rgba(22, 18, 15, 0.96);
         border: 1px solid var(--border-brown);
@@ -1181,21 +1180,21 @@ var selectedTierIndex = 0;
 
     if (activeChapterReaderIndex !== null && chapters[activeChapterReaderIndex]) {
       const ch = chapters[activeChapterReaderIndex];
-      const combinedHeading = `${bookTitle} — ${ch.title}`;
+      const chapterHeading = String(ch.title || `Chapter ${ch.number}`);
       leftPanel.innerHTML = `
         <div class="book-detail-scroll">
           <div class="receipt-top-bar">
             <button type="button" class="receipt-back-btn" onclick="backToChapterRows()">← Back to Chapters (${chapters.length})</button>
-            <span class="receipt-step-tag">Row ${ch.number} of ${chapters.length}</span>
+            <span class="receipt-step-tag">${escapeReviewHTML(bookTitle)}</span>
           </div>
-          <h2 class="receipt-heading">${escapeReviewHTML(combinedHeading)}</h2>
-          <p class="receipt-subtext">${escapeReviewHTML(bookTitle)} • ${escapeReviewHTML(ch.title)}</p>
+          <h2 class="receipt-heading">${escapeReviewHTML(chapterHeading)}</h2>
+          <p class="receipt-subtext">${escapeReviewHTML(bookTitle)}</p>
           <div class="chapter-reader-box">
             <div class="chapter-reader-header">
-              <span class="detail-label">${escapeReviewHTML(ch.title)}</span>
+              <span class="detail-label">${escapeReviewHTML(chapterHeading)}</span>
               <span class="status-badge ok">Active Rental</span>
             </div>
-            <div class="chapter-content-box">${escapeReviewHTML(ch.body || ch.title || '')}</div>
+            <div class="chapter-content-box">${escapeReviewHTML(ch.body || chapterHeading)}</div>
             <div style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
               <button type="button" class="receipt-back-btn" ${activeChapterReaderIndex === 0 ? 'disabled' : ''} onclick="openRentedChapterDetail(${activeChapterReaderIndex - 1})">← Previous</button>
               <button type="button" class="receipt-back-btn" ${activeChapterReaderIndex >= chapters.length - 1 ? 'disabled' : ''} onclick="openRentedChapterDetail(${activeChapterReaderIndex + 1})">Next →</button>
@@ -1215,24 +1214,21 @@ var selectedTierIndex = 0;
           <span class="receipt-step-tag">CHAPTERS (${chapters.length})</span>
         </div>
         <h2 class="receipt-heading">${escapeReviewHTML(bookTitle)}</h2>
-        <p class="receipt-subtext">Active rental access — chapter list from .txt file (${chapters.length} ${chapters.length === 1 ? 'row' : 'rows'}).</p>
+        <p class="receipt-subtext">Active rental access — chapter list.</p>
         <div class="chapter-reader-box">
           <div class="chapter-reader-header">
-            <span class="detail-label">${escapeReviewHTML(bookTitle)} — Chapters</span>
+            <span class="detail-label">Chapters</span>
             <span class="status-badge ok">Active Rental</span>
           </div>
           <div class="chapter-list">
             ${
               chapters.length === 0
-                ? `<div class="chapter-item-card"><div><div class="chapter-item-title">No .txt chapter lines found for ${escapeReviewHTML(bookTitle)}.</div></div></div>`
+                ? `<div class="chapter-item-card"><div><div class="chapter-item-title">No chapters found for this book.</div></div></div>`
                 : chapters
                     .map(
                       (ch, idx) => `
                   <div class="chapter-item-card" onclick="openRentedChapterDetail(${idx})">
-                    <div>
-                      <div class="chapter-item-num">Row ${escapeReviewHTML(String(ch.number))} • ${escapeReviewHTML(bookTitle)}</div>
-                      <div class="chapter-item-title">${escapeReviewHTML(bookTitle)} — ${escapeReviewHTML(String(ch.title))}</div>
-                    </div>
+                    <div class="chapter-item-title">${escapeReviewHTML(String(ch.title))}</div>
                     <span class="detail-label">Open ›</span>
                   </div>
                 `
