@@ -2,6 +2,7 @@
 // Book Upload Section structured into 2 distinct systems:
 // 1. Developer Direct Upload (+ Add New Book — with inline + Category inside the modal)
 // 2. Customer Book Upload Requests (Developer Review Queue with APPROVED / REJECTED actions & customer notifications)
+
 (function () {
   let submissionSearchQuery = '';
   let submissionStatusFilter = 'ALL';
@@ -178,11 +179,11 @@
 
   function escapeAttr(str) {
     return String(str === undefined || str === null ? '' : str)
-      .replace(/&/g, '&' + 'amp;')
-      .replace(/"/g, '&' + 'quot;')
-      .replace(/'/g, '&' + '#39;')
-      .replace(/</g, '&' + 'lt;')
-      .replace(/>/g, '&' + 'gt;');
+      .replace(/&/g, '&')
+      .replace(/"/g, '"')
+      .replace(/'/g, ''')
+      .replace(/</g, '<')
+      .replace(/>/g, '>');
   }
 
   function formatTimestamp(ts) {
@@ -249,8 +250,9 @@
     if (typeof saveCatalog === 'function') {
       await saveCatalog(booksArray);
     }
+    const apiBase = window.HARAYA_API_BASE || '';
     try {
-      await fetch('http://localhost:3000/api/books', {
+      await fetch(`${apiBase}/api/books`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(booksArray)
@@ -399,6 +401,7 @@
     const noteFromModal = fromModal
       ? (document.getElementById('dev-review-note')?.value || '').trim()
       : '';
+
     if (!fromModal && !confirm(`Approve and publish "${sub.title}" to the live Book Collection?`)) {
       return;
     }
@@ -409,7 +412,7 @@
         parseInt(
           String(b.bookId || b.id || i + 1)
             .replace(/\D/g, '')
-            .replace(/^1000*/, ''),
+            .replace(/^0+/, ''),
           10
         ) || i + 1;
       return Math.max(max, num);
@@ -450,7 +453,6 @@
     if (typeof syncAuthorFromBook === 'function') {
       await syncAuthorFromBook(sub.author);
     }
-
     if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
       const cats = getCategories();
       const resolvedGenre = sub.genre || sub.category;
@@ -469,7 +471,6 @@
       reviewedBy: reviewer,
       reviewedAt: Date.now()
     };
-
     if (typeof window.saveBookSubmissions === 'function') {
       await window.saveBookSubmissions(submissions);
     }
@@ -477,7 +478,7 @@
     notifyCustomerAboutSubmission(
       sub,
       `Book Upload Approved & Published (${nextBookId})`,
-      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system, and the remaining 90% will go to you. The system will notify you whenever your book is rented, and payouts are processed monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
+      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system, and the remaining 90% will go to you. You will be notified whenever your book is rented, and payouts are released monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
       'APPROVED'
     );
 
@@ -510,7 +511,6 @@
       reviewedBy: reviewer,
       reviewedAt: Date.now()
     };
-
     if (typeof window.saveBookSubmissions === 'function') {
       await window.saveBookSubmissions(submissions);
     }
@@ -529,7 +529,6 @@
   window.renderSubmissionsSection = function () {
     const view = document.getElementById('dev-main-view');
     if (!view) return;
-
     const allSubs = window.getAllBookSubmissions();
     const pendingCount = allSubs.filter((s) => String(s.status || 'Pending').toLowerCase() === 'pending').length;
     const approvedCount = allSubs.filter((s) => String(s.status || '').toLowerCase() === 'approved').length;
@@ -538,9 +537,7 @@
     const q = submissionSearchQuery.trim().toLowerCase();
     const filtered = allSubs.filter((s) => {
       const stUpper = String(s.status || 'Pending').toUpperCase();
-      if (submissionStatusFilter !== 'ALL' && stUpper !== submissionStatusFilter) {
-        return false;
-      }
+      if (submissionStatusFilter !== 'ALL' && stUpper !== submissionStatusFilter) return false;
       if (!q) return true;
       return (
         String(s.submissionId || '').toLowerCase().includes(q) ||
@@ -557,7 +554,6 @@
 
     view.innerHTML = `
       <div class="upload-systems-stack">
-        <!-- SYSTEM 1: DEVELOPER DIRECT UPLOAD -->
         <section class="upload-system-panel">
           <div class="upload-system-header">
             <div class="upload-system-title-wrap">
@@ -575,7 +571,6 @@
           </div>
         </section>
 
-        <!-- SYSTEM 2: CUSTOMER BOOK UPLOAD REQUESTS -->
         <section class="upload-system-panel">
           <div class="upload-system-header with-divider">
             <div class="upload-system-title-wrap">
@@ -615,11 +610,7 @@
               <option value="APPROVED" ${submissionStatusFilter === 'APPROVED' ? 'selected' : ''}>Approved (${approvedCount})</option>
               <option value="REJECTED" ${submissionStatusFilter === 'REJECTED' ? 'selected' : ''}>Rejected (${rejectedCount})</option>
             </select>
-            ${
-              hasActiveFilters
-                ? `<button type="button" class="dev-btn" onclick="resetSubmissionFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>`
-                : ''
-            }
+            ${hasActiveFilters ? `<button type="button" class="dev-btn" onclick="resetSubmissionFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>` : ''}
           </div>
 
           <div class="dev-table-wrap">
@@ -638,13 +629,7 @@
               <tbody>
                 ${
                   filtered.length === 0
-                    ? `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">
-                        ${
-                          hasActiveFilters
-                            ? 'No customer upload requests matched your filter. <button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetSubmissionFilters()">Reset Filters</button>'
-                            : 'No customer book upload requests yet.'
-                        }
-                      </td></tr>`
+                    ? `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">${hasActiveFilters ? 'No customer upload requests matched your filter. <button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetSubmissionFilters()">Reset Filters</button>' : 'No customer book upload requests yet.'}</td></tr>`
                     : filtered
                         .map((s) => {
                           const stUpper = String(s.status || 'Pending').toUpperCase();
@@ -658,11 +643,7 @@
                             <tr>
                               <td>
                                 <span class="id-code-pill">${safeSubIdHTML}</span>
-                                ${
-                                  s.publishedBookId
-                                    ? `<div style="font-family:monospace; font-size:0.72rem; color:#7ee276; margin-top:4px;">→ ${escapeHTML(s.publishedBookId)}</div>`
-                                    : ''
-                                }
+                                ${s.publishedBookId ? `<div style="font-family:monospace; font-size:0.72rem; color:#7ee276; margin-top:4px;">→ ${escapeHTML(s.publishedBookId)}</div>` : ''}
                               </td>
                               <td>
                                 <div style="display:flex; align-items:center; gap:12px;">
@@ -688,10 +669,8 @@
                                 </div>
                               </td>
                               <td style="white-space:nowrap;">${formatTimestamp(s.submittedAt)}</td>
-                              <td>
-                                <span class="status-badge ${badgeClass}">${stUpper}</span>
-                              </td>
-                              <td>
+                              <td><span class="status-badge ${badgeClass}">${stUpper}</span></td>
+                              <td style="white-space:nowrap;">
                                 <div class="table-action-group">
                                   <button type="button" class="tbl-btn" onclick="openReviewSubmissionModal('${safeSubIdAttr}')">${isPending ? 'Review' : 'Details'}</button>
                                   ${
