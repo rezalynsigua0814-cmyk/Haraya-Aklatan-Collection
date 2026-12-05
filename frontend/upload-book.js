@@ -1,6 +1,6 @@
 // frontend/upload-book.js
-// Customer Book Upload Portal with maximized Book Submission Form space,
-// clickable My Submitted Books box + modal viewer, warm brown glass theme,
+// Customer Book Upload Portal with 2-row stacked layout (My Submitted Books box + full-width
+// Book Submission Form), clickable submitted books modal viewer, warm brown glass theme,
 // live cover preview, automatic image compression, and localStorage/API sync.
 
 (function () {
@@ -53,16 +53,10 @@
     style.textContent = `
       .upload-portal-grid {
         display: grid;
-        grid-template-columns: 1.75fr 0.72fr;
+        grid-template-columns: 1fr;
         gap: 16px;
         margin-top: 8px;
         width: 100%;
-        align-items: start;
-      }
-      @media (max-width: 980px) {
-        .upload-portal-grid {
-          grid-template-columns: 1fr;
-        }
       }
       .upload-card-box {
         background: rgba(34, 24, 18, 0.82);
@@ -84,15 +78,22 @@
         border-color: var(--accent-primary, #f5f2eb);
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78), 0 0 12px var(--accent-glow, rgba(212, 163, 115, 0.22));
       }
+      .upload-trigger-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
       .upload-trigger-cta {
-        margin-top: 12px;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         font-weight: 700;
         color: var(--accent-primary, #f5f2eb);
         text-decoration: underline;
+        white-space: nowrap;
       }
       .upload-card-header {
         display: flex;
@@ -125,7 +126,7 @@
         text-transform: uppercase;
         letter-spacing: 0.75px;
         color: #e6c69c;
-        margin: 11px 0 7px;
+        margin: 12px 0 7px;
       }
       .upload-section-label:first-of-type {
         margin-top: 0;
@@ -151,7 +152,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 14px;
-        margin-bottom: 9px;
+        margin-bottom: 10px;
       }
       @media (max-width: 600px) {
         .upload-form-row {
@@ -162,7 +163,7 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
-        margin-bottom: 9px;
+        margin-bottom: 10px;
       }
       .upload-form-row .upload-field {
         margin-bottom: 0;
@@ -176,7 +177,7 @@
       .upload-field select,
       .upload-field textarea {
         width: 100%;
-        padding: 8px 11px;
+        padding: 9px 12px;
         background: rgba(22, 15, 11, 0.84);
         border: 1px solid rgba(168, 118, 69, 0.65);
         border-radius: 6px;
@@ -191,7 +192,7 @@
         font-size: 0.78rem;
       }
       .upload-field textarea {
-        min-height: 70px;
+        min-height: 76px;
         resize: vertical;
       }
       .upload-field input::placeholder,
@@ -209,20 +210,20 @@
         background: rgba(26, 18, 13, 0.76);
         border: 1px solid rgba(168, 118, 69, 0.5);
         border-radius: 8px;
-        padding: 10px 14px;
+        padding: 12px 14px;
         margin-bottom: 10px;
       }
       .upload-preview-box {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-top: 9px;
-        padding-top: 9px;
+        margin-top: 10px;
+        padding-top: 10px;
         border-top: 1px solid rgba(168, 118, 69, 0.3);
       }
       .upload-preview-thumb {
-        width: 44px;
-        height: 62px;
+        width: 46px;
+        height: 64px;
         object-fit: cover;
         border-radius: 5px;
         border: 1px solid rgba(214, 174, 132, 0.65);
@@ -243,7 +244,7 @@
       .upload-tiers-grid {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 10px;
+        gap: 12px;
       }
       @media (max-width: 640px) {
         .upload-tiers-grid {
@@ -257,7 +258,7 @@
         margin-bottom: 3px;
       }
       .upload-submit-btn {
-        margin-top: 6px !important;
+        margin-top: 8px !important;
         padding: 11px 16px !important;
       }
       .upload-modal-overlay {
@@ -695,7 +696,25 @@
 
     container.innerHTML = `
       <div class="upload-portal-grid">
-        <!-- LEFT: MAXIMIZED BOOK SUBMISSION FORM -->
+        <!-- ROW 1: CLICKABLE SUBMITTED BOOKS BOX -->
+        <div class="upload-card-box upload-submitted-trigger-box" onclick="openMySubmittedBooksModal()" role="button" tabindex="0" aria-label="Open My Submitted Books">
+          <div class="upload-card-header" style="margin-bottom: 6px; padding-bottom: 6px;">
+            <div class="upload-card-title">My Submitted Books (${mySubs.length})</div>
+            <div class="upload-pending-tag">${pendingCount} Pending</div>
+          </div>
+          <div class="upload-trigger-row">
+            <p style="color: #d4b898; font-size: 0.84rem; line-height: 1.5; margin: 0;">
+              ${
+                mySubs.length === 0
+                  ? "You haven't uploaded any books yet. Click this box to view your submitted books."
+                  : `You have ${mySubs.length} submitted book${mySubs.length === 1 ? '' : 's'} (${pendingCount} pending review). Click this box to view your submitted books.`
+              }
+            </p>
+            <div class="upload-trigger-cta">View Submitted Books →</div>
+          </div>
+        </div>
+
+        <!-- ROW 2: FULL-WIDTH BOOK SUBMISSION FORM -->
         <div class="upload-card-box">
           <div class="upload-card-header">
             <div class="upload-card-title">Book Submission Form</div>
@@ -803,22 +822,6 @@
 
             <button type="submit" class="form-btn upload-submit-btn">Submit Book for Review</button>
           </form>
-        </div>
-
-        <!-- RIGHT: CLICKABLE SUBMITTED BOOKS BOX -->
-        <div class="upload-card-box upload-submitted-trigger-box" onclick="openMySubmittedBooksModal()" role="button" tabindex="0" aria-label="Open My Submitted Books">
-          <div class="upload-card-header">
-            <div class="upload-card-title">My Submitted Books (${mySubs.length})</div>
-            <div class="upload-pending-tag">${pendingCount} Pending</div>
-          </div>
-          <p style="color: #d4b898; font-size: 0.84rem; line-height: 1.55;">
-            ${
-              mySubs.length === 0
-                ? "You haven't uploaded any books yet. Click this box to view your submitted books list."
-                : `You have ${mySubs.length} submitted book${mySubs.length === 1 ? '' : 's'} (${pendingCount} pending review). Click this box to view your submitted books.`
-            }
-          </p>
-          <div class="upload-trigger-cta">View Submitted Books →</div>
         </div>
       </div>
 
