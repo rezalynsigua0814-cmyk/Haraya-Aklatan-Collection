@@ -12,6 +12,7 @@
   let openGuardianItem = null; // null | 'UNLOCK_LOCK' | 'CHANGE_PIN' | 'DEACTIVATE'
   let showActivateMinorForm = false;
   let pendingAvatarSelection = null;
+  let isSubmittedReportsModalOpen = false;
 
   const GLOBAL_THEME_FALLBACK_KEY = 'haraya_global_theme_v1';
   const VALID_THEMES = ['warm-brown', 'pure-hard-brown', 'black-glass'];
@@ -225,6 +226,18 @@
     return merged;
   }
 
+  window.openSubmittedReportsModal = function () {
+    isSubmittedReportsModalOpen = true;
+    const modal = document.getElementById('settings-submitted-reports-modal');
+    if (modal) modal.classList.add('open');
+  };
+
+  window.closeSubmittedReportsModal = function () {
+    isSubmittedReportsModalOpen = false;
+    const modal = document.getElementById('settings-submitted-reports-modal');
+    if (modal) modal.classList.remove('open');
+  };
+
   /* ================= GLOBAL STYLES: THEME 1, THEME 2 & THEME 3 (BLACK BROWN) ================= */
   function injectSettingsSuiteStyles() {
     if (document.getElementById('haraya-settings-suite-styles')) return;
@@ -273,6 +286,63 @@
       body .upload-system-tag,
       body .theme-preview-check {
         border: 1px solid var(--border-brown) !important;
+      }
+
+      /* 2-ROW STACKED INCIDENT REPORT LAYOUT + CLICKABLE REPORTS MODAL */
+      .settings-incident-rows {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin-top: 8px;
+        width: 100%;
+      }
+      .settings-reports-trigger-box {
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .settings-reports-trigger-box:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent-primary) !important;
+      }
+      .settings-reports-trigger-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .settings-reports-cta {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--accent-primary);
+        text-decoration: underline !important;
+        white-space: nowrap;
+      }
+      .settings-reports-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 4, 4, 0.85);
+        backdrop-filter: blur(4px);
+        z-index: 2500;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .settings-reports-modal-overlay.open {
+        display: flex;
+      }
+      .settings-reports-modal-card {
+        width: 100%;
+        max-width: 680px;
+        max-height: 86vh;
+        overflow-y: auto;
+        background: rgba(22, 17, 13, 0.95);
+        backdrop-filter: blur(12px);
+        border: 1.5px solid var(--border-brown);
+        border-radius: 12px;
+        padding: 20px 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
       }
 
       /* =====================================================================
@@ -2126,7 +2196,7 @@
     } else {
       const rawUser = (sessionStorage.getItem('loggedInUser') || '').trim();
       const currentCustId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
-      const normUser = rawUser.replace(/^@+/, '').replace(/_/g, ' ').toLowerCase();
+      const normUser = rawUser.replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
       const matchesMe = (u) => {
         if (!u) return false;
         const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
@@ -2613,11 +2683,64 @@
     `;
   }
 
-  /* ================= SECTION 5: INCIDENT REPORT ================= */
+  /* ================= SECTION 5: INCIDENT REPORT (2 ROWS) ================= */
   function renderSupportIncidentTab() {
     const myReports = typeof getMyIncidentReports === 'function' ? getMyIncidentReports() : [];
+    const reportsListHTML =
+      myReports.length === 0
+        ? `<p style="color: #bfa181; font-size: 0.84rem; padding: 12px 0;">You have not submitted any incident reports yet.</p>`
+        : `<div class="my-incident-list">
+            ${myReports
+              .map((r) => {
+                const stUpper = String(r.status || 'OPEN').toUpperCase();
+                const stLabel =
+                  stUpper === 'IN_REVIEW' ? 'In Review' : stUpper === 'RESOLVED' ? 'Resolved' : 'Open';
+                const dateText = r.submittedAt
+                  ? new Date(r.submittedAt).toLocaleString('en-PH', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true
+                    })
+                  : '';
+                return `
+                  <div class="my-incident-item">
+                    <div class="my-incident-top">
+                      <strong style="font-family: monospace; font-size: 0.8rem; color: var(--text-cream);">${escapeSetHTML(r.reportId)}</strong>
+                      <span class="my-incident-badge">${escapeSetHTML(stLabel)}</span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-cream); margin-bottom: 3px;">${escapeSetHTML(r.subject)}</div>
+                    <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 6px;">${escapeSetHTML(r.category)} • ${escapeSetHTML(dateText)}</div>
+                    <div style="font-size: 0.82rem; color: #d8d3c8; line-height: 1.45; white-space: pre-wrap;">${escapeSetHTML(r.description)}</div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>`;
+
     return `
-      <div class="settings-incident-grid" style="margin-top:0;">
+      <div class="settings-incident-rows">
+        <!-- ROW 1: CLICKABLE SUBMITTED REPORTS BOX -->
+        <div class="portal-box settings-reports-trigger-box" onclick="openSubmittedReportsModal()" role="button" tabindex="0" aria-label="Open My Submitted Reports">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px;">
+            <h3 style="color: var(--accent-primary); font-size: 1.05rem; margin: 0;">My Submitted Reports (${myReports.length})</h3>
+            <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted);">Click to view</span>
+          </div>
+          <div class="settings-reports-trigger-row">
+            <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">
+              ${
+                myReports.length === 0
+                  ? 'You have not submitted any incident reports yet. Click this box to view your submitted reports.'
+                  : `You have ${myReports.length} submitted report${myReports.length === 1 ? '' : 's'}. Click this box to view the status and details of reports you have sent.`
+              }
+            </p>
+            <span class="settings-reports-cta">View Submitted Reports →</span>
+          </div>
+        </div>
+
+        <!-- ROW 2: FULL-WIDTH INCIDENT REPORT FORM -->
         <div class="portal-box">
           <h3 style="color: var(--accent-primary); font-size: 1.05rem; margin-bottom: 6px;">Report an Incident</h3>
           <p style="color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; margin-bottom: 16px;">
@@ -2646,45 +2769,16 @@
             <button type="submit" class="form-btn">Submit Incident Report</button>
           </form>
         </div>
-        <div class="portal-box">
-          <h3 style="color: var(--accent-primary); font-size: 1.05rem; margin-bottom: 6px;">My Submitted Reports (${myReports.length})</h3>
-          <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 14px;">
-            Track the status of reports you have sent.
-          </p>
-          ${
-            myReports.length === 0
-              ? `<p style="color: #bfa181; font-size: 0.84rem; padding: 12px 0;">You have not submitted any incident reports yet.</p>`
-              : `<div class="my-incident-list">
-                  ${myReports
-                    .map((r) => {
-                      const stUpper = String(r.status || 'OPEN').toUpperCase();
-                      const stLabel =
-                        stUpper === 'IN_REVIEW' ? 'In Review' : stUpper === 'RESOLVED' ? 'Resolved' : 'Open';
-                      const dateText = r.submittedAt
-                        ? new Date(r.submittedAt).toLocaleString('en-PH', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                            hour12: true
-                          })
-                        : '';
-                      return `
-                        <div class="my-incident-item">
-                          <div class="my-incident-top">
-                            <strong style="font-family: monospace; font-size: 0.8rem; color: var(--text-cream);">${escapeSetHTML(r.reportId)}</strong>
-                            <span class="my-incident-badge">${escapeSetHTML(stLabel)}</span>
-                          </div>
-                          <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-cream); margin-bottom: 3px;">${escapeSetHTML(r.subject)}</div>
-                          <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 6px;">${escapeSetHTML(r.category)} • ${escapeSetHTML(dateText)}</div>
-                          <div style="font-size: 0.82rem; color: #d8d3c8; line-height: 1.45; white-space: pre-wrap;">${escapeSetHTML(r.description)}</div>
-                        </div>
-                      `;
-                    })
-                    .join('')}
-                </div>`
-          }
+      </div>
+
+      <!-- MODAL VIEWER FOR SUBMITTED INCIDENT REPORTS -->
+      <div id="settings-submitted-reports-modal" class="settings-reports-modal-overlay ${isSubmittedReportsModalOpen ? 'open' : ''}" onclick="closeSubmittedReportsModal()">
+        <div class="settings-reports-modal-card" onclick="event.stopPropagation()">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-brown); padding-bottom:10px; margin-bottom:12px;">
+            <h3 style="color: var(--accent-primary); font-size: 1.08rem; margin: 0;">My Submitted Reports (${myReports.length})</h3>
+            <button type="button" class="close-nav-btn" onclick="closeSubmittedReportsModal()" aria-label="Close Submitted Reports">×</button>
+          </div>
+          ${reportsListHTML}
         </div>
       </div>
     `;
@@ -2750,7 +2844,7 @@
     document.addEventListener('DOMContentLoaded', () => applyDisplayAndThemePrefs());
   }
 
-window.addEventListener('storage', (e) => {
+  window.addEventListener('storage', (e) => {
     if (
       e.key === getPrefsStorageKey() ||
       e.key === GLOBAL_THEME_FALLBACK_KEY ||
