@@ -12,19 +12,16 @@
       justify-content: center !important;
       padding: 20px !important;
     }
-
     .form-container {
       max-width: 560px !important;
       width: 92% !important;
       padding: 36px 44px !important;
     }
-
     .forgot-trigger-wrap {
       margin-top: 8px;
       margin-bottom: 4px;
       text-align: right;
     }
-
     .forgot-link-btn {
       background: none;
       border: none;
@@ -36,12 +33,10 @@
       text-decoration: underline;
       cursor: pointer;
     }
-
     .forgot-link-btn:hover {
       color: #e6c89c;
     }
 
-    /* FORGOT PASSWORD MODAL */
     .recovery-modal-overlay {
       position: fixed;
       inset: 0;
@@ -53,11 +48,9 @@
       padding: 18px;
       z-index: 2200;
     }
-
     .recovery-modal-overlay.open {
       display: flex;
     }
-
     .recovery-modal-card {
       background: #14100d;
       border: 1.5px solid var(--border-brown, #8c6239);
@@ -70,7 +63,6 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.94);
       color: var(--text-cream, #f5f2eb);
     }
-
     .recovery-modal-header {
       display: flex;
       justify-content: space-between;
@@ -79,13 +71,11 @@
       padding-bottom: 10px;
       margin-bottom: 14px;
     }
-
     .recovery-modal-header h3 {
       margin: 0;
       font-size: 1.12rem;
       color: var(--accent-primary, #f5f2eb);
     }
-
     .recovery-step-pill {
       font-size: 0.7rem;
       font-weight: 700;
@@ -94,7 +84,6 @@
       color: #bfa181;
       margin-bottom: 4px;
     }
-
     .recovery-close-btn {
       width: 30px;
       height: 30px;
@@ -106,18 +95,15 @@
       line-height: 1;
       cursor: pointer;
     }
-
     .recovery-close-btn:hover {
       background: var(--btn-brown, #5c4033);
     }
-
     .recovery-sub {
       font-size: 0.8rem;
       color: #bfa181;
       line-height: 1.48;
       margin-bottom: 14px;
     }
-
     .recovery-matched-pill {
       display: inline-block;
       margin-bottom: 12px;
@@ -129,14 +115,12 @@
       font-size: 0.76rem;
       font-weight: 600;
     }
-
     .recovery-mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 10px;
     }
-
     .recovery-mode-tab {
       padding: 8px 10px;
       border-radius: 7px;
@@ -148,13 +132,11 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .recovery-mode-tab.active {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
       color: var(--text-cream, #f5f2eb);
     }
-
     .rec-cam-panel {
       display: none;
       margin-bottom: 10px;
@@ -163,11 +145,9 @@
       background: rgba(16, 13, 11, 0.95);
       border: 1px solid rgba(140, 98, 57, 0.6);
     }
-
     .rec-cam-panel.open {
       display: block;
     }
-
     .rec-cam-stage {
       position: relative;
       width: 100%;
@@ -180,36 +160,30 @@
       align-items: center;
       justify-content: center;
     }
-
     .rec-cam-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: none;
     }
-
     .rec-cam-video.active {
       display: block;
     }
-
     .rec-cam-placeholder {
       text-align: center;
       padding: 14px;
       color: #bfa181;
       font-size: 0.78rem;
     }
-
     .rec-cam-guide {
       position: absolute;
       inset: 7%;
       pointer-events: none;
       display: none;
     }
-
     .rec-cam-guide.active {
       display: block;
     }
-
     .rec-corner {
       position: absolute;
       width: 20px;
@@ -218,19 +192,16 @@
       border-style: solid;
       border-width: 0;
     }
-
     .rec-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 4px; }
     .rec-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 4px; }
     .rec-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 4px; }
     .rec-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 4px; }
-
     .rec-cam-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
       margin-top: 8px;
     }
-
     .rec-cam-btn {
       flex: 1 1 auto;
       padding: 7px 9px;
@@ -243,22 +214,18 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .rec-cam-btn.primary {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
     }
-
     .rec-cam-btn.toggle-on {
       border-color: var(--status-ok, #4bb543);
       color: #9be894;
     }
-
     .rec-cam-btn.danger {
       border-color: rgba(217, 83, 79, 0.75);
       color: #ffb3b0;
     }
-
     .rec-status-box {
       margin-top: 10px;
       padding: 10px 12px;
@@ -269,32 +236,15 @@
       line-height: 1.48;
       display: none;
     }
-
-    .rec-status-box.visible {
-      display: block;
-    }
-
-    .rec-status-box.ok {
-      border-color: rgba(75, 181, 67, 0.75);
-      color: #9be894;
-    }
-
-    .rec-status-box.err {
-      border-color: rgba(217, 83, 79, 0.8);
-      color: #ffb3b0;
-    }
-
-    .rec-status-box.warn {
-      border-color: #d9822b;
-      color: #f7c38a;
-    }
-
+    .rec-status-box.visible { display: block; }
+    .rec-status-box.ok { border-color: rgba(75, 181, 67, 0.75); color: #9be894; }
+    .rec-status-box.err { border-color: rgba(217, 83, 79, 0.8); color: #ffb3b0; }
+    .rec-status-box.warn { border-color: #d9822b; color: #f7c38a; }
     .recovery-actions-row {
       display: flex;
       gap: 10px;
       margin-top: 14px;
     }
-
     .recovery-actions-row .form-btn {
       margin-top: 0;
     }
@@ -322,7 +272,6 @@
     <p class="switch-text"><a href="index.html">Back to Home</a></p>
   </div>
 
-  <!-- FORGOT PASSWORD MODAL: 1. FULL NAME -> 2. SCANNED ID -> 3. CHANGE PASSWORD -->
   <div id="forgot-password-modal" class="recovery-modal-overlay">
     <div class="recovery-modal-card" onclick="event.stopPropagation()">
       <div class="recovery-modal-header">
@@ -333,7 +282,6 @@
         <button type="button" class="recovery-close-btn" id="close-forgot-password-btn" title="Close" aria-label="Close">×</button>
       </div>
 
-      <!-- STEP 1: ENTER FULL NAME -->
       <div id="rec-lookup-step">
         <p class="recovery-sub">Enter the Full Name registered on your account to begin ID verification.</p>
         <div class="input-group">
@@ -347,13 +295,11 @@
         </div>
       </div>
 
-      <!-- STEP 2: SCAN OR UPLOAD VALID ID -->
       <div id="rec-verify-step" style="display: none;">
         <div class="recovery-matched-pill" id="rec-account-badge"></div>
         <p class="recovery-sub" id="rec-verify-instruction">
           Select your ID type and upload a clear photo or use Live Camera Scan. Once verified, you will proceed automatically to set a new password.
         </p>
-
         <div class="input-group">
           <label for="rec-id-type">ID Type</label>
           <select id="rec-id-type">
@@ -364,19 +310,15 @@
             <option value="UMID">UMID (Unified Multi-Purpose ID)</option>
           </select>
         </div>
-
         <div class="input-group">
           <label>Verification Scan Method</label>
           <div class="recovery-mode-tabs">
             <button type="button" class="recovery-mode-tab active" id="rec-tab-upload">Upload ID Photo</button>
             <button type="button" class="recovery-mode-tab" id="rec-tab-live">Live Camera Scan</button>
           </div>
-
-          <!-- Hidden File Input triggered directly by Upload ID Photo -->
           <div id="rec-upload-panel" style="display: none;">
             <input type="file" id="rec-id-file" accept="image/*" style="display: none;">
           </div>
-
           <div id="rec-live-panel" class="rec-cam-panel">
             <div class="rec-cam-stage">
               <video id="rec-cam-video" class="rec-cam-video" autoplay playsinline muted></video>
@@ -398,26 +340,21 @@
               <button type="button" class="rec-cam-btn danger" id="rec-cam-stop" style="display: none;">Stop</button>
             </div>
           </div>
-
           <div class="preview-container" id="rec-preview-wrap">
             <img id="rec-preview-img" class="preview-img" alt="Recovery ID Preview">
           </div>
         </div>
-
         <div id="rec-scan-status" class="rec-status-box"></div>
         <div id="rec-verify-error" class="error-msg"></div>
-
         <div class="recovery-actions-row">
           <button type="button" class="form-btn secondary" id="rec-back-to-lookup-btn">Back</button>
           <button type="button" class="form-btn" id="rec-proceed-reset-btn" disabled>Change Password</button>
         </div>
       </div>
 
-      <!-- STEP 3: CHANGE PASSWORD -->
       <div id="rec-reset-step" style="display: none;">
         <div class="recovery-matched-pill ok" id="rec-verified-summary">ID Identity Verified</div>
         <p class="recovery-sub">Create a new password for your account.</p>
-
         <div class="input-group">
           <label for="rec-new-pass">New Password</label>
           <input type="password" id="rec-new-pass" placeholder="Enter a strong password" autocomplete="new-password">
@@ -429,15 +366,12 @@
             <li id="rec-req-special">Special Character</li>
           </ul>
         </div>
-
         <div class="input-group">
           <label for="rec-confirm-pass">Confirm New Password</label>
           <input type="password" id="rec-confirm-pass" placeholder="Re-enter new password" autocomplete="new-password">
         </div>
-
         <div id="rec-reset-error" class="error-msg"></div>
         <div id="rec-reset-success" style="color: #9be894; font-size: 0.84rem; font-weight: 600; margin-top: 6px;"></div>
-
         <div class="recovery-actions-row">
           <button type="button" class="form-btn secondary" id="rec-back-to-verify-btn">Back</button>
           <button type="button" class="form-btn" id="rec-save-pass-btn" disabled>Save New Password</button>
@@ -468,7 +402,7 @@
     };
 
     function normalizeDevBypassName(val) {
-      return String(val || '').trim().toLowerCase().replace(/[\s]+/g, '');
+      return String(val || '').trim().toLowerCase().replace(/[\s_]+/g, '');
     }
 
     function tryDevBypassLogin(rawUsername, rawPassword) {
@@ -538,9 +472,10 @@
     }
 
     function resolveAccountTypeLabel(accountChoice, ageGroup, idType) {
-      if (ageGroup === 'ADULT' || accountChoice === 'ADULT') return 'ADULT';
+      const choiceNorm = String(accountChoice || '').toUpperCase().replace(/_/g, ' ');
+      if (ageGroup === 'ADULT' || choiceNorm === 'ADULT') return 'ADULT';
       if (
-        accountChoice === 'MINOR_GUARDIAN' ||
+        choiceNorm === 'MINOR GUARDIAN' ||
         String(idType || '').toLowerCase().includes('guardian')
       ) {
         return "MINOR + Guardian's Credentials";
@@ -567,7 +502,8 @@
         u.isActivated === false ||
         st === 'DEACTIVATED' ||
         st === 'INACTIVE' ||
-        st === 'NOT_ACTIVATED'
+        st === 'NOT_ACTIVATED' ||
+        st === 'NOT ACTIVATED'
       ) {
         return true;
       }
@@ -587,14 +523,7 @@
             }
           }
         } catch (e) {}
-        const anniv = new Date(
-          lastActivatedYear + 1,
-          signupDate.getMonth(),
-          signupDate.getDate(),
-          23,
-          59,
-          59
-        );
+        const anniv = new Date(lastActivatedYear + 1, signupDate.getMonth(), signupDate.getDate(), 23, 59, 59);
         const diffDays = Math.ceil((anniv.getTime() - Date.now()) / 86400000);
         if (diffDays < -3) return true;
       }
@@ -617,12 +546,8 @@
     function getCombinedLocalUsers() {
       let users = [];
       let backups = [];
-      try {
-        users = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
-      } catch (e) {}
-      try {
-        backups = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]');
-      } catch (e) {}
+      try { users = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]'); } catch (e) {}
+      try { backups = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]'); } catch (e) {}
       return [...(Array.isArray(users) ? users : []), ...(Array.isArray(backups) ? backups : [])];
     }
 
@@ -705,12 +630,10 @@
       const merged = { ...(fallbackLocal || {}), ...(userObj || {}) };
       if (!merged.pendingDeletion) return false;
       const schedMs = new Date(merged.deletionScheduledAt || 0).getTime();
-      if (!isNaN(schedMs) && Date.now() >= schedMs) {
-        return false;
-      }
+      if (!isNaN(schedMs) && Date.now() >= schedMs) return false;
+
       const targetId = String(merged.customerId || merged.userId || '').trim().toUpperCase();
       const normTargetUser = normalizeUsernameLookup(merged.username);
-
       const clearDeletion = (u) => {
         if (!u) return u;
         const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
@@ -730,18 +653,14 @@
       ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
         try {
           const list = JSON.parse(localStorage.getItem(key) || '[]');
-          if (Array.isArray(list)) {
-            localStorage.setItem(key, JSON.stringify(list.map(clearDeletion)));
-          }
+          if (Array.isArray(list)) localStorage.setItem(key, JSON.stringify(list.map(clearDeletion)));
         } catch (e) {}
       });
 
       if (typeof window.getRegisteredUsers === 'function' && typeof window.saveRegisteredUsers === 'function') {
         try {
           const store = window.getRegisteredUsers();
-          if (Array.isArray(store)) {
-            await window.saveRegisteredUsers(store.map(clearDeletion));
-          }
+          if (Array.isArray(store)) await window.saveRegisteredUsers(store.map(clearDeletion));
         } catch (e) {}
       }
       return true;
@@ -752,7 +671,6 @@
       if (wasPendingDeletion) {
         alert('Welcome back! Your scheduled account deletion has been canceled.');
       }
-
       const merged = { ...(fallbackLocal || {}), ...(rawUser || {}) };
       const cleanRole = String(merged.role || '').toLowerCase();
       const rawUsername = String(merged.username || '').trim();
@@ -768,13 +686,13 @@
       const computedAge = computeLiveAgeFromDOB(dobVal);
       const finalAge = computedAge !== null ? computedAge : (parseInt(merged.age, 10) || 18);
       const ageGroup = finalAge < 18 ? 'MINOR' : 'ADULT';
+      const choiceNorm = String(merged.accountChoice || '').toUpperCase().replace(/_/g, ' ');
       const accountChoice =
         ageGroup === 'ADULT'
           ? 'ADULT'
-          : (merged.accountChoice ||
-              (String(merged.idType || '').toLowerCase().includes('guardian')
-                ? 'MINOR_GUARDIAN'
-                : 'MINOR_OWN'));
+          : choiceNorm === 'MINOR GUARDIAN' || String(merged.idType || '').toLowerCase().includes('guardian')
+          ? 'MINOR_GUARDIAN'
+          : 'MINOR_OWN';
       const accountTypeLabel = resolveAccountTypeLabel(accountChoice, ageGroup, merged.idType);
       const earliestSignup = pickEarliestValidTimestamp(
         merged.signupDate,
@@ -800,7 +718,6 @@
       };
 
       syncUserRecordLocally(syncedUser);
-
       sessionStorage.setItem('loggedInUser', cleanUsername);
       sessionStorage.setItem('loggedInRole', 'customer');
       sessionStorage.setItem('loggedInCustomerId', syncedUser.customerId || syncedUser.userId || 'CUST-001');
@@ -813,9 +730,7 @@
       sessionStorage.setItem('accountChoice', accountChoice);
       sessionStorage.setItem('loggedInAccountType', accountTypeLabel);
       sessionStorage.setItem('loggedInIdType', syncedUser.idType || 'Valid ID');
-      if (earliestSignup) {
-        sessionStorage.setItem('loggedInSignupDate', earliestSignup);
-      }
+      if (earliestSignup) sessionStorage.setItem('loggedInSignupDate', earliestSignup);
       sessionStorage.removeItem('temp_userid');
       window.location.href = '../frontend/collection.html';
     }
@@ -827,9 +742,7 @@
       const errorEl = document.getElementById('login-error');
       errorEl.innerText = '';
 
-      if (tryDevBypassLogin(usernameInput, passwordInput)) {
-        return;
-      }
+      if (tryDevBypassLogin(usernameInput, passwordInput)) return;
 
       if (typeof window.processExpiredPendingDeletions === 'function') {
         await window.processExpiredPendingDeletions();
@@ -858,7 +771,6 @@
           body: JSON.stringify({ username: usernameInput, password: passwordInput })
         });
         const data = await response.json().catch(() => ({}));
-
         if (response.ok && (data.success || data.user || data.role)) {
           const userObj = data.user || data;
           const isDev =
@@ -874,12 +786,10 @@
           );
           return;
         }
-
         if (localActive) {
           await completeLoginSession(localActive, localActive);
           return;
         }
-
         errorEl.innerText = data.error || data.message || 'Invalid username or password.';
       } catch (err) {
         if (localActive) {
@@ -890,29 +800,21 @@
       }
     });
 
-    // ================= FORGOT PASSWORD: 1. FULL NAME -> 2. SCANNED ID -> 3. CHANGE PASSWORD =================
     (function setupForgotPasswordIdRecovery() {
       const $r = (id) => document.getElementById(id);
-
       const ID_LABELS = {
         'PhilSys National ID': 'PhilSys National ID',
         'Philippine Passport': 'Philippine Passport',
         "Driver's License": "Driver's License (LTO)",
-        'UMID': 'UMID (Unified Multi-Purpose ID)'
+        UMID: 'UMID (Unified Multi-Purpose ID)'
       };
-
-      const MONTH_CORE =
-        '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)';
-      const MONTH_IDX = {
-        JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
-        JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
-      };
+      const MONTH_CORE = '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)';
+      const MONTH_IDX = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 
       let targetAccount = null;
       let isIdentityVerified = false;
       let lastPreviewUrl = '';
       let scanToken = 0;
-
       let camStream = null;
       let camFacing = 'environment';
       let camAutoScan = true;
@@ -947,9 +849,7 @@
       function markVerified(verified, summaryText) {
         isIdentityVerified = Boolean(verified);
         $r('rec-proceed-reset-btn').disabled = !isIdentityVerified;
-        if (summaryText) {
-          $r('rec-verified-summary').innerText = summaryText;
-        }
+        if (summaryText) $r('rec-verified-summary').innerText = summaryText;
       }
 
       function goToChangePasswordStep() {
@@ -964,23 +864,14 @@
 
       function stopCamera() {
         camSession++;
-        if (camTimer) {
-          clearTimeout(camTimer);
-          camTimer = null;
-        }
+        if (camTimer) { clearTimeout(camTimer); camTimer = null; }
         camBusy = false;
         if (camStream) {
-          camStream.getTracks().forEach((t) => {
-            try { t.stop(); } catch (e) {}
-          });
+          camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
           camStream = null;
         }
         const vid = $r('rec-cam-video');
-        if (vid) {
-          vid.pause();
-          vid.srcObject = null;
-          vid.classList.remove('active');
-        }
+        if (vid) { vid.pause(); vid.srcObject = null; vid.classList.remove('active'); }
         $r('rec-cam-placeholder').style.display = 'block';
         $r('rec-cam-guide').classList.remove('active');
         $r('rec-cam-start').style.display = 'inline-block';
@@ -1000,16 +891,13 @@
         stopCamera();
         targetAccount = null;
         markVerified(false, 'ID Identity Verified');
-        if (lastPreviewUrl) {
-          URL.revokeObjectURL(lastPreviewUrl);
-          lastPreviewUrl = '';
-        }
+        if (lastPreviewUrl) { URL.revokeObjectURL(lastPreviewUrl); lastPreviewUrl = ''; }
         setStep(1);
         $r('rec-fullname').value = '';
         $r('rec-lookup-error').innerText = '';
         $r('rec-verify-error').innerText = '';
-        $r('rec-reset-error').innerText = '';
         $r('rec-reset-success').innerText = '';
+        $r('rec-reset-error').innerText = '';
         $r('rec-id-type').value = '';
         $r('rec-id-file').value = '';
         $r('rec-preview-wrap').style.display = 'none';
@@ -1069,13 +957,11 @@
       async function findAccountByFullName(rawFullName) {
         const normTarget = normalizeFullNameLookup(rawFullName);
         if (!normTarget) return { account: null, deleted: false };
-
         const apiBase =
           window.HARAYA_API_BASE ||
           (window.location.port === '3000'
             ? window.location.origin
             : `http://${window.location.hostname}:3000`);
-
         let serverUsers = [];
         try {
           const res = await fetch(`${apiBase}/api/users`);
@@ -1088,14 +974,10 @@
         const allActive = [...getCombinedLocalUsers(), ...serverUsers].filter(
           (u) => u && String(u.role || '').toLowerCase() !== 'developer' && !isAccountDeactivated(u)
         );
-
         const matchedRecords = allActive.filter((u) => getAccountFullNames(u).includes(normTarget));
-
         if (!matchedRecords.length) {
           let deletedAccounts = [];
-          try {
-            deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
-          } catch (e) {}
+          try { deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]'); } catch (e) {}
           const wasDeleted = deletedAccounts.some((d) => getAccountFullNames(d).includes(normTarget));
           return { account: null, deleted: wasDeleted };
         }
@@ -1103,7 +985,6 @@
         const latest = matchedRecords[matchedRecords.length - 1];
         const latestId = String(latest.customerId || latest.userId || '').trim().toUpperCase();
         const latestUser = normalizeUsernameLookup(latest.username);
-
         const sameAccountParts = matchedRecords.filter((u) => {
           const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
           const uUser = normalizeUsernameLookup(u.username);
@@ -1115,26 +996,19 @@
           const clean = Object.fromEntries(
             Object.entries(item).filter(([, v]) => v !== undefined && v !== '' && v !== null)
           );
-          const mergedGuardian =
-            acc.guardian || item.guardian
-              ? { ...(acc.guardian || {}), ...(item.guardian || {}) }
-              : undefined;
-          return {
-            ...acc,
-            ...clean,
-            ...(mergedGuardian ? { guardian: mergedGuardian } : {})
-          };
+          const mergedGuardian = acc.guardian || item.guardian ? { ...(acc.guardian || {}), ...(item.guardian || {}) } : undefined;
+          return { ...acc, ...clean, ...(mergedGuardian ? { guardian: mergedGuardian } : {}) };
         }, null);
 
         return { account: merged, deleted: false };
       }
 
       function getExpectedVerificationNames(acct) {
+        const choiceNorm = String(acct.accountChoice || '').toUpperCase().replace(/_/g, ' ');
         const isGuardian =
-          acct.accountChoice === 'MINOR_GUARDIAN' ||
+          choiceNorm === 'MINOR GUARDIAN' ||
           String(acct.accountType || '').toLowerCase().includes('guardian') ||
           String(acct.idType || '').toLowerCase().includes('guardian');
-
         if (isGuardian) {
           const g = acct.guardian || {};
           const gFirst = (g.firstName || acct.guardianFirstName || '').trim();
@@ -1148,7 +1022,6 @@
             label: gFull || 'Guardian'
           };
         }
-
         const fn = (acct.firstName || '').trim();
         const ln = (acct.lastName || '').trim();
         const full = (acct.fullName || acct.customerName || `${fn} ${ln}`).trim();
@@ -1175,36 +1048,26 @@
         const enteredFullName = $r('rec-fullname').value.trim();
         const errEl = $r('rec-lookup-error');
         errEl.innerText = '';
-
         if (!enteredFullName || enteredFullName.split(/\s+/).filter(Boolean).length < 2) {
           errEl.innerText = 'Please enter your full name (first and last name).';
           return;
         }
-
         if (typeof window.processExpiredPendingDeletions === 'function') {
           await window.processExpiredPendingDeletions();
         }
-
         const { account, deleted } = await findAccountByFullName(enteredFullName);
         if (!account) {
-          errEl.innerText = deleted
-            ? DELETED_ACCOUNT_NOTICE
-            : 'No active account was found with that full name.';
+          errEl.innerText = deleted ? DELETED_ACCOUNT_NOTICE : 'No active account was found with that full name.';
           return;
         }
-
         targetAccount = account;
         const expectedNames = getExpectedVerificationNames(account);
         const mappedId = mapRecordedIdTypeToSupported(
           (account.guardian && account.guardian.idType) || account.guardianIdType || account.idType
         );
-        if (mappedId) {
-          $r('rec-id-type').value = mappedId;
-        }
-
+        if (mappedId) $r('rec-id-type').value = mappedId;
         const cleanUser = String(account.username || '').replace(/^@+/, '');
-        $r('rec-account-badge').innerText =
-          `Account Found: ${expectedNames.label} (@${cleanUser})`;
+        $r('rec-account-badge').innerText = `Account Found: ${expectedNames.label} (@${cleanUser})`;
         setStep(2);
       });
 
@@ -1223,7 +1086,7 @@
           .replace(/P<PHL/g, 'P PHL ')
           .replace(/</g, ' ')
           .replace(/0/g, 'O')
-          .replace(/[1|!]/g, 'I')
+          .replace(/[1!]/g, 'I')
           .replace(/5/g, 'S')
           .replace(/8/g, 'B')
           .replace(/[^A-Z\s]/g, ' ')
@@ -1291,47 +1154,20 @@
       }
 
       function detectIdTypeInOcr(rawTexts) {
-        const flat = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || ''))
-          .toUpperCase()
-          .replace(/\s+/g, ' ');
+        const flat = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || '')).toUpperCase().replace(/\s+/g, ' ');
         const compact = flat.replace(/\s+/g, '');
-        const scores = {
-          'PhilSys National ID': 0,
-          'Philippine Passport': 0,
-          "Driver's License": 0,
-          'UMID': 0
-        };
+        const scores = { 'PhilSys National ID': 0, 'Philippine Passport': 0, "Driver's License": 0, UMID: 0 };
         const rules = {
-          'PhilSys National ID': [
-            [/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50],
-            [/IDENTIFICATION\s+CARD/, 30], [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35],
-            [/GITNANG\s+APELYIDO/, 35], [/TIRAHAN/, 30],
-            [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]
-          ],
-          'Philippine Passport': [
-            [/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40],
-            [/PAGKAKALOOB/, 40], [/PAGKAWALANG\s+BISA/, 40], [/\bDFA\b/, 35],
-            [/PANGGITNANG/, 35], [/LUGAR\s+NG\s+KAPANGANAKAN/, 30]
-          ],
-          "Driver's License": [
-            [/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50],
-            [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45], [/\bLTO\b/, 40],
-            [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30]
-          ],
-          'UMID': [
-            [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50],
-            [/\bCRN\b/, 45], [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]
-          ]
+          'PhilSys National ID': [[/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50], [/IDENTIFICATION\s+CARD/, 30], [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35], [/GITNANG\s+APELYIDO/, 35], [/TIRAHAN/, 30], [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]],
+          'Philippine Passport': [[/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40], [/COUNTRY\s+CODE/, 30], [/NASYONALIDAD/, 35], [/PAGKAKALOOB/, 40], [/PAGKAWALANG\s+BISA/, 40], [/MAYKAPANGYARIHANG/, 40], [/ISSUING\s+AUTHORITY/, 35], [/\bDFA\b/, 35], [/PANGGITNANG/, 35], [/LUGAR\s+NG\s+KAPANGANAKAN/, 30], [/PLACE\s+OF\s+BIRTH/, 25], [/\bP[0-9O]{7}[A-Z]\b/, 40]],
+          "Driver's License": [[/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50], [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45], [/\bLTO\b/, 40], [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30], [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]],
+          UMID: [[/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50], [/\bCRN\b/, 45], [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]]
         };
         Object.keys(rules).forEach((type) => {
-          rules[type].forEach(([re, w]) => {
-            if (re.test(flat)) scores[type] += w;
-          });
+          rules[type].forEach(([re, w]) => { if (re.test(flat)) scores[type] += w; });
         });
         if (/P<PHL|PHL\d{6}\d[MFX<]/.test(compact)) scores['Philippine Passport'] += 65;
-        const ranked = Object.keys(scores)
-          .map((t) => ({ type: t, score: scores[t] }))
-          .sort((a, b) => b.score - a.score);
+        const ranked = Object.keys(scores).map((t) => ({ type: t, score: scores[t] })).sort((a, b) => b.score - a.score);
         return ranked[0].score >= 25 ? ranked[0].type : null;
       }
 
@@ -1347,22 +1183,20 @@
           }
         }
         const dt = new Date(str);
-        if (!isNaN(dt.getTime())) {
-          return { y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() };
-        }
+        if (!isNaN(dt.getTime())) return { y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() };
         return null;
       }
 
       function extractDobFromOcr(rawTexts, idType) {
         const upper = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || '')).toUpperCase();
-        const text = upper.replace(/[ \t]+/g, ' ');
+        const text = upper.replace(/[\t]+/g, ' ');
         const cands = [];
         let mt;
         function add(y, m, d, prio) {
           if (isNaN(y) || isNaN(m) || isNaN(d)) return;
           const dt = new Date(y, m, d);
           if (dt.getFullYear() !== y || dt.getMonth() !== m || dt.getDate() !== d) return;
-          if (dt > new Date()) return;
+          if (dt > new Date() || new Date().getFullYear() - y > 115) return;
           cands.push({ y, m, d, prio });
         }
         const mrz = upper.replace(/\s+/g, '').match(/P[HMN][L1I]([0-9O]{2})([0-9O]{2})([0-9O]{2})[0-9O][MFX<]/);
@@ -1374,17 +1208,11 @@
           add(yy, +mrz[2].replace(/O/g, '0') - 1, +mrz[3].replace(/O/g, '0'), 100);
         }
         const rMdy = new RegExp('(?:^|[^A-Z])' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
-        while ((mt = rMdy.exec(text))) {
-          add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
-        }
+        while ((mt = rMdy.exec(text))) add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
         const rDmy = new RegExp('(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
-        while ((mt = rDmy.exec(text))) {
-          add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
-        }
+        while ((mt = rDmy.exec(text))) add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
         const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
-        while ((mt = rYmd.exec(text))) {
-          add(+mt[1], +mt[2] - 1, +mt[3], (idType === "Driver's License" || idType === 'UMID') ? 75 : 45);
-        }
+        while ((mt = rYmd.exec(text))) add(+mt[1], +mt[2] - 1, +mt[3], idType === "Driver's License" || idType === 'UMID' ? 75 : 45);
         if (!cands.length) return null;
         cands.sort((a, b) => b.prio - a.prio);
         return cands[0];
@@ -1394,16 +1222,11 @@
         const url = URL.createObjectURL(blob);
         const img = new Image();
         try {
-          await new Promise((res, rej) => {
-            img.onload = res;
-            img.onerror = rej;
-            img.src = url;
-          });
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
         } finally {
           URL.revokeObjectURL(url);
         }
-
-        const targetW = (mode === 'sharp' || mode === 'adaptive') ? 2300 : 1850;
+        const targetW = (mode === 'sharp' || mode === 'adaptive') ? 2300 : 1800;
         const scale = Math.min(3.5, Math.max(1, targetW / img.width));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -1414,38 +1237,13 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
         if (mode === 'original') return c;
-
         const data = ctx.getImageData(0, 0, w, h);
         const px = data.data;
         const gray = new Uint8ClampedArray(w * h);
-        const hist = new Array(256).fill(0);
         const useInk = mode === 'ink' || mode === 'adaptive';
-
         for (let i = 0, j = 0; i < px.length; i += 4, j++) {
-          const g = useInk
-            ? Math.max(px[i], px[i + 1], px[i + 2])
-            : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
-          gray[j] = g;
-          hist[g]++;
+          gray[j] = useInk ? Math.max(px[i], px[i + 1], px[i + 2]) : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
         }
-
-        const total = w * h;
-        let acc = 0, lo = 0, hi = 255;
-        for (let v = 0; v < 256; v++) {
-          acc += hist[v];
-          if (acc >= total * 0.02) { lo = v; break; }
-        }
-        acc = 0;
-        for (let v = 255; v >= 0; v--) {
-          acc += hist[v];
-          if (acc >= total * 0.02) { hi = v; break; }
-        }
-        if (hi <= lo) { lo = 0; hi = 255; }
-        for (let j = 0; j < gray.length; j++) {
-          const g = ((gray[j] - lo) * 255) / (hi - lo);
-          gray[j] = g < 0 ? 0 : g > 255 ? 255 : g;
-        }
-
         if (mode === 'ink') {
           for (let i = 0, j = 0; i < px.length; i += 4, j++) {
             px[i] = px[i + 1] = px[i + 2] = gray[j];
@@ -1454,54 +1252,10 @@
           ctx.putImageData(data, 0, 0);
           return c;
         }
-
-        if (mode === 'sharp') {
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const idx = y * w + x;
-              let val = gray[idx];
-              if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
-                val = 5 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
-              }
-              val = val < 0 ? 0 : val > 255 ? 255 : val;
-              const p = idx * 4;
-              px[p] = px[p + 1] = px[p + 2] = val;
-              px[p + 3] = 255;
-            }
-          }
-          ctx.putImageData(data, 0, 0);
-          return c;
-        }
-
-        const stride = w + 1;
-        const integral = new Float64Array(stride * (h + 1));
-        for (let y = 1; y <= h; y++) {
-          let rowSum = 0;
-          const grayRowOffset = (y - 1) * w;
-          const currRow = y * stride;
-          const prevRow = (y - 1) * stride;
-          for (let x = 1; x <= w; x++) {
-            rowSum += gray[grayRowOffset + x - 1];
-            integral[currRow + x] = integral[prevRow + x] + rowSum;
-          }
-        }
-        const radius = Math.max(12, Math.round(Math.min(w, h) * 0.018));
-        for (let y = 0; y < h; y++) {
-          const y1 = Math.max(0, y - radius);
-          const y2 = Math.min(h - 1, y + radius);
-          const row1 = y1 * stride;
-          const row2 = (y2 + 1) * stride;
-          for (let x = 0; x < w; x++) {
-            const x1 = Math.max(0, x - radius);
-            const x2 = Math.min(w - 1, x + radius);
-            const area = (x2 - x1 + 1) * (y2 - y1 + 1);
-            const sum = integral[row2 + x2 + 1] - integral[row1 + x2 + 1] - integral[row2 + x1] + integral[row1 + x1];
-            const idx = y * w + x;
-            const bw = gray[idx] < (sum / area) * 0.88 ? 0 : 255;
-            const p = idx * 4;
-            px[p] = px[p + 1] = px[p + 2] = bw;
-            px[p + 3] = 255;
-          }
+        for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+          const val = gray[j] < 140 ? 0 : 255;
+          px[i] = px[i + 1] = px[i + 2] = val;
+          px[i + 3] = 255;
         }
         ctx.putImageData(data, 0, 0);
         return c;
@@ -1512,7 +1266,6 @@
         const selectedIdType = $r('rec-id-type').value;
         $r('rec-verify-error').innerText = '';
         markVerified(false);
-
         if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
         lastPreviewUrl = URL.createObjectURL(blob);
         $r('rec-preview-img').src = lastPreviewUrl;
@@ -1529,15 +1282,9 @@
 
         const myToken = ++scanToken;
         setStatus('', 'Scanning ID for format, name, and birthdate...');
-
         let worker;
         try {
           worker = await Tesseract.createWorker('eng');
-          await worker.setParameters({
-            preserve_interword_spaces: '1',
-            tessedit_pageseg_mode: '3'
-          });
-
           const passes = [
             { mode: 'original', psm: '3' },
             { mode: 'ink', psm: '3' },
@@ -1546,23 +1293,16 @@
           ];
           const texts = [];
           const expectedNames = getExpectedVerificationNames(targetAccount);
-
           for (let i = 0; i < passes.length; i++) {
             if (myToken !== scanToken) return;
             setStatus('', `Scanning ID (${i + 1} of ${passes.length})...`);
-            await worker.setParameters({
-              preserve_interword_spaces: '1',
-              tessedit_pageseg_mode: passes[i].psm
-            });
+            await worker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: passes[i].psm });
             const c = await buildScanCanvas(blob, passes[i].mode);
             const res = await worker.recognize(c);
-            texts.push((res && res.data && res.data.text) ? res.data.text : '');
-
+            texts.push(res && res.data && res.data.text ? res.data.text : '');
             const earlyType = detectIdTypeInOcr(texts);
             const earlyName = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
-            if (earlyType === selectedIdType && earlyName.matched) {
-              break;
-            }
+            if (earlyType === selectedIdType && earlyName.matched) break;
           }
           if (myToken !== scanToken) return;
 
@@ -1579,10 +1319,7 @@
 
           const nameRes = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
           if (!nameRes.matched) {
-            setStatus(
-              'err',
-              `Name on ID did not match ${expectedNames.label}. Ensure the entire front of your ID is clear and uncropped.`
-            );
+            setStatus('err', `Name on ID did not match ${expectedNames.label}. Ensure the entire front of your ID is clear and uncropped.`);
             return;
           }
 
@@ -1591,34 +1328,21 @@
             : (targetAccount.dob || '');
           const recordedDobParsed = parseComparableDate(recordedDobRaw);
           const scannedDob = extractDobFromOcr(texts, selectedIdType);
-
           if (recordedDobParsed && scannedDob) {
             const sameDob =
               recordedDobParsed.y === scannedDob.y &&
               recordedDobParsed.m === scannedDob.m &&
               recordedDobParsed.d === scannedDob.d;
             if (!sameDob) {
-              setStatus(
-                'err',
-                `Birthdate on ID (${scannedDob.m + 1}/${scannedDob.d}/${scannedDob.y}) does not match the birthdate on file.`
-              );
+              setStatus('err', `Birthdate on ID (${scannedDob.m + 1}/${scannedDob.d}/${scannedDob.y}) does not match the birthdate on file.`);
               return;
             }
           }
 
-          markVerified(
-            true,
-            `Verified: ${expectedNames.label} (${ID_LABELS[selectedIdType] || selectedIdType})`
-          );
-          setStatus(
-            'ok',
-            `ID verified for ${expectedNames.label}! Proceeding to Change Password...`
-          );
-
+          markVerified(true, `Verified: ${expectedNames.label} (${ID_LABELS[selectedIdType] || selectedIdType})`);
+          setStatus('ok', `ID verified for ${expectedNames.label}! Proceeding to Change Password...`);
           setTimeout(() => {
-            if (myToken === scanToken && isIdentityVerified) {
-              goToChangePasswordStep();
-            }
+            if (myToken === scanToken && isIdentityVerified) goToChangePasswordStep();
           }, 650);
         } catch (err) {
           setStatus('warn', 'Could not read ID clearly. Please upload or capture a clearer front photo of your ID.');
@@ -1703,16 +1427,13 @@
               try {
                 if (!camWorker && typeof Tesseract !== 'undefined') {
                   camWorker = await Tesseract.createWorker('eng');
-                  await camWorker.setParameters({
-                    preserve_interword_spaces: '1',
-                    tessedit_pageseg_mode: '11'
-                  });
+                  await camWorker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '11' });
                 }
                 if (camWorker && vid.readyState >= 2 && $r('rec-id-type').value && targetAccount) {
                   const frame = await captureRecFrame(vid);
                   const c = await buildScanCanvas(frame, 'adaptive');
                   const r = await camWorker.recognize(c);
-                  const txt = (r && r.data && r.data.text) ? r.data.text : '';
+                  const txt = r && r.data && r.data.text ? r.data.text : '';
                   const selectedIdType = $r('rec-id-type').value;
                   const expectedNames = getExpectedVerificationNames(targetAccount);
                   const detectedType = detectIdTypeInOcr([txt]);
@@ -1735,17 +1456,13 @@
         }
       }
 
-      // Clicking "Upload ID Photo" directly opens the photo picker
       $r('rec-tab-upload').addEventListener('click', () => {
         stopCamera();
         $r('rec-tab-upload').classList.add('active');
         $r('rec-tab-live').classList.remove('active');
         $r('rec-live-panel').classList.remove('open');
         const fileInp = $r('rec-id-file');
-        if (fileInp) {
-          fileInp.value = '';
-          fileInp.click();
-        }
+        if (fileInp) { fileInp.value = ''; fileInp.click(); }
       });
 
       $r('rec-tab-live').addEventListener('click', () => {
@@ -1785,24 +1502,14 @@
         $r('rec-req-number').classList.toggle('valid', /\d/.test(val));
         $r('rec-req-special').classList.toggle('valid', /[^A-Za-z0-9]/.test(val));
 
-        const allRulesOk = [
-          'rec-req-length',
-          'rec-req-upper',
-          'rec-req-lower',
-          'rec-req-number',
-          'rec-req-special'
-        ].every((id) => $r(id).classList.contains('valid'));
-
+        const allRulesOk = ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special']
+          .every((id) => $r(id).classList.contains('valid'));
         const matchOk = val.length > 0 && val === $r('rec-confirm-pass').value;
         $r('rec-save-pass-btn').disabled = !(isIdentityVerified && allRulesOk && matchOk);
       }
 
       $r('rec-proceed-reset-btn').addEventListener('click', goToChangePasswordStep);
-
-      $r('rec-back-to-verify-btn').addEventListener('click', () => {
-        setStep(2);
-      });
-
+      $r('rec-back-to-verify-btn').addEventListener('click', () => setStep(2));
       $r('rec-new-pass').addEventListener('input', checkRecoveryPasswordStrength);
       $r('rec-confirm-pass').addEventListener('input', checkRecoveryPasswordStrength);
 
@@ -1812,12 +1519,10 @@
         const confirmPass = $r('rec-confirm-pass').value.trim();
         $r('rec-reset-error').innerText = '';
         $r('rec-reset-success').innerText = '';
-
         if (newPass !== confirmPass) {
           $r('rec-reset-error').innerText = 'Passwords do not match.';
           return;
         }
-
         const normTargetUser = normalizeUsernameLookup(targetAccount.username);
         const targetCustId = String(targetAccount.customerId || targetAccount.userId || '').trim();
 
@@ -1847,7 +1552,6 @@
           (window.location.port === '3000'
             ? window.location.origin
             : `http://${window.location.hostname}:3000`);
-
         try {
           await fetch(`${apiBase}/api/users`, {
             method: 'PUT',
@@ -1863,10 +1567,12 @@
         $r('username').value = String(targetAccount.username || '').replace(/^@+/, '');
         $r('password').value = '';
         $r('rec-save-pass-btn').disabled = true;
-        $r('rec-reset-success').innerText =
-          'Password updated! You can now close this window and log in.';
+        $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in.';
       });
     })();
   </script>
 </body>
 </html>
+``` [cite: 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247]
+
+That completes the 6-file fix batch. Would you like to check any other file next, or test these updates on your deployment?
