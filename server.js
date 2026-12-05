@@ -24,7 +24,7 @@ app.get('/', (req, res) => {
 function getLocalIPv4() {
   const interfaces = os.networkInterfaces();
   for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]) {
+    for (const iface of interfaces[name] || []) {
       if (iface.family === 'IPv4' && !iface.internal) {
         return iface.address;
       }
@@ -33,7 +33,6 @@ function getLocalIPv4() {
   return 'localhost';
 }
 
-// Provide the PC's LAN IP so Device A can generate a phone-scannable QR URL
 app.get('/api/network-info', (req, res) => {
   res.status(200).json({
     lanIp: getLocalIPv4(),
@@ -84,7 +83,7 @@ function writeDB(data) {
 function normalizeUsername(val) {
   return String(val || '')
     .replace(/^@+/, '')
-    .replace(/_/g, ' ')
+    .replace(/[_\s]+/g, ' ')
     .trim()
     .toLowerCase();
 }
@@ -94,7 +93,6 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
   const candidates = [previousUsername, username, normUsername]
     .map(normalizeUsername)
     .filter(Boolean);
-
   return users.findIndex((u) => {
     if (!u) return false;
     const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
@@ -106,6 +104,10 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
 }
 
 // ================= AUTH & USERS ROUTES =================
+app.get('/api/database', (req, res) => {
+  res.status(200).json(readDB());
+});
+
 app.get('/api/users', (req, res) => {
   const db = readDB();
   res.status(200).json(db.users || []);
@@ -116,20 +118,17 @@ app.post('/api/signup', (req, res) => {
   if (!payload || !payload.username) {
     return res.status(400).json({ error: 'Username is required.' });
   }
-
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const idx = findUserIndex(users, {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
-
   if (idx > -1) {
     users[idx] = { ...users[idx], ...payload };
   } else {
     users.push(payload);
   }
-
   db.users = users;
   writeDB(db);
   res.status(200).json({ success: true, user: payload });
@@ -140,21 +139,17 @@ app.post('/api/login', (req, res) => {
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required.' });
   }
-
   const db = readDB();
   const normInput = normalizeUsername(username);
   const user = (db.users || []).find(
     (u) => u && normalizeUsername(u.username) === normInput && u.password === password
   );
-
   if (!user) {
     return res.status(401).json({ error: 'Invalid username or password.' });
   }
-
   res.status(200).json({ success: true, user });
 });
 
-// Sync full user list (array) or upsert single user
 app.post('/api/users', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
@@ -162,9 +157,8 @@ app.post('/api/users', (req, res) => {
     writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
-
   const payload = req.body || {};
-  const idx = findUserIndex(db.users, {
+  const idx = findUserIndex(db.users || [], {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
@@ -177,17 +171,14 @@ app.post('/api/users', (req, res) => {
   res.status(200).json({ success: true, user: payload });
 });
 
-// Update user password / profile (used by Forgot Password & Settings)
 function handleUserUpdate(req, res) {
   const body = req.body || {};
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const idx = findUserIndex(users, body);
-
   if (idx === -1) {
     return res.status(404).json({ error: 'User not found.' });
   }
-
   const updated = { ...users[idx] };
   if (body.username) updated.username = String(body.username).replace(/^@+/, '').trim();
   if (body.password) updated.password = body.password;
@@ -197,7 +188,6 @@ function handleUserUpdate(req, res) {
   if (body.pendingDeletion !== undefined) updated.pendingDeletion = body.pendingDeletion;
   if (body.deletionRequestedAt !== undefined) updated.deletionRequestedAt = body.deletionRequestedAt;
   if (body.deletionScheduledAt !== undefined) updated.deletionScheduledAt = body.deletionScheduledAt;
-
   users[idx] = updated;
   db.users = users;
   writeDB(db);
@@ -215,32 +205,25 @@ app.get('/api/orders', (req, res) => {
 
 app.post('/api/orders', (req, res) => {
   const db = readDB();
-
-  // Handle full array sync from catalog-data.js
   if (Array.isArray(req.body)) {
     db.orders = req.body;
     writeDB(db);
     return res.status(200).json({ success: true, count: db.orders.length });
   }
-
-  // Handle single order creation
   const order = req.body;
   if (!order || typeof order !== 'object') {
     return res.status(400).json({ error: 'Invalid order payload.' });
   }
-
   const orders = Array.isArray(db.orders) ? db.orders : [];
   const orderId = order.orderId || order.id;
   const existingIdx = orderId
     ? orders.findIndex((o) => o && (o.orderId === orderId || o.id === orderId))
     : -1;
-
   if (existingIdx > -1) {
     orders[existingIdx] = { ...orders[existingIdx], ...order };
   } else {
     orders.push(order);
   }
-
   db.orders = orders;
   writeDB(db);
   res.status(201).json({ success: true, order });
@@ -257,22 +240,21 @@ app.post('/api/books', (req, res) => {
   if (Array.isArray(req.body)) {
     db.books = req.body;
   } else if (req.body && typeof req.body === 'object') {
+    db.books = Array.isArray(db.books) ? db.books : [];
     db.books.push(req.body);
   }
   writeDB(db);
-  res.status(200).json({ success: true, count: db.books.length });
+  res.status(200).json({ success: true, count: (db.books || []).length });
 });
 
 app.get('/api/catalog', (req, res) => {
-  const db = readDB();
-  res.status(200).json(db);
+  res.status(200).json(readDB());
 });
 
 app.post('/api/catalog', (req, res) => {
   const db = readDB();
   const incoming = req.body || {};
-  const merged = { ...db, ...incoming };
-  writeDB(merged);
+  writeDB({ ...db, ...incoming });
   res.status(200).json({ success: true });
 });
 
@@ -286,22 +268,21 @@ app.post('/api/submissions', (req, res) => {
   if (Array.isArray(req.body)) {
     db.submissions = req.body;
   } else if (req.body && typeof req.body === 'object') {
+    db.submissions = Array.isArray(db.submissions) ? db.submissions : [];
     db.submissions.push(req.body);
   }
   writeDB(db);
-  res.status(200).json({ success: true, count: db.submissions.length });
+  res.status(200).json({ success: true, count: (db.submissions || []).length });
 });
 
 // ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
 const paymentSessions = new Map();
 
-// Device A registers a pending QR payment session
 app.post('/api/payment-sessions', (req, res) => {
   const { ref, amount, channel, itemCount } = req.body || {};
   if (!ref) {
     return res.status(400).json({ error: 'Payment reference (ref) is required.' });
   }
-
   const existing = paymentSessions.get(ref);
   const session = {
     ref,
@@ -312,22 +293,18 @@ app.post('/api/payment-sessions', (req, res) => {
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     paidAt: existing ? existing.paidAt : null
   };
-
   paymentSessions.set(ref, session);
   res.status(200).json({ success: true, session });
 });
 
-// Device A polls this endpoint to detect CONFIRMED or CANCELLED from Device B
 app.get('/api/payment-sessions/:ref', (req, res) => {
-  const ref = req.params.ref;
-  const session = paymentSessions.get(ref);
+  const session = paymentSessions.get(req.params.ref);
   if (!session) {
     return res.status(404).json({ status: 'NOT_FOUND' });
   }
   res.status(200).json(session);
 });
 
-// Device B confirms payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   const ref = req.params.ref;
   const { amount, channel, itemCount } = req.body || {};
@@ -338,7 +315,6 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
     itemCount: Number(itemCount) || 1,
     createdAt: new Date().toISOString()
   };
-
   const confirmed = {
     ...existing,
     amount: amount !== undefined ? Number(amount) : existing.amount,
@@ -347,25 +323,21 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
     status: 'CONFIRMED',
     paidAt: new Date().toISOString()
   };
-
   paymentSessions.set(ref, confirmed);
   res.status(200).json({ success: true, session: confirmed });
 });
 
-// Device B cancels payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
   const ref = req.params.ref;
   const existing = paymentSessions.get(ref) || {
     ref,
     createdAt: new Date().toISOString()
   };
-
   const cancelled = {
     ...existing,
     status: 'CANCELLED',
     cancelledAt: new Date().toISOString()
   };
-
   paymentSessions.set(ref, cancelled);
   res.status(200).json({ success: true, session: cancelled });
 });
@@ -373,7 +345,10 @@ app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
 // ================= START SERVER =================
 app.listen(PORT, '0.0.0.0', () => {
   const lanIp = getLocalIPv4();
-  console.log(`Haraya Aklatan Server running:`);
+  console.log('Haraya Aklatan Server running:');
   console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
   console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
 });
+```[cite: 95, 670, 671, 672, 673, 674, 675, 676, 677]
+
+Ready for **File 2 of 6 (`backend/customer.js`)** whenever you say "next".
