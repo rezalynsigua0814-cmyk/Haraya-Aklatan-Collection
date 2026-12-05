@@ -18,17 +18,9 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       scrollbar-width: thin;
       scrollbar-color: var(--border-brown) rgba(18, 14, 11, 0.95);
     }
-    .dev-modal-card::-webkit-scrollbar {
-      width: 8px;
-    }
-    .dev-modal-card::-webkit-scrollbar-track {
-      background: rgba(18, 14, 11, 0.95);
-      border-radius: 8px;
-    }
-    .dev-modal-card::-webkit-scrollbar-thumb {
-      background: var(--border-brown);
-      border-radius: 8px;
-    }
+    .dev-modal-card::-webkit-scrollbar { width: 8px; }
+    .dev-modal-card::-webkit-scrollbar-track { background: rgba(18, 14, 11, 0.95); border-radius: 8px; }
+    .dev-modal-card::-webkit-scrollbar-thumb { background: var(--border-brown); border-radius: 8px; }
     .dev-modal-card .close-nav-btn {
       width: 32px;
       height: 32px;
@@ -44,16 +36,8 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       cursor: pointer;
       transition: all 0.2s ease;
     }
-    .dev-modal-card .close-nav-btn:hover {
-      background: var(--btn-brown-hover);
-      border-color: var(--text-cream);
-    }
-    .cust-toolbar-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .dev-modal-card .close-nav-btn:hover { background: var(--btn-brown-hover); border-color: var(--text-cream); }
+    .cust-toolbar-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .cust-summary-pill {
       display: inline-flex;
       align-items: center;
@@ -64,16 +48,8 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       border-radius: 999px;
       white-space: nowrap;
     }
-    .cust-summary-pill.active {
-      background: rgba(75, 181, 67, 0.14);
-      border: 1px solid var(--status-ok);
-      color: #7ee276;
-    }
-    .cust-summary-pill.inactive {
-      background: rgba(217, 83, 79, 0.16);
-      border: 1px solid var(--status-err);
-      color: #ff9c99;
-    }
+    .cust-summary-pill.active { background: rgba(75, 181, 67, 0.14); border: 1px solid var(--status-ok); color: #7ee276; }
+    .cust-summary-pill.inactive { background: rgba(217, 83, 79, 0.16); border: 1px solid var(--status-err); color: #ff9c99; }
     .cust-status-pill {
       display: inline-flex;
       align-items: center;
@@ -86,59 +62,21 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       text-transform: uppercase;
       letter-spacing: 0.45px;
     }
-    .cust-status-pill.active {
-      background: rgba(75, 181, 67, 0.16);
-      border: 1px solid var(--status-ok);
-      color: #7ee276;
-    }
-    .cust-status-pill.inactive {
-      background: rgba(217, 83, 79, 0.18);
-      border: 1px solid var(--status-err);
-      color: #ff9c99;
-    }
-    .cust-status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .cust-status-pill.active .cust-status-dot {
-      background: #7ee276;
-      box-shadow: 0 0 6px rgba(126, 226, 118, 0.85);
-    }
-    .cust-status-pill.inactive .cust-status-dot {
-      background: #ff7b77;
-      box-shadow: 0 0 6px rgba(255, 123, 119, 0.8);
-    }
-    .cust-status-sub {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-      white-space: nowrap;
-    }
-    .dev-table tr.cust-row-inactive td {
-      background: rgba(54, 20, 20, 0.14);
-    }
-    .dev-table tr.cust-row-inactive:hover td {
-      background: rgba(72, 26, 26, 0.28);
-    }
-    /* Balanced vertical divider between fixed registration columns and mutable status/type columns */
+    .cust-status-pill.active { background: rgba(75, 181, 67, 0.16); border: 1px solid var(--status-ok); color: #7ee276; }
+    .cust-status-pill.inactive { background: rgba(217, 83, 79, 0.18); border: 1px solid var(--status-err); color: #ff9c99; }
+    .cust-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cust-status-pill.active .cust-status-dot { background: #7ee276; box-shadow: 0 0 6px rgba(126, 226, 118, 0.85); }
+    .cust-status-pill.inactive .cust-status-dot { background: #ff7b77; box-shadow: 0 0 6px rgba(255, 123, 119, 0.8); }
+    .cust-status-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; white-space: nowrap; }
+    .dev-table tr.cust-row-inactive td { background: rgba(54, 20, 20, 0.14); }
+    .dev-table tr.cust-row-inactive:hover td { background: rgba(72, 26, 26, 0.28); }
     .dev-table th.cust-fixed-col-end,
-    .dev-table td.cust-fixed-col-end {
-      padding-right: 22px;
-    }
+    .dev-table td.cust-fixed-col-end { padding-right: 22px; }
     .dev-table th.cust-mutable-col-start,
-    .dev-table td.cust-mutable-col-start {
-      border-left: 2px solid var(--border-brown);
-      padding-left: 22px;
-    }
+    .dev-table td.cust-mutable-col-start { border-left: 2px solid var(--border-brown); padding-left: 22px; }
     .dev-table th.cust-mutable-col,
-    .dev-table td.cust-mutable-col {
-      background: rgba(28, 21, 16, 0.28);
-    }
-    .dev-table tr:hover td.cust-mutable-col {
-      background: rgba(48, 36, 28, 0.55);
-    }
+    .dev-table td.cust-mutable-col { background: rgba(28, 21, 16, 0.28); }
+    .dev-table tr:hover td.cust-mutable-col { background: rgba(48, 36, 28, 0.55); }
     .cust-modal-hero {
       display: flex;
       justify-content: space-between;
@@ -151,36 +89,11 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       padding: 14px 16px;
       margin-bottom: 14px;
     }
-    .cust-hero-identity {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .cust-hero-name {
-      font-size: 1.12rem;
-      font-weight: 700;
-      color: var(--text-cream);
-    }
-    .cust-hero-sub {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-family: monospace;
-    }
-    .cust-hero-badges {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-    }
-    @media (max-width: 560px) {
-      .cust-hero-badges {
-        align-items: flex-start;
-      }
-    }
+    .cust-hero-identity { display: flex; flex-direction: column; gap: 4px; }
+    .cust-hero-name { font-size: 1.12rem; font-weight: 700; color: var(--text-cream); }
+    .cust-hero-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-muted); font-family: monospace; }
+    .cust-hero-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    @media (max-width: 560px) { .cust-hero-badges { align-items: flex-start; } }
     .cust-info-section {
       background: rgba(20, 16, 13, 0.95);
       border: 1px solid rgba(140, 98, 57, 0.5);
@@ -188,10 +101,7 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       padding: 14px 16px;
       margin-bottom: 14px;
     }
-    .cust-info-section.guardian-section {
-      border-color: var(--border-brown);
-      background: rgba(28, 21, 16, 0.95);
-    }
+    .cust-info-section.guardian-section { border-color: var(--border-brown); background: rgba(28, 21, 16, 0.95); }
     .cust-section-header {
       display: flex;
       justify-content: space-between;
@@ -208,16 +118,8 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       letter-spacing: 0.8px;
       color: var(--text-muted);
     }
-    .cust-info-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 16px;
-    }
-    @media (max-width: 560px) {
-      .cust-info-grid {
-        grid-template-columns: 1fr;
-      }
-    }
+    .cust-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+    @media (max-width: 560px) { .cust-info-grid { grid-template-columns: 1fr; } }
     .cust-info-item {
       background: rgba(13, 10, 9, 0.85);
       border: 1px solid rgba(140, 98, 57, 0.25);
@@ -228,36 +130,12 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       gap: 3px;
       min-width: 0;
     }
-    .cust-info-item.full-span {
-      grid-column: 1 / -1;
-    }
-    .cust-info-label {
-      font-size: 0.68rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-muted);
-    }
-    .cust-info-value {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--text-cream);
-      word-break: break-word;
-    }
-    .cust-info-value.mono {
-      font-family: monospace;
-    }
-    .cust-guardian-empty {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      padding: 6px 2px;
-      font-style: italic;
-    }
-    .cust-history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .cust-info-item.full-span { grid-column: 1 / -1; }
+    .cust-info-label { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+    .cust-info-value { font-size: 0.86rem; font-weight: 700; color: var(--text-cream); word-break: break-word; }
+    .cust-info-value.mono { font-family: monospace; }
+    .cust-guardian-empty { font-size: 0.82rem; color: var(--text-muted); padding: 6px 2px; font-style: italic; }
+    .cust-history-list { display: flex; flex-direction: column; gap: 8px; }
     .cust-history-item {
       background: rgba(13, 10, 9, 0.85);
       border: 1px solid rgba(140, 98, 57, 0.3);
@@ -265,29 +143,10 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       border-radius: 6px;
       padding: 9px 12px;
     }
-    .cust-history-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 4px;
-    }
-    .cust-history-transition {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-cream);
-    }
-    .cust-history-date {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-family: monospace;
-    }
-    .cust-history-reason {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
+    .cust-history-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .cust-history-transition { font-size: 0.8rem; font-weight: 700; color: var(--text-cream); }
+    .cust-history-date { font-size: 0.72rem; color: var(--text-muted); font-family: monospace; }
+    .cust-history-reason { font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; }
   `;
   document.head.appendChild(style);
 })();
@@ -300,11 +159,11 @@ function escapeCustomerHTML(str) {
 
 function escapeCustomerAttr(str) {
   return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;');
+    .replace(/&/g, '&')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''')
+    .replace(/</g, '<')
+    .replace(/>/g, '>');
 }
 
 function parseCustomerDateMs(rawVal) {
@@ -314,11 +173,7 @@ function parseCustomerDateMs(rawVal) {
   if (!str) return NaN;
   const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
   if (isoDateOnly) {
-    return new Date(
-      parseInt(isoDateOnly[1], 10),
-      parseInt(isoDateOnly[2], 10) - 1,
-      parseInt(isoDateOnly[3], 10)
-    ).getTime();
+    return new Date(parseInt(isoDateOnly[1], 10), parseInt(isoDateOnly[2], 10) - 1, parseInt(isoDateOnly[3], 10)).getTime();
   }
   const parsed = new Date(str).getTime();
   return isNaN(parsed) ? NaN : parsed;
@@ -378,38 +233,35 @@ function mergeAccountHistoryLists(existingHist, incomingHist) {
     seen.add(sig);
     unique.push(h);
   });
-  return unique.sort((a, b) => {
-    const aMs = parseCustomerDateMs(a.timestamp) || 0;
-    const bMs = parseCustomerDateMs(b.timestamp) || 0;
-    return aMs - bMs;
-  });
+  return unique.sort((a, b) => (parseCustomerDateMs(a.timestamp) || 0) - (parseCustomerDateMs(b.timestamp) || 0));
 }
 
 function formatBackendAccountType(c) {
   if (!c) return 'ADULT';
-  const choice = String(c.accountChoice || '').toUpperCase();
+  const choice = String(c.accountChoice || '').toUpperCase().replace(/_/g, ' ');
   const explicitType = String(c.accountType || '').trim();
   const explicitUpper = explicitType.toUpperCase();
-  if (choice === 'ADULT' || explicitUpper === 'ADULT') {
-    return 'ADULT';
-  }
   const idType = String(c.idType || '').toLowerCase();
   const ageNum = parseInt(c.age || '18', 10);
-  const ageGroup = String(c.ageGroup || (ageNum < 18 ? 'MINOR' : 'ADULT')).toUpperCase();
+  const ageGroup = String(c.ageGroup || (!isNaN(ageNum) && ageNum < 18 ? 'MINOR' : 'ADULT')).toUpperCase();
+
   if (
-    choice === 'MINOR_GUARDIAN' ||
+    choice === 'MINOR GUARDIAN' ||
     explicitType.toLowerCase().includes('guardian') ||
     idType.includes('guardian')
   ) {
     return "MINOR + Guardian's Credentials";
   }
   if (
-    choice === 'MINOR_OWN' ||
+    choice === 'MINOR OWN' ||
     choice === 'MINOR' ||
     ageGroup === 'MINOR' ||
     (!isNaN(ageNum) && ageNum < 18)
   ) {
     return 'MINOR';
+  }
+  if (choice === 'ADULT' || explicitUpper === 'ADULT') {
+    return 'ADULT';
   }
   return 'ADULT';
 }
@@ -435,9 +287,7 @@ function extractGuardianDetails(c) {
   if (!idType && c.idType && String(c.idType).toLowerCase().includes('guardian')) {
     idType = String(c.idType).replace(/^guardian'?s\s+/i, '').trim() || String(c.idType);
   }
-  const hasAnyGuardianField = Boolean(
-    firstName || lastName || fullName || gender || dob || age || idType
-  );
+  const hasAnyGuardianField = Boolean(firstName || lastName || fullName || gender || dob || age || idType);
   if (!hasAnyGuardianField) return null;
   return {
     firstName: firstName || 'N/A',
@@ -483,22 +333,13 @@ function extractMinorDetails(c) {
 
 function persistAutoUpgradedAdultRecord(upgradedRec) {
   const normId = String(upgradedRec.customerId || upgradedRec.userId || '').trim().toUpperCase();
-  const normUser = String(upgradedRec.username || '')
-    .replace(/^@+/, '')
-    .replace(/_/g, ' ')
-    .trim()
-    .toLowerCase();
+  const normUser = String(upgradedRec.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
   const matchesRec = (u) => {
     if (!u) return false;
     const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
-    const uUser = String(u.username || '')
-      .replace(/^@+/, '')
-      .replace(/_/g, ' ')
-      .trim()
-      .toLowerCase();
+    const uUser = String(u.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
     return (normId && uId === normId) || (normUser && uUser === normUser);
   };
-
   ['haraya_registered_users', 'haraya_user_profiles'].forEach((storageKey) => {
     try {
       const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -517,12 +358,9 @@ function persistAutoUpgradedAdultRecord(upgradedRec) {
           accountHistory: mergeAccountHistoryLists(u.accountHistory, upgradedRec.accountHistory)
         };
       });
-      if (changed) {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      }
+      if (changed) localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (e) {}
   });
-
   if (typeof getRegisteredUsers === 'function' && typeof saveRegisteredUsers === 'function') {
     try {
       const store = getRegisteredUsers();
@@ -541,9 +379,7 @@ function persistAutoUpgradedAdultRecord(upgradedRec) {
             accountHistory: mergeAccountHistoryLists(u.accountHistory, upgradedRec.accountHistory)
           };
         });
-        if (changed) {
-          saveRegisteredUsers(nextStore);
-        }
+        if (changed) saveRegisteredUsers(nextStore);
       }
     } catch (e) {}
   }
@@ -562,9 +398,7 @@ function readStoredAnnualActivationState(username) {
       const raw = localStorage.getItem(candidates[i]);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.lastActivatedYear === 'number') {
-          return parsed;
-        }
+        if (parsed && typeof parsed.lastActivatedYear === 'number') return parsed;
       }
     } catch (e) {}
   }
@@ -578,6 +412,7 @@ function isRecordMarkedInactive(u) {
     u.isActivated === false ||
     st === 'DEACTIVATED' ||
     st === 'INACTIVE' ||
+    st === 'NOT ACTIVATED' ||
     st === 'NOT_ACTIVATED'
   );
 }
@@ -601,15 +436,9 @@ window.resolveCustomerActivationStatus = function (c) {
   let diffDays = null;
   let expiredPastGrace = false;
   let inGracePeriod = false;
+
   if (signupDate) {
-    nextAnniversaryDate = new Date(
-      lastActivatedYear + 1,
-      signupDate.getMonth(),
-      signupDate.getDate(),
-      23,
-      59,
-      59
-    );
+    nextAnniversaryDate = new Date(lastActivatedYear + 1, signupDate.getMonth(), signupDate.getDate(), 23, 59, 59);
     diffDays = Math.ceil((nextAnniversaryDate.getTime() - Date.now()) / DAY_MS);
     expiredPastGrace = diffDays < -3;
     inGracePeriod = diffDays < 0 && diffDays >= -3;
@@ -652,21 +481,17 @@ window.getAllRegisteredCustomers = function () {
   try {
     localReg = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
     if (!Array.isArray(localReg)) localReg = [];
-  } catch (e) {
-    localReg = [];
-  }
+  } catch (e) { localReg = []; }
+
   try {
     localProf = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]');
     if (!Array.isArray(localProf)) localProf = [];
-  } catch (e) {
-    localProf = [];
-  }
+  } catch (e) { localProf = []; }
+
   try {
     archivedDeactivated = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
     if (!Array.isArray(archivedDeactivated)) archivedDeactivated = [];
-  } catch (e) {
-    archivedDeactivated = [];
-  }
+  } catch (e) { archivedDeactivated = []; }
 
   const mergedMap = new Map();
 
@@ -697,11 +522,7 @@ window.getAllRegisteredCustomers = function () {
       : normUser || normId;
 
     for (const [k, v] of mergedMap.entries()) {
-      const existingNormUser = String(v.username || '')
-        .replace(/^@+/, '')
-        .replace(/_/g, ' ')
-        .trim()
-        .toLowerCase();
+      const existingNormUser = String(v.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
       const existingNormId = String(v.customerId || v.userId || '').trim().toUpperCase();
       const existingHasRealId = isRealCustomerId(existingNormId);
       const existingIsInactive = isRecordMarkedInactive(v);
@@ -713,12 +534,8 @@ window.getAllRegisteredCustomers = function () {
       if (incomingHasRealId && existingHasRealId && normId !== existingNormId) {
         continue;
       }
-      if (fromDeactivatedArchive && !existingIsInactive) {
-        continue;
-      }
-      if (!fromActivity && !incomingIsInactive && existingIsInactive) {
-        continue;
-      }
+      if (fromDeactivatedArchive && !existingIsInactive) continue;
+      if (!fromActivity && !incomingIsInactive && existingIsInactive) continue;
       if (normUser && existingNormUser === normUser) {
         matchKey = k;
         break;
@@ -728,8 +545,7 @@ window.getAllRegisteredCustomers = function () {
     const existing = mergedMap.get(matchKey) || {};
     let fn = u.firstName || existing.firstName || '';
     let ln = u.lastName || existing.lastName || '';
-    const full =
-      u.fullName || u.customerName || existing.fullName || existing.customerName || '';
+    const full = u.fullName || u.customerName || existing.fullName || existing.customerName || '';
     if (!fn && !ln && full && full !== 'Verified Customer' && full !== 'Customer') {
       const parts = String(full).trim().split(/\s+/);
       fn = parts[0] || '';
@@ -752,26 +568,15 @@ window.getAllRegisteredCustomers = function () {
     const cleanIncoming = Object.fromEntries(
       Object.entries(u).filter(([, val]) => val !== undefined && val !== '' && val !== null)
     );
-    const mergedGuardian =
-      existing.guardian || u.guardian
-        ? Object.assign({}, existing.guardian || {}, u.guardian || {})
-        : undefined;
-    const mergedMinor =
-      existing.minor || u.minor
-        ? Object.assign({}, existing.minor || {}, u.minor || {})
-        : undefined;
+    const mergedGuardian = existing.guardian || u.guardian ? Object.assign({}, existing.guardian || {}, u.guardian || {}) : undefined;
+    const mergedMinor = existing.minor || u.minor ? Object.assign({}, existing.minor || {}, u.minor || {}) : undefined;
     const mergedHistory = mergeAccountHistoryLists(existing.accountHistory, u.accountHistory);
     const combinedName = `${fn} ${ln}`.trim() || full || rawUser;
     const finalInactive = isRecordMarkedInactive(existing) || incomingIsInactive;
 
     const mergedRecord = Object.assign({}, existing, cleanIncoming, {
       _recordKey: matchKey,
-      customerId:
-        (incomingHasRealId ? rawCustId : '') ||
-        existing.customerId ||
-        existing.userId ||
-        rawCustId ||
-        'CUST-001',
+      customerId: (incomingHasRealId ? rawCustId : '') || existing.customerId || existing.userId || rawCustId || 'CUST-001',
       username: rawUser.replace(/^@+/, '') || existing.username || rawCustId,
       firstName: fn,
       lastName: ln,
@@ -780,10 +585,8 @@ window.getAllRegisteredCustomers = function () {
       signupDate: resolvedIso,
       createdAt: resolvedIso,
       isActivated: finalInactive ? false : true,
-      accountStatus: finalInactive ? 'NOT_ACTIVATED' : 'ACTIVATED',
-      deactivatedAt: finalInactive
-        ? u.deactivatedAt || u.deletedAt || existing.deactivatedAt || existing.deletedAt || ''
-        : '',
+      accountStatus: finalInactive ? 'NOT ACTIVATED' : 'ACTIVATED',
+      deactivatedAt: finalInactive ? (u.deactivatedAt || u.deletedAt || existing.deactivatedAt || existing.deletedAt || '') : '',
       accountHistory: mergedHistory
     });
 
@@ -792,18 +595,16 @@ window.getAllRegisteredCustomers = function () {
     mergedMap.set(matchKey, mergedRecord);
   }
 
-  // 1. Active registered sign-up records
   if (Array.isArray(storeUsers)) {
     storeUsers.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
   }
   localReg.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
   localProf.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
 
-  // 2. Archived non-reactivated accounts (permanently kept in backend)
   archivedDeactivated.forEach((d, idx) => {
     upsertCustomerRecord(
       Object.assign({}, d, {
-        accountStatus: 'NOT_ACTIVATED',
+        accountStatus: 'NOT ACTIVATED',
         isActivated: false,
         deactivatedAt: d.deactivatedAt || d.deletedAt || ''
       }),
@@ -811,7 +612,6 @@ window.getAllRegisteredCustomers = function () {
     );
   });
 
-  // 3. Scan permanent transaction ledgers
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -836,17 +636,13 @@ window.getAllRegisteredCustomers = function () {
     }
   } catch (e) {}
 
-  // 4. Scan global orders
   const globalOrders = typeof getOrders === 'function' ? getOrders() : [];
   let lsOrders = [];
   try {
-    lsOrders = JSON.parse(
-      localStorage.getItem('haraya_orders_data') || localStorage.getItem('haraya_orders') || '[]'
-    );
+    lsOrders = JSON.parse(localStorage.getItem('haraya_orders_data') || localStorage.getItem('haraya_orders') || '[]');
     if (!Array.isArray(lsOrders)) lsOrders = [];
-  } catch (e) {
-    lsOrders = [];
-  }
+  } catch (e) { lsOrders = []; }
+
   [...globalOrders, ...lsOrders].forEach((o) => {
     if (!o || (!o.customerId && !o.username && !o.customerName)) return;
     const orderMs = parseCustomerDateMs(o.startAt || o.date || o.startDateISO);
@@ -861,7 +657,6 @@ window.getAllRegisteredCustomers = function () {
     );
   });
 
-  // 5. Auto-upgrade MINOR + Guardian's Credentials -> ADULT if minor has turned 18
   const finalList = Array.from(mergedMap.values()).map((rec) => {
     const currentLabel = formatBackendAccountType(rec);
     if (currentLabel === "MINOR + Guardian's Credentials") {
@@ -873,7 +668,7 @@ window.getAllRegisteredCustomers = function () {
           {
             from: "MINOR + Guardian's Credentials",
             to: 'ADULT',
-            reason: `Minor turned 18 (DOB: ${minorDob}) — automatic upgrade`,
+            reason: `Minor turned 18 (DOB: ${minorDob}) automatic upgrade`,
             timestamp: nowIso
           }
         ]);
@@ -893,17 +688,13 @@ window.getAllRegisteredCustomers = function () {
     return rec;
   });
 
-  // Sort newest down to oldest by exact sign-up timestamp (tie-break by Customer ID descending)
   return finalList.sort((a, b) => {
     const aMs = parseCustomerDateMs(a.signupDate || a.createdAt);
     const bMs = parseCustomerDateMs(b.signupDate || b.createdAt);
     const safeA = isNaN(aMs) ? 0 : aMs;
     const safeB = isNaN(bMs) ? 0 : bMs;
     if (safeB !== safeA) return safeB - safeA;
-    return (
-      extractCustomerIdNumber(b.customerId || b.userId) -
-      extractCustomerIdNumber(a.customerId || a.userId)
-    );
+    return extractCustomerIdNumber(b.customerId || b.userId) - extractCustomerIdNumber(a.customerId || a.userId);
   });
 };
 
@@ -926,7 +717,6 @@ window.renderCustomersSection = function () {
     customer: c,
     activation: window.resolveCustomerActivationStatus(c)
   }));
-
   const totalCount = enriched.length;
   const activeCount = enriched.filter((item) => item.activation.isActive).length;
   const inactiveCount = totalCount - activeCount;
@@ -936,7 +726,6 @@ window.renderCustomersSection = function () {
     if (customerStatusFilter === 'ACTIVE' && !activation.isActive) return false;
     if (customerStatusFilter === 'INACTIVE' && activation.isActive) return false;
     if (!q) return true;
-
     const cid = String(c.customerId || c.userId || '').toLowerCase();
     const fullName = `${c.firstName || ''} ${c.lastName || ''} ${c.customerName || ''}`.toLowerCase();
     const uname = String(c.username || '').toLowerCase();
@@ -947,7 +736,6 @@ window.renderCustomersSection = function () {
     const guardianName = guardianInfo ? guardianInfo.fullName.toLowerCase() : '';
     const minorInfo = extractMinorDetails(c);
     const minorName = minorInfo ? minorInfo.fullName.toLowerCase() : '';
-
     return (
       cid.includes(q) ||
       fullName.includes(q) ||
@@ -977,24 +765,12 @@ window.renderCustomersSection = function () {
           <span class="cust-summary-pill inactive">Not Activated: ${inactiveCount}</span>
         </div>
         <div class="dev-toolbar-actions">
-          <select id="dev-customer-status-filter" class="dev-select"
-            onchange="setBackendCustomerStatusFilter(this.value)"
-            title="Filter by Account Activation Status">
+          <select id="dev-customer-status-filter" class="dev-select" onchange="setBackendCustomerStatusFilter(this.value)" title="Filter by Account Activation Status">
             <option value="ALL" ${customerStatusFilter === 'ALL' ? 'selected' : ''}>All Accounts (${totalCount})</option>
             <option value="ACTIVE" ${customerStatusFilter === 'ACTIVE' ? 'selected' : ''}>Activated (${activeCount})</option>
             <option value="INACTIVE" ${customerStatusFilter === 'INACTIVE' ? 'selected' : ''}>Not Activated (${inactiveCount})</option>
           </select>
-          ${
-            hasActiveFilters
-              ? `
-                <button type="button" class="dev-btn"
-                  onclick="resetBackendCustomerFilters()"
-                  style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">
-                  Reset
-                </button>
-              `
-              : ''
-          }
+          ${hasActiveFilters ? `<button type="button" class="dev-btn" onclick="resetBackendCustomerFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>` : ''}
         </div>
       </div>
       <div class="dev-table-wrap">
@@ -1013,51 +789,26 @@ window.renderCustomersSection = function () {
           <tbody>
             ${
               filtered.length === 0
-                ? `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">
-                    No customers matched your active filter.
-                    ${
-                      hasActiveFilters
-                        ? '<button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetBackendCustomerFilters()">Reset Filters</button>'
-                        : ''
-                    }
-                  </td></tr>`
+                ? `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">No customers matched your active filter.${hasActiveFilters ? '<button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetBackendCustomerFilters()">Reset Filters</button>' : ''}</td></tr>`
                 : filtered
                     .map(({ customer: c, activation }, i) => {
-                      const custId = String(
-                        c.customerId || c.userId || `CUST-${String(i + 1).padStart(3, '0')}`
-                      );
+                      const custId = String(c.customerId || c.userId || `CUST-${String(i + 1).padStart(3, '0')}`);
                       const guardian = extractGuardianDetails(c);
                       const accountTypeLabel = formatBackendAccountType(c);
                       const isGuardianAcct = accountTypeLabel.toLowerCase().includes('guardian');
                       const primaryName =
-                        (isGuardianAcct && guardian && guardian.fullName !== 'N/A'
-                          ? guardian.fullName
-                          : '') ||
+                        (isGuardianAcct && guardian && guardian.fullName !== 'N/A' ? guardian.fullName : '') ||
                         `${c.firstName || ''} ${c.lastName || ''}`.trim() ||
                         c.customerName ||
                         c.username ||
                         'N/A';
                       const unameStr = String(c.username || custId).replace(/^@+/, '');
-                      const lookupKey =
-                        c._recordKey || (custId !== 'CUST-001' ? custId : unameStr);
-                      const safeKey = escapeCustomerAttr(
-                        String(lookupKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
-                      );
-                      const displayDob =
-                        (isGuardianAcct && guardian && guardian.dob !== 'N/A'
-                          ? guardian.dob
-                          : c.dob) || 'Verified DOB';
-                      const displayAgeText =
-                        isGuardianAcct && guardian && guardian.age !== 'N/A'
-                          ? guardian.age
-                          : c.age
-                          ? `${c.age} yrs old`
-                          : 'N/A';
-                      const signupReadable = formatExactSignUpDateTime(
-                        c.signupDate || c.createdAt
-                      );
+                      const lookupKey = c._recordKey || (custId !== 'CUST-001' ? custId : unameStr);
+                      const safeKey = escapeCustomerAttr(String(lookupKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                      const displayDob = (isGuardianAcct && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) || 'Verified DOB';
+                      const displayAgeText = isGuardianAcct && guardian && guardian.age !== 'N/A' ? guardian.age : c.age ? `${c.age} yrs old` : 'N/A';
+                      const signupReadable = formatExactSignUpDateTime(c.signupDate || c.createdAt);
                       const statusClass = activation.isActive ? 'active' : 'inactive';
-
                       return `
                         <tr class="${activation.isActive ? '' : 'cust-row-inactive'}">
                           <td><span class="id-code-pill">${escapeCustomerHTML(custId)}</span></td>
@@ -1070,19 +821,13 @@ window.renderCustomersSection = function () {
                             <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeCustomerHTML(displayAgeText)}</div>
                           </td>
                           <td class="cust-fixed-col-end" style="white-space:nowrap;">${escapeCustomerHTML(signupReadable)}</td>
-                          <td class="cust-mutable-col-start cust-mutable-col">
-                            <span class="status-badge neutral">${escapeCustomerHTML(accountTypeLabel)}</span>
-                          </td>
+                          <td class="cust-mutable-col-start cust-mutable-col"><span class="status-badge neutral">${escapeCustomerHTML(accountTypeLabel)}</span></td>
                           <td class="cust-mutable-col">
                             <span class="cust-status-pill ${statusClass}" title="${escapeCustomerAttr(activation.detailText)}">
                               <span class="cust-status-dot"></span>
                               ${escapeCustomerHTML(activation.label)}
                             </span>
-                            ${
-                              activation.subText
-                                ? `<div class="cust-status-sub">${escapeCustomerHTML(activation.subText)}</div>`
-                                : ''
-                            }
+                            ${activation.subText ? `<div class="cust-status-sub">${escapeCustomerHTML(activation.subText)}</div>` : ''}
                           </td>
                           <td class="cust-mutable-col">
                             <div class="table-action-group">
@@ -1124,7 +869,7 @@ window.viewCustomerFullModal = function (identifier) {
       String(u.username || '').replace(/^@+/, '').toLowerCase() === norm
     );
   });
-  if (!c) return;
+  if (!c || typeof openDevModal !== 'function') return;
 
   const activation = window.resolveCustomerActivationStatus(c);
   const custId = c.customerId || c.userId || 'N/A';
@@ -1138,47 +883,20 @@ window.viewCustomerFullModal = function (identifier) {
     `${c.firstName || ''} ${c.lastName || ''}`.trim() ||
     c.customerName ||
     'N/A';
-  const firstName =
-    (isGuardianAccount && guardian && guardian.firstName !== 'N/A'
-      ? guardian.firstName
-      : c.firstName) ||
-    primaryFullName.split(/\s+/)[0] ||
-    'N/A';
-  const lastName =
-    (isGuardianAccount && guardian && guardian.lastName !== 'N/A'
-      ? guardian.lastName
-      : c.lastName) ||
-    primaryFullName.split(/\s+/).slice(1).join(' ') ||
-    'N/A';
-
+  const firstName = (isGuardianAccount && guardian && guardian.firstName !== 'N/A' ? guardian.firstName : c.firstName) || primaryFullName.split(/\s+/)[0] || 'N/A';
+  const lastName = (isGuardianAccount && guardian && guardian.lastName !== 'N/A' ? guardian.lastName : c.lastName) || primaryFullName.split(/\s+/).slice(1).join(' ') || 'N/A';
   const unameStr = String(c.username || 'N/A').replace(/^@+/, '');
   const signupReadable = formatExactSignUpDateTime(c.signupDate || c.createdAt);
   const ageNum = parseInt(c.age || '18', 10);
-  const isMinorAccount =
-    accountTypeLabel.toUpperCase().startsWith('MINOR') ||
-    (!isGuardianAccount && !isNaN(ageNum) && ageNum < 18);
-
+  const isMinorAccount = accountTypeLabel.toUpperCase().startsWith('MINOR') || (!isGuardianAccount && !isNaN(ageNum) && ageNum < 18);
   const personalSectionTitle = isGuardianAccount
     ? "Account Holder / Guardian's Personal Information (ID Owner)"
     : 'Customer Personal Information';
   const filterBadgeClass = isMinorAccount ? 'err' : 'ok';
-  const filterBadgeText = isMinorAccount
-    ? '18+ Mature Content Filtered'
-    : '18+ Mature Content Allowed';
-
-  const holderDob =
-    (isGuardianAccount && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) ||
-    'Verified DOB';
-  const holderAge =
-    isGuardianAccount && guardian && guardian.age !== 'N/A'
-      ? guardian.age
-      : c.age
-      ? `${c.age} years old`
-      : 'N/A';
-  const holderGender =
-    (isGuardianAccount && guardian && guardian.gender !== 'Not Specified'
-      ? guardian.gender
-      : c.gender) || 'Not Specified';
+  const filterBadgeText = isMinorAccount ? '18+ Mature Content Filtered' : '18+ Mature Content Allowed';
+  const holderDob = (isGuardianAccount && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) || 'Verified DOB';
+  const holderAge = isGuardianAccount && guardian && guardian.age !== 'N/A' ? guardian.age : c.age ? `${c.age} years old` : 'N/A';
+  const holderGender = (isGuardianAccount && guardian && guardian.gender !== 'Not Specified' ? guardian.gender : c.gender) || 'Not Specified';
 
   const minorSectionHTML = minor
     ? `
@@ -1190,30 +908,12 @@ window.viewCustomerFullModal = function (identifier) {
           </span>
         </div>
         <div class="cust-info-grid">
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor First Name</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.firstName)}</span>
-          </div>
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor Last Name</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.lastName)}</span>
-          </div>
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor Full Name</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.fullName)}</span>
-          </div>
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor Gender</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.gender)}</span>
-          </div>
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor Date of Birth</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.dob)}</span>
-          </div>
-          <div class="cust-info-item">
-            <span class="cust-info-label">Minor Age</span>
-            <span class="cust-info-value">${escapeCustomerHTML(minor.ageText)}</span>
-          </div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor First Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.firstName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Last Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.lastName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Full Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.fullName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Gender</span><span class="cust-info-value">${escapeCustomerHTML(minor.gender)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(minor.dob)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Age</span><span class="cust-info-value">${escapeCustomerHTML(minor.ageText)}</span></div>
         </div>
       </div>
     `
@@ -1231,34 +931,13 @@ window.viewCustomerFullModal = function (identifier) {
             guardian
               ? `
                 <div class="cust-info-grid">
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian First Name</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.firstName)}</span>
-                  </div>
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian Last Name</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.lastName)}</span>
-                  </div>
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian Full Name</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.fullName)}</span>
-                  </div>
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian Gender</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.gender)}</span>
-                  </div>
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian Date of Birth</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.dob)}</span>
-                  </div>
-                  <div class="cust-info-item">
-                    <span class="cust-info-label">Guardian Age</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.age)}</span>
-                  </div>
-                  <div class="cust-info-item full-span">
-                    <span class="cust-info-label">Guardian Valid ID Type</span>
-                    <span class="cust-info-value">${escapeCustomerHTML(guardian.idType)}</span>
-                  </div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian First Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.firstName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Last Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.lastName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Full Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.fullName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Gender</span><span class="cust-info-value">${escapeCustomerHTML(guardian.gender)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(guardian.dob)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Age</span><span class="cust-info-value">${escapeCustomerHTML(guardian.age)}</span></div>
+                  <div class="cust-info-item full-span"><span class="cust-info-label">Guardian Valid ID Type</span><span class="cust-info-value">${escapeCustomerHTML(guardian.idType)}</span></div>
                 </div>
               `
               : `<div class="cust-guardian-empty">No separate guardian personal details were recorded for this account.</div>`
@@ -1277,7 +956,8 @@ window.viewCustomerFullModal = function (identifier) {
       ${
         historyList.length === 0
           ? `<div class="cust-guardian-empty">No account type changes recorded yet.</div>`
-          : `<div class="cust-history-list">
+          : `
+            <div class="cust-history-list">
               ${historyList
                 .slice()
                 .reverse()
@@ -1285,19 +965,16 @@ window.viewCustomerFullModal = function (identifier) {
                   (h) => `
                     <div class="cust-history-item">
                       <div class="cust-history-top">
-                        <span class="cust-history-transition">
-                          ${escapeCustomerHTML(h.from || 'Initial')} → ${escapeCustomerHTML(h.to || 'Updated')}
-                        </span>
-                        <span class="cust-history-date">
-                          ${escapeCustomerHTML(formatExactSignUpDateTime(h.timestamp))}
-                        </span>
+                        <span class="cust-history-transition">${escapeCustomerHTML(h.from || 'Initial')} → ${escapeCustomerHTML(h.to || 'Updated')}</span>
+                        <span class="cust-history-date">${escapeCustomerHTML(formatExactSignUpDateTime(h.timestamp))}</span>
                       </div>
                       <div class="cust-history-reason">${escapeCustomerHTML(h.reason || '')}</div>
                     </div>
                   `
                 )
                 .join('')}
-            </div>`
+            </div>
+          `
       }
     </div>
   `;
@@ -1329,83 +1006,38 @@ window.viewCustomerFullModal = function (identifier) {
         <span class="cust-section-title">Account Credentials & Registration</span>
       </div>
       <div class="cust-info-grid">
-        <div class="cust-info-item">
-          <span class="cust-info-label">Customer ID</span>
-          <span class="cust-info-value mono">${escapeCustomerHTML(custId)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Account Status</span>
-          <span class="cust-info-value" style="color:${activation.isActive ? '#7ee276' : '#ff9c99'};">
-            ${escapeCustomerHTML(activation.label)}
-          </span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Account Type</span>
-          <span class="cust-info-value">${escapeCustomerHTML(accountTypeLabel)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Activation Details</span>
-          <span class="cust-info-value">${escapeCustomerHTML(activation.detailText)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Username</span>
-          <span class="cust-info-value mono">@${escapeCustomerHTML(unameStr)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Password</span>
-          <span class="cust-info-value mono">${escapeCustomerHTML(c.password || 'Verified')}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Type of ID</span>
-          <span class="cust-info-value">${escapeCustomerHTML(c.idType || 'Valid ID')}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Sign-Up Date & Time</span>
-          <span class="cust-info-value">${escapeCustomerHTML(signupReadable)}</span>
-        </div>
+        <div class="cust-info-item"><span class="cust-info-label">Customer ID</span><span class="cust-info-value mono">${escapeCustomerHTML(custId)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Account Status</span><span class="cust-info-value" style="color:${activation.isActive ? '#7ee276' : '#ff9c99'};">${escapeCustomerHTML(activation.label)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Account Type</span><span class="cust-info-value">${escapeCustomerHTML(accountTypeLabel)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Activation Details</span><span class="cust-info-value">${escapeCustomerHTML(activation.detailText)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Username</span><span class="cust-info-value mono">@${escapeCustomerHTML(unameStr)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Password</span><span class="cust-info-value mono">${escapeCustomerHTML(c.password || 'Verified')}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Type of ID</span><span class="cust-info-value">${escapeCustomerHTML(c.idType || 'Valid ID')}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Sign-Up Date & Time</span><span class="cust-info-value">${escapeCustomerHTML(signupReadable)}</span></div>
       </div>
     </div>
     <div class="cust-info-section">
       <div class="cust-section-header">
         <span class="cust-section-title">${personalSectionTitle}</span>
-        ${
-          isGuardianAccount || !isMinorAccount
-            ? '<span class="status-badge ok">18+ Adult</span>'
-            : '<span class="status-badge neutral">Under 18</span>'
-        }
+        ${isGuardianAccount || !isMinorAccount ? '<span class="status-badge ok">18+ Adult</span>' : '<span class="status-badge neutral">Under 18</span>'}
       </div>
       <div class="cust-info-grid">
-        <div class="cust-info-item">
-          <span class="cust-info-label">First Name</span>
-          <span class="cust-info-value">${escapeCustomerHTML(firstName)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Last Name</span>
-          <span class="cust-info-value">${escapeCustomerHTML(lastName)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Full Name</span>
-          <span class="cust-info-value">${escapeCustomerHTML(primaryFullName)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Gender</span>
-          <span class="cust-info-value">${escapeCustomerHTML(holderGender)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Date of Birth</span>
-          <span class="cust-info-value">${escapeCustomerHTML(holderDob)}</span>
-        </div>
-        <div class="cust-info-item">
-          <span class="cust-info-label">Age</span>
-          <span class="cust-info-value">${escapeCustomerHTML(holderAge)}</span>
-        </div>
+        <div class="cust-info-item"><span class="cust-info-label">First Name</span><span class="cust-info-value">${escapeCustomerHTML(firstName)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Last Name</span><span class="cust-info-value">${escapeCustomerHTML(lastName)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Full Name</span><span class="cust-info-value">${escapeCustomerHTML(primaryFullName)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Gender</span><span class="cust-info-value">${escapeCustomerHTML(holderGender)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(holderDob)}</span></div>
+        <div class="cust-info-item"><span class="cust-info-label">Age</span><span class="cust-info-value">${escapeCustomerHTML(holderAge)}</span></div>
       </div>
     </div>
     ${minorSectionHTML}
     ${guardianSectionHTML}
     ${historySectionHTML}
-    <div style="margin-top:14px; text-align:right;">
+    <div style="margin-top: 14px; text-align:right;">
       <button type="button" class="dev-btn primary" onclick="closeDevModal()">Close</button>
     </div>
   `);
 };
+```[cite: 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76]
+
+Reply **next** for **File 3 of 6 (`backend/books.js`)**.
