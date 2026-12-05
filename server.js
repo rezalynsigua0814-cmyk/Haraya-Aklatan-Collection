@@ -349,4 +349,3 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
   console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
 });
-```[cite: 95, 670, 671, 672, 673, 674, 675, 676, 677]
