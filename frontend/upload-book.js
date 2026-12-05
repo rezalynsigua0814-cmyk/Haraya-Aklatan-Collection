@@ -1,13 +1,12 @@
 // frontend/upload-book.js
-// Customer Book Upload Portal with live cover preview, automatic image compression,
-// localStorage quota protection, and real-time sync with Backend Book Upload Review Queue.
+// Customer Book Upload Portal with warm brown glass theme, live cover preview,
+// automatic image compression, localStorage quota protection, and real-time sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
   const FALLBACK_COVER =
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
 
-  // Fallback storage helpers in case shared/catalog-data.js does not define them
   if (typeof window.getBookSubmissions !== 'function') {
     window.getBookSubmissions = function () {
       try {
@@ -44,7 +43,9 @@
   let lastSubmissionStatusType = 'ok';
 
   (function injectUploadBookStyles() {
-    if (document.getElementById('haraya-upload-book-styles')) return;
+    const existing = document.getElementById('haraya-upload-book-styles');
+    if (existing) existing.remove();
+
     const style = document.createElement('style');
     style.id = 'haraya-upload-book-styles';
     style.textContent = `
@@ -61,11 +62,13 @@
         }
       }
       .upload-card-box {
-        background: rgba(14, 12, 10, 0.96);
-        border: 1px solid var(--border-brown);
+        background: rgba(34, 24, 18, 0.82);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid var(--border-brown, #8c6239);
         border-radius: 10px;
         padding: 20px 24px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
       }
       .upload-card-header {
         display: flex;
@@ -75,17 +78,17 @@
         flex-wrap: wrap;
         margin-bottom: 14px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(140, 98, 57, 0.35);
+        border-bottom: 1px solid rgba(168, 118, 69, 0.35);
       }
       .upload-card-title {
         font-size: 1.06rem;
         font-weight: 700;
-        color: var(--text-cream);
+        color: var(--accent-primary, #f5f2eb);
       }
       .upload-card-tag {
         font-size: 0.74rem;
         font-weight: 600;
-        color: var(--text-muted);
+        color: #d4b898;
       }
       .upload-pending-tag {
         font-size: 0.76rem;
@@ -96,8 +99,8 @@
         font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.7px;
-        color: var(--accent-primary);
+        letter-spacing: 0.75px;
+        color: #e6c69c;
         margin: 14px 0 10px;
       }
       .upload-section-label:first-of-type {
@@ -112,14 +115,14 @@
         min-height: 18px;
       }
       .upload-feedback-banner.ok {
-        color: #7ee276;
-        background: rgba(75, 181, 67, 0.12);
-        border: 1px solid rgba(75, 181, 67, 0.45);
+        color: #9be894;
+        background: rgba(75, 181, 67, 0.14);
+        border: 1px solid rgba(75, 181, 67, 0.5);
       }
       .upload-feedback-banner.err {
-        color: #ff9c99;
-        background: rgba(217, 83, 79, 0.14);
-        border: 1px solid rgba(217, 83, 79, 0.5);
+        color: #ffb3b0;
+        background: rgba(217, 83, 79, 0.16);
+        border: 1px solid rgba(217, 83, 79, 0.55);
       }
       .upload-form-row {
         display: grid;
@@ -144,30 +147,36 @@
       .upload-field label {
         font-size: 0.78rem;
         font-weight: 600;
-        color: var(--text-muted);
+        color: #dfc6a9;
       }
       .upload-field input,
       .upload-field select,
       .upload-field textarea {
         width: 100%;
         padding: 10px 12px;
-        background: rgba(24, 20, 17, 0.96);
-        border: 1px solid var(--border-brown);
+        background: rgba(22, 15, 11, 0.84);
+        border: 1px solid rgba(168, 118, 69, 0.65);
         border-radius: 6px;
-        color: var(--text-cream);
+        color: var(--text-cream, #f5f2eb);
         font-family: 'Montserrat', sans-serif;
         font-size: 0.85rem;
         outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      }
+      .upload-field input::placeholder,
+      .upload-field textarea::placeholder {
+        color: #a98d70;
       }
       .upload-field input:focus,
       .upload-field select:focus,
       .upload-field textarea:focus {
-        border-color: var(--accent-primary);
-        box-shadow: 0 0 8px var(--accent-glow);
+        background: rgba(28, 19, 14, 0.94);
+        border-color: var(--accent-primary, #f5f2eb);
+        box-shadow: 0 0 8px var(--accent-glow, rgba(212, 163, 115, 0.25));
       }
       .upload-media-group {
-        background: rgba(20, 16, 13, 0.94);
-        border: 1px solid rgba(140, 98, 57, 0.45);
+        background: rgba(26, 18, 13, 0.76);
+        border: 1px solid rgba(168, 118, 69, 0.5);
         border-radius: 8px;
         padding: 14px;
         margin-bottom: 14px;
@@ -178,26 +187,26 @@
         gap: 14px;
         margin-top: 12px;
         padding-top: 12px;
-        border-top: 1px solid rgba(140, 98, 57, 0.25);
+        border-top: 1px solid rgba(168, 118, 69, 0.3);
       }
       .upload-preview-thumb {
         width: 56px;
         height: 78px;
         object-fit: cover;
         border-radius: 6px;
-        border: 1px solid var(--border-brown);
+        border: 1px solid rgba(214, 174, 132, 0.65);
         flex-shrink: 0;
-        background: #14100d;
+        background: #1e140f;
       }
       .upload-preview-title {
         font-size: 0.84rem;
         font-weight: 700;
-        color: var(--text-cream);
+        color: var(--text-cream, #f5f2eb);
         margin-bottom: 4px;
       }
       .upload-preview-desc {
         font-size: 0.76rem;
-        color: var(--text-muted);
+        color: #d4b898;
         line-height: 1.45;
       }
       .upload-tiers-grid {
@@ -213,7 +222,7 @@
       .upload-tier-mini label {
         display: block;
         font-size: 0.72rem;
-        color: var(--text-muted);
+        color: #dfc6a9;
         margin-bottom: 4px;
       }
       .upload-my-list {
@@ -227,8 +236,8 @@
       .upload-sub-card {
         display: flex;
         gap: 12px;
-        background: rgba(22, 18, 15, 0.95);
-        border: 1px solid rgba(140, 98, 57, 0.5);
+        background: rgba(26, 18, 13, 0.8);
+        border: 1px solid rgba(168, 118, 69, 0.52);
         border-radius: 8px;
         padding: 12px 14px;
         align-items: flex-start;
@@ -238,7 +247,7 @@
         height: 74px;
         object-fit: cover;
         border-radius: 5px;
-        border: 1px solid var(--border-brown);
+        border: 1px solid rgba(214, 174, 132, 0.55);
         flex-shrink: 0;
       }
       .upload-sub-info {
@@ -257,7 +266,7 @@
         font-family: monospace;
         font-size: 0.74rem;
         font-weight: 700;
-        color: var(--text-muted);
+        color: #d4b898;
       }
       .upload-status-pill {
         font-size: 0.68rem;
@@ -268,37 +277,37 @@
         letter-spacing: 0.4px;
       }
       .upload-status-pill.pending {
-        background: rgba(217, 130, 43, 0.16);
+        background: rgba(217, 130, 43, 0.2);
         border: 1px solid #d9822b;
-        color: #f3b169;
+        color: #f7c38a;
       }
       .upload-status-pill.approved {
-        background: rgba(75, 181, 67, 0.16);
-        border: 1px solid var(--status-ok);
-        color: #7ee276;
+        background: rgba(75, 181, 67, 0.2);
+        border: 1px solid var(--status-ok, #4bb543);
+        color: #9be894;
       }
       .upload-status-pill.rejected {
-        background: rgba(217, 83, 79, 0.16);
-        border: 1px solid var(--status-err);
-        color: #ff9c99;
+        background: rgba(217, 83, 79, 0.2);
+        border: 1px solid var(--status-err, #d9534f);
+        color: #ffb3b0;
       }
       .upload-sub-title {
         font-size: 0.94rem;
         font-weight: 700;
-        color: var(--text-cream);
+        color: var(--text-cream, #f5f2eb);
         margin-bottom: 2px;
       }
       .upload-sub-meta {
         font-size: 0.76rem;
-        color: var(--text-muted);
+        color: #d4b898;
         line-height: 1.45;
       }
       .upload-sub-note {
         margin-top: 6px;
         font-size: 0.76rem;
-        color: #d8d3c8;
-        background: rgba(14, 11, 9, 0.9);
-        border-left: 2px solid var(--border-brown);
+        color: #f5f2eb;
+        background: rgba(20, 14, 10, 0.85);
+        border-left: 2px solid var(--accent-primary, #f5f2eb);
         padding: 5px 8px;
         border-radius: 4px;
       }
@@ -394,7 +403,6 @@
     );
   }
 
-  // Compresses uploaded cover image so it stays small and never hits localStorage quota
   function compressBookCoverImage(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -567,7 +575,6 @@
 
     container.innerHTML = `
       <div class="upload-portal-grid">
-        <!-- LEFT: BOOK SUBMISSION FORM -->
         <div class="upload-card-box">
           <div class="upload-card-header">
             <div class="upload-card-title">Book Submission Form</div>
@@ -677,7 +684,6 @@
           </form>
         </div>
 
-        <!-- RIGHT: MY SUBMITTED BOOKS -->
         <div class="upload-card-box">
           <div class="upload-card-header">
             <div class="upload-card-title">My Submitted Books (${mySubs.length})</div>
@@ -686,7 +692,7 @@
 
           ${
             mySubs.length === 0
-              ? `<p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.55;">
+              ? `<p style="color: #d4b898; font-size: 0.85rem; line-height: 1.55;">
                    You haven't uploaded any books yet. Fill out the form on the left to submit a book for developer review.
                  </p>`
               : `<div class="upload-my-list">
@@ -732,7 +738,6 @@
     `;
   };
 
-  // Live refresh when developer approves/rejects in another tab
   window.addEventListener('storage', (e) => {
     if (
       e.key === SUBMISSIONS_STORAGE_KEY &&
