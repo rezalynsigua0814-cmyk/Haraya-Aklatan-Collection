@@ -32,11 +32,13 @@
       --status-ok: #4bb543;
       --status-err: #d9534f;
     }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
+
     html,
     body.dev-mode {
       width: 100%;
@@ -53,6 +55,7 @@
       font-family: 'Montserrat', sans-serif;
       color: var(--text-cream);
     }
+
     .dev-navbar {
       width: 100%;
       display: flex;
@@ -66,22 +69,26 @@
       left: 0;
       z-index: 100;
     }
+
     .dev-brand-group {
       display: flex;
       align-items: center;
       gap: 14px;
     }
+
     .dev-logo {
       height: 52px;
       width: auto;
       display: block;
     }
+
     .dev-brand-title {
       font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
       font-size: 1.35rem;
       color: var(--text-cream);
       white-space: nowrap;
     }
+
     .dev-badge-pill {
       background: var(--btn-brown);
       border: 1px solid var(--border-brown);
@@ -94,11 +101,13 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
+
     .dev-user-controls {
       display: flex;
       align-items: center;
       gap: 12px;
     }
+
     .dev-admin-tag {
       background: rgba(28, 22, 18, 0.95);
       border: 1px solid var(--border-brown);
@@ -110,6 +119,7 @@
       font-family: monospace;
       white-space: nowrap;
     }
+
     .dev-logout-btn {
       background: rgba(35, 25, 22, 0.95);
       border: 1px solid var(--border-brown);
@@ -123,10 +133,12 @@
       transition: all 0.2s ease;
       white-space: nowrap;
     }
+
     .dev-logout-btn:hover {
       background: rgba(110, 30, 30, 0.9);
       border-color: var(--status-err);
     }
+
     .dev-layout {
       width: 100%;
       display: grid;
@@ -134,11 +146,16 @@
       min-height: calc(100vh - 78px);
       align-items: stretch;
     }
+
     @media (max-width: 900px) {
       .dev-layout {
         grid-template-columns: 1fr;
       }
+      .dev-sidebar {
+        width: 100% !important;
+      }
     }
+
     .dev-sidebar {
       width: 255px;
       background: rgba(10, 9, 8, 0.98);
@@ -148,6 +165,7 @@
       flex-direction: column;
       gap: 4px;
     }
+
     .dev-nav-item {
       display: flex;
       justify-content: space-between;
@@ -162,21 +180,25 @@
       transition: all 0.2s ease;
       user-select: none;
     }
+
     .dev-nav-item:hover {
       background: rgba(92, 64, 51, 0.28);
       color: var(--text-cream);
     }
+
     .dev-nav-item.active {
       background: var(--btn-brown);
       border-left-color: var(--text-cream);
       color: var(--text-cream);
       font-weight: 700;
     }
+
     .dev-workspace {
       width: 100%;
       min-width: 0;
       padding: 24px 32px 60px;
     }
+
     .dev-panel {
       width: 100%;
       background: rgba(13, 11, 10, 0.96);
@@ -185,10 +207,12 @@
       padding: 24px 28px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
     }
+
     .dev-search-box {
       position: relative;
       margin-bottom: 18px;
     }
+
     .dev-search-input {
       width: 100%;
       padding: 12px 42px 12px 16px;
@@ -200,9 +224,11 @@
       font-size: 0.88rem;
       outline: none;
     }
+
     .dev-search-input:focus {
       border-color: var(--text-cream);
     }
+
     .dev-search-icon {
       position: absolute;
       right: 14px;
@@ -214,6 +240,7 @@
       align-items: center;
       justify-content: center;
     }
+
     .dev-toolbar {
       display: flex;
       justify-content: space-between;
@@ -224,17 +251,20 @@
       padding-bottom: 14px;
       border-bottom: 1px solid rgba(140, 98, 57, 0.35);
     }
+
     .dev-panel-title {
       font-size: 1.18rem;
       font-weight: 700;
       color: var(--text-cream);
     }
+
     .dev-toolbar-actions {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
+
     .dev-select,
     .dev-btn {
       background: rgba(28, 22, 18, 0.95);
@@ -250,24 +280,29 @@
       transition: all 0.2s ease;
       white-space: nowrap;
     }
+
     .dev-btn.primary {
       background: var(--btn-brown);
       border-color: var(--border-brown);
       color: var(--text-cream);
     }
+
     .dev-btn:hover,
     .dev-select:hover {
       background: var(--btn-brown-hover);
       border-color: var(--text-cream);
     }
+
     .dev-table-wrap {
       width: 100%;
       overflow-x: auto;
     }
+
     .dev-table {
       width: 100%;
       border-collapse: collapse;
     }
+
     .dev-table th {
       text-align: left;
       padding: 12px 12px;
@@ -279,6 +314,7 @@
       border-bottom: 1px solid var(--border-brown);
       white-space: nowrap;
     }
+
     .dev-table td {
       padding: 13px 12px;
       font-size: 0.84rem;
@@ -286,9 +322,11 @@
       border-bottom: 1px solid rgba(140, 98, 57, 0.22);
       vertical-align: middle;
     }
+
     .dev-table tr:hover td {
       background: rgba(40, 30, 24, 0.45);
     }
+
     .id-code-pill {
       display: inline-block;
       white-space: nowrap;
@@ -301,12 +339,14 @@
       padding: 4px 10px;
       border-radius: 5px;
     }
+
     .price-text-cream {
       font-weight: 700;
       color: var(--text-cream);
       font-size: 0.9rem;
       white-space: nowrap;
     }
+
     .status-badge {
       display: inline-block;
       white-space: nowrap;
@@ -317,21 +357,25 @@
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
+
     .status-badge.ok {
       background: rgba(75, 181, 67, 0.16);
       border: 1px solid var(--status-ok);
       color: #7ee276;
     }
+
     .status-badge.err {
       background: rgba(217, 83, 79, 0.18);
       border: 1px solid var(--status-err);
       color: #ff9c99;
     }
+
     .status-badge.neutral {
       background: rgba(92, 64, 51, 0.4);
       border: 1px solid var(--border-brown);
       color: var(--text-cream);
     }
+
     .table-action-group {
       display: inline-flex;
       align-items: center;
@@ -339,6 +383,7 @@
       flex-wrap: nowrap;
       white-space: nowrap;
     }
+
     .tbl-btn {
       background: rgba(45, 34, 27, 0.95);
       border: 1px solid var(--border-brown);
@@ -352,19 +397,23 @@
       transition: all 0.2s ease;
       white-space: nowrap;
     }
+
     .tbl-btn:hover {
       background: var(--btn-brown-hover);
       border-color: var(--text-cream);
     }
+
     .tbl-btn.danger {
       background: rgba(90, 26, 26, 0.85);
       border-color: var(--status-err);
       color: #ffd4d4;
     }
+
     .tbl-btn.danger:hover {
       background: var(--status-err);
       color: #111;
     }
+
     .dev-modal-overlay {
       position: fixed;
       inset: 0;
@@ -376,9 +425,11 @@
       justify-content: center;
       padding: 20px;
     }
+
     .dev-modal-overlay.open {
       display: flex;
     }
+
     .dev-modal-card {
       background: #130e0c;
       border: 1px solid var(--border-brown);
@@ -390,6 +441,7 @@
       padding: 24px 28px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
     }
+
     .dev-modal-header {
       display: flex;
       justify-content: space-between;
@@ -398,32 +450,38 @@
       padding-bottom: 12px;
       margin-bottom: 18px;
     }
+
     .dev-modal-title {
       font-size: 1.2rem;
       font-weight: 700;
       color: var(--text-cream);
     }
+
     .dev-form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
     }
+
     @media (max-width: 600px) {
       .dev-form-grid {
         grid-template-columns: 1fr;
       }
     }
+
     .dev-field {
       display: flex;
       flex-direction: column;
       gap: 5px;
       margin-bottom: 12px;
     }
+
     .dev-field label {
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-muted);
     }
+
     .dev-field input,
     .dev-field select,
     .dev-field textarea {
@@ -436,11 +494,13 @@
       font-size: 0.85rem;
       outline: none;
     }
+
     .dev-field input:focus,
     .dev-field select:focus,
     .dev-field textarea:focus {
       border-color: var(--text-cream);
     }
+
     .dev-txt-status {
       font-size: 0.74rem;
       color: #7ee276;
@@ -460,6 +520,7 @@
       <button type="button" class="dev-logout-btn" onclick="logoutDeveloper()">Log Out</button>
     </div>
   </header>
+
   <div class="dev-layout">
     <aside class="dev-sidebar">
       <div class="dev-nav-item active" id="dev-nav-overview" onclick="switchDevTab('overview')">
@@ -490,13 +551,16 @@
         <span>Notification Template</span>
       </div>
     </aside>
+
     <main class="dev-workspace">
       <div id="dev-main-view"></div>
     </main>
   </div>
+
   <div id="dev-modal" class="dev-modal-overlay" onclick="closeDevModal()">
     <div class="dev-modal-card" onclick="event.stopPropagation()" id="dev-modal-content"></div>
   </div>
+
   <script>
     const loggedInUser = sessionStorage.getItem('loggedInUser') || '@dev admin';
     document.getElementById('dev-admin-label').innerText = loggedInUser;
@@ -504,8 +568,7 @@
     let activeDevTab = 'overview';
 
     window.SEARCH_SVG_ICON = `
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
@@ -516,7 +579,7 @@
       const cleanText = String(rawText || '').replace(/\r\n/g, '\n').trim();
       if (!cleanText) return [];
       const lines = cleanText.split('\n');
-      const headingRegex = /^(?:chapter|episode|ep\.?|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-—–\s]*(.*)$/i;
+      const headingRegex = /^(?:chapter|episode|ep\.?|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-\s]*(.*)$/i;
       const chapters = [];
       let current = null;
 
@@ -637,16 +700,16 @@
     window.renderActiveDevTab = function () {
       if (activeDevTab === 'overview' && typeof window.renderOverviewSection === 'function') {
         window.renderOverviewSection();
-      } else if (activeDevTab === 'books' && typeof renderBooksSection === 'function') {
-        renderBooksSection();
+      } else if (activeDevTab === 'books' && typeof window.renderBooksSection === 'function') {
+        window.renderBooksSection();
       } else if (activeDevTab === 'authors' && typeof window.renderAuthorsSection === 'function') {
         window.renderAuthorsSection();
-      } else if (activeDevTab === 'submissions' && typeof renderSubmissionsSection === 'function') {
-        renderSubmissionsSection();
+      } else if (activeDevTab === 'submissions' && typeof window.renderSubmissionsSection === 'function') {
+        window.renderSubmissionsSection();
       } else if (activeDevTab === 'customers' && typeof window.renderCustomersSection === 'function') {
         window.renderCustomersSection();
-      } else if (activeDevTab === 'orders' && typeof renderOrdersSection === 'function') {
-        renderOrdersSection();
+      } else if (activeDevTab === 'orders' && typeof window.renderOrdersSection === 'function') {
+        window.renderOrdersSection();
       } else if (activeDevTab === 'feedback' && typeof window.renderFeedbackSection === 'function') {
         window.renderFeedbackSection();
       } else if (activeDevTab === 'incidents' && typeof window.renderIncidentsSection === 'function') {
@@ -664,17 +727,30 @@
 
     async function initBackendData() {
       renderActiveDevTab();
+      const apiBase = window.HARAYA_API_BASE || '';
       try {
-        const res = await fetch('/api/database');
+        const res = await fetch(`${apiBase}/api/database`);
         if (res.ok) {
           const db = await res.json();
-          if (db.books && db.books.length && typeof saveCatalog === 'function') await saveCatalog(db.books);
-          if (db.users && db.users.length && typeof saveRegisteredUsers === 'function') await saveRegisteredUsers(db.users);
-          if (db.orders && db.orders.length && typeof saveOrders === 'function') await saveOrders(db.orders);
-          if (db.submissions && db.submissions.length && typeof saveBookSubmissions === 'function') await saveBookSubmissions(db.submissions);
+          if (Array.isArray(db.books) && db.books.length) {
+            localStorage.setItem('haraya_catalog_data', JSON.stringify(db.books));
+            localStorage.setItem('haraya_books', JSON.stringify(db.books));
+          }
+          if (Array.isArray(db.users) && db.users.length) {
+            localStorage.setItem('haraya_registered_users', JSON.stringify(db.users));
+          }
+          if (Array.isArray(db.orders) && db.orders.length) {
+            localStorage.setItem('haraya_orders_data', JSON.stringify(db.orders));
+            localStorage.setItem('haraya_orders', JSON.stringify(db.orders));
+          }
+          if (Array.isArray(db.submissions) && db.submissions.length) {
+            localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(db.submissions));
+          }
+          renderActiveDevTab();
         }
-        renderActiveDevTab();
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Could not sync /api/database:', e);
+      }
     }
 
     window.addEventListener('harayaDataSynced', () => {
@@ -695,6 +771,7 @@
         activeId === 'dev-feedback-search' ||
         activeId === 'dev-incident-search' ||
         activeId === 'dev-template-search';
+
       if (
         !isModalOpen &&
         !isTyping &&
