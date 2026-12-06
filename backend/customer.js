@@ -159,11 +159,11 @@ function escapeCustomerHTML(str) {
 
 function escapeCustomerAttr(str) {
   return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&')
-    .replace(/"/g, '"')
-    .replace(/'/g, ''')
-    .replace(/</g, '<')
-    .replace(/>/g, '>');
+    .replace(/&/g, '&' + 'amp;')
+    .replace(/"/g, '&' + 'quot;')
+    .replace(/'/g, '&' + '#39;')
+    .replace(/</g, '&' + 'lt;')
+    .replace(/>/g, '&' + 'gt;');
 }
 
 function parseCustomerDateMs(rawVal) {
