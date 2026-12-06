@@ -12,16 +12,19 @@
       justify-content: center !important;
       padding: 20px !important;
     }
+
     .form-container {
       max-width: 560px !important;
       width: 92% !important;
       padding: 36px 44px !important;
     }
+
     .forgot-trigger-wrap {
       margin-top: 8px;
       margin-bottom: 4px;
       text-align: right;
     }
+
     .forgot-link-btn {
       background: none;
       border: none;
@@ -33,6 +36,7 @@
       text-decoration: underline;
       cursor: pointer;
     }
+
     .forgot-link-btn:hover {
       color: #e6c89c;
     }
@@ -48,9 +52,11 @@
       padding: 18px;
       z-index: 2200;
     }
+
     .recovery-modal-overlay.open {
       display: flex;
     }
+
     .recovery-modal-card {
       background: #14100d;
       border: 1.5px solid var(--border-brown, #8c6239);
@@ -63,6 +69,7 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.94);
       color: var(--text-cream, #f5f2eb);
     }
+
     .recovery-modal-header {
       display: flex;
       justify-content: space-between;
@@ -71,11 +78,13 @@
       padding-bottom: 10px;
       margin-bottom: 14px;
     }
+
     .recovery-modal-header h3 {
       margin: 0;
       font-size: 1.12rem;
       color: var(--accent-primary, #f5f2eb);
     }
+
     .recovery-step-pill {
       font-size: 0.7rem;
       font-weight: 700;
@@ -84,6 +93,7 @@
       color: #bfa181;
       margin-bottom: 4px;
     }
+
     .recovery-close-btn {
       width: 30px;
       height: 30px;
@@ -95,15 +105,18 @@
       line-height: 1;
       cursor: pointer;
     }
+
     .recovery-close-btn:hover {
       background: var(--btn-brown, #5c4033);
     }
+
     .recovery-sub {
       font-size: 0.8rem;
       color: #bfa181;
       line-height: 1.48;
       margin-bottom: 14px;
     }
+
     .recovery-matched-pill {
       display: inline-block;
       margin-bottom: 12px;
@@ -115,12 +128,14 @@
       font-size: 0.76rem;
       font-weight: 600;
     }
+
     .recovery-mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 10px;
     }
+
     .recovery-mode-tab {
       padding: 8px 10px;
       border-radius: 7px;
@@ -132,11 +147,13 @@
       font-weight: 600;
       cursor: pointer;
     }
+
     .recovery-mode-tab.active {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
       color: var(--text-cream, #f5f2eb);
     }
+
     .rec-cam-panel {
       display: none;
       margin-bottom: 10px;
@@ -145,9 +162,11 @@
       background: rgba(16, 13, 11, 0.95);
       border: 1px solid rgba(140, 98, 57, 0.6);
     }
+
     .rec-cam-panel.open {
       display: block;
     }
+
     .rec-cam-stage {
       position: relative;
       width: 100%;
@@ -160,30 +179,36 @@
       align-items: center;
       justify-content: center;
     }
+
     .rec-cam-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: none;
     }
+
     .rec-cam-video.active {
       display: block;
     }
+
     .rec-cam-placeholder {
       text-align: center;
       padding: 14px;
       color: #bfa181;
       font-size: 0.78rem;
     }
+
     .rec-cam-guide {
       position: absolute;
       inset: 7%;
       pointer-events: none;
       display: none;
     }
+
     .rec-cam-guide.active {
       display: block;
     }
+
     .rec-corner {
       position: absolute;
       width: 20px;
@@ -192,16 +217,19 @@
       border-style: solid;
       border-width: 0;
     }
+
     .rec-corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 4px; }
     .rec-corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 4px; }
     .rec-corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 4px; }
     .rec-corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 4px; }
+
     .rec-cam-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
       margin-top: 8px;
     }
+
     .rec-cam-btn {
       flex: 1 1 auto;
       padding: 7px 9px;
@@ -214,18 +242,22 @@
       font-weight: 600;
       cursor: pointer;
     }
+
     .rec-cam-btn.primary {
       background: var(--btn-brown, #5c4033);
       border-color: var(--accent-primary, #f5f2eb);
     }
+
     .rec-cam-btn.toggle-on {
       border-color: var(--status-ok, #4bb543);
       color: #9be894;
     }
+
     .rec-cam-btn.danger {
       border-color: rgba(217, 83, 79, 0.75);
       color: #ffb3b0;
     }
+
     .rec-status-box {
       margin-top: 10px;
       padding: 10px 12px;
@@ -236,15 +268,18 @@
       line-height: 1.48;
       display: none;
     }
+
     .rec-status-box.visible { display: block; }
     .rec-status-box.ok { border-color: rgba(75, 181, 67, 0.75); color: #9be894; }
     .rec-status-box.err { border-color: rgba(217, 83, 79, 0.8); color: #ffb3b0; }
     .rec-status-box.warn { border-color: #d9822b; color: #f7c38a; }
+
     .recovery-actions-row {
       display: flex;
       gap: 10px;
       margin-top: 14px;
     }
+
     .recovery-actions-row .form-btn {
       margin-top: 0;
     }
@@ -272,6 +307,7 @@
     <p class="switch-text"><a href="index.html">Back to Home</a></p>
   </div>
 
+  <!-- FORGOT PASSWORD MODAL -->
   <div id="forgot-password-modal" class="recovery-modal-overlay">
     <div class="recovery-modal-card" onclick="event.stopPropagation()">
       <div class="recovery-modal-header">
@@ -282,6 +318,7 @@
         <button type="button" class="recovery-close-btn" id="close-forgot-password-btn" title="Close" aria-label="Close">×</button>
       </div>
 
+      <!-- STEP 1: FULL NAME LOOKUP -->
       <div id="rec-lookup-step">
         <p class="recovery-sub">Enter the Full Name registered on your account to begin ID verification.</p>
         <div class="input-group">
@@ -295,6 +332,7 @@
         </div>
       </div>
 
+      <!-- STEP 2: ID VERIFICATION -->
       <div id="rec-verify-step" style="display: none;">
         <div class="recovery-matched-pill" id="rec-account-badge"></div>
         <p class="recovery-sub" id="rec-verify-instruction">
@@ -352,6 +390,7 @@
         </div>
       </div>
 
+      <!-- STEP 3: RESET PASSWORD -->
       <div id="rec-reset-step" style="display: none;">
         <div class="recovery-matched-pill ok" id="rec-verified-summary">ID Identity Verified</div>
         <p class="recovery-sub">Create a new password for your account.</p>
@@ -399,7 +438,7 @@
       backend: {
         usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin', 'dev-admin'],
         password: 'password123',
-        displayUser: '@dev_admin',
+        displayUser: '@dev admin',
         customerId: 'DEV-ADMIN',
         role: 'developer',
         redirect: '../backend/developer.html'
@@ -494,10 +533,7 @@
     function resolveAccountTypeLabel(accountChoice, ageGroup, idType) {
       const choiceNorm = String(accountChoice || '').toUpperCase().replace(/_/g, ' ');
       if (ageGroup === 'ADULT' || choiceNorm === 'ADULT') return 'ADULT';
-      if (
-        choiceNorm === 'MINOR GUARDIAN' ||
-        String(idType || '').toLowerCase().includes('guardian')
-      ) {
+      if (choiceNorm === 'MINOR GUARDIAN' || String(idType || '').toLowerCase().includes('guardian')) {
         return "MINOR + Guardian's Credentials";
       }
       return 'MINOR';
@@ -577,7 +613,10 @@
       let backups = [];
       try { users = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]'); } catch (e) {}
       try { backups = JSON.parse(localStorage.getItem('haraya_user_profiles') || '[]'); } catch (e) {}
-      return [...(Array.isArray(users) ? users : []), ...(Array.isArray(backups) ? backups : [])];
+      return [
+        ...(Array.isArray(users) ? users : []),
+        ...(Array.isArray(backups) ? backups : [])
+      ];
     }
 
     function matchesIdentifier(u, rawIdentifier) {
@@ -622,7 +661,6 @@
       if (normalizeDevBypassName(userRecord.username).startsWith('dev')) return;
       const normTarget = normalizeUsernameLookup(userRecord.username);
       const targetId = getRecordCustomerId(userRecord);
-
       ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
         try {
           const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -659,9 +697,9 @@
       if (!merged.pendingDeletion) return false;
       const schedMs = new Date(merged.deletionScheduledAt || 0).getTime();
       if (!isNaN(schedMs) && Date.now() >= schedMs) return false;
-
       const targetId = getRecordCustomerId(merged);
       const normTargetUser = normalizeUsernameLookup(merged.username);
+
       const clearDeletion = (u) => {
         if (!u) return u;
         const uId = getRecordCustomerId(u);
@@ -731,7 +769,6 @@
         fallbackLocal && fallbackLocal.createdAt
       );
       const cleanUsername = rawUsername.replace(/^@+/, '');
-
       const syncedUser = {
         ...merged,
         customerId: resolvedCustomerId,
@@ -749,6 +786,7 @@
       };
 
       syncUserRecordLocally(syncedUser);
+
       sessionStorage.setItem('loggedInUser', cleanUsername);
       sessionStorage.setItem('loggedInRole', 'customer');
       sessionStorage.setItem('loggedInCustomerId', resolvedCustomerId);
@@ -762,9 +800,11 @@
       sessionStorage.setItem('loggedInAccountType', accountTypeLabel);
       sessionStorage.setItem('loggedInIdType', syncedUser.idType || 'Valid ID');
       if (earliestSignup) sessionStorage.setItem('loggedInSignupDate', earliestSignup);
+
       sessionStorage.removeItem('temp_userid');
       sessionStorage.removeItem('temp_customerId');
       sessionStorage.removeItem('temp_customer_id');
+
       window.location.href = '../frontend/collection.html';
     }
 
@@ -810,6 +850,7 @@
           })
         });
         const data = await response.json().catch(() => ({}));
+
         if (response.ok && (data.success || data.user || data.role)) {
           const userObj = data.user || data;
           const isDev =
@@ -829,6 +870,7 @@
           );
           return;
         }
+
         if (localActive) {
           await completeLoginSession(localActive, localActive);
           return;
@@ -914,7 +956,11 @@
           camStream = null;
         }
         const vid = $r('rec-cam-video');
-        if (vid) { vid.pause(); vid.srcObject = null; vid.classList.remove('active'); }
+        if (vid) {
+          vid.pause();
+          vid.srcObject = null;
+          vid.classList.remove('active');
+        }
         $r('rec-cam-placeholder').style.display = 'block';
         $r('rec-cam-guide').classList.remove('active');
         $r('rec-cam-start').style.display = 'inline-block';
@@ -942,8 +988,8 @@
         $r('rec-reset-success').innerText = '';
         $r('rec-reset-error').innerText = '';
         $r('rec-id-type').value = '';
-        $r('rec-id-file').value = '';
         $r('rec-preview-wrap').style.display = 'none';
+        $r('rec-id-file').value = '';
         $r('rec-new-pass').value = '';
         $r('rec-confirm-pass').value = '';
         $r('rec-save-pass-btn').disabled = true;
@@ -1014,6 +1060,7 @@
           (u) => u && String(u.role || '').toLowerCase() !== 'developer' && !isAccountDeactivated(u)
         );
         const matchedRecords = allActive.filter((u) => getAccountFullNames(u).includes(normTarget));
+
         if (!matchedRecords.length) {
           let deletedAccounts = [];
           try { deletedAccounts = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]'); } catch (e) {}
@@ -1035,7 +1082,9 @@
           const clean = Object.fromEntries(
             Object.entries(item).filter(([, v]) => v !== undefined && v !== '' && v !== null)
           );
-          const mergedGuardian = acc.guardian || item.guardian ? { ...(acc.guardian || {}), ...(item.guardian || {}) } : undefined;
+          const mergedGuardian = acc.guardian || item.guardian
+            ? { ...(acc.guardian || {}), ...(item.guardian || {}) }
+            : undefined;
           return { ...acc, ...clean, ...(mergedGuardian ? { guardian: mergedGuardian } : {}) };
         }, null);
 
@@ -1197,10 +1246,26 @@
         const compact = flat.replace(/\s+/g, '');
         const scores = { 'PhilSys National ID': 0, 'Philippine Passport': 0, "Driver's License": 0, UMID: 0 };
         const rules = {
-          'PhilSys National ID': [[/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50], [/IDENTIFICATION\s+CARD/, 30], [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35], [/GITNANG\s+APELYIDO/, 35], [/TIRAHAN/, 30], [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]],
-          'Philippine Passport': [[/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40], [/COUNTRY\s+CODE/, 30], [/NASYONALIDAD/, 35], [/PAGKAKALOOB/, 40], [/PAGKAWALANG\s+BISA/, 40], [/MAYKAPANGYARIHANG/, 40], [/ISSUING\s+AUTHORITY/, 35], [/\bDFA\b/, 35], [/PANGGITNANG/, 35], [/LUGAR\s+NG\s+KAPANGANAKAN/, 30], [/PLACE\s+OF\s+BIRTH/, 25], [/\bP[0-9O]{7}[A-Z]\b/, 40]],
-          "Driver's License": [[/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50], [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45], [/\bLTO\b/, 40], [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30], [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]],
-          UMID: [[/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50], [/\bCRN\b/, 45], [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]]
+          'PhilSys National ID': [
+            [/PAMBANSANG/, 45], [/PAGKAKAKILANLAN/, 50], [/PHILIPPINE\s+IDENTIFICATION/, 50],
+            [/IDENTIFICATION\s+CARD/, 30], [/PHILSYS/, 45], [/MGA\s+PANGALAN/, 35],
+            [/GITNANG\s+APELYIDO/, 35], [/TIRAHAN/, 30], [/\b\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\s*-\s*\d{4}\b/, 50]
+          ],
+          'Philippine Passport': [
+            [/PASAPORTE/, 50], [/PASSPORT/, 50], [/KODIGO\s+NG\s+BANSA/, 40], [/COUNTRY\s+CODE/, 30],
+            [/NASYONALIDAD/, 35], [/PAGKAKALOOB/, 40], [/PAGKAWALANG\s+BISA/, 40], [/MAYKAPANGYARIHANG/, 40],
+            [/ISSUING\s+AUTHORITY/, 35], [/\bDFA\b/, 35], [/PANGGITNANG/, 35],
+            [/LUGAR\s+NG\s+KAPANGANAKAN/, 30], [/PLACE\s+OF\s+BIRTH/, 25], [/\bP[0-9O]{7}[A-Z]\b/, 40]
+          ],
+          "Driver's License": [
+            [/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50], [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45],
+            [/\bLTO\b/, 40], [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35],
+            [/RESTRICTIONS/, 30], [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
+          ],
+          UMID: [
+            [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50], [/\bCRN\b/, 45],
+            [/\b\d{4}\s*-\s*\d{7}\s*-\s*\d\b/, 50]
+          ]
         };
         Object.keys(rules).forEach((type) => {
           rules[type].forEach(([re, w]) => { if (re.test(flat)) scores[type] += w; });
@@ -1231,6 +1296,7 @@
         const text = upper.replace(/[\t]+/g, ' ');
         const cands = [];
         let mt;
+
         function add(y, m, d, prio) {
           if (isNaN(y) || isNaN(m) || isNaN(d)) return;
           const dt = new Date(y, m, d);
@@ -1238,6 +1304,7 @@
           if (dt > new Date() || new Date().getFullYear() - y > 115) return;
           cands.push({ y, m, d, prio });
         }
+
         const mrz = upper.replace(/\s+/g, '').match(/P[HMN][L1I]([0-9O]{2})([0-9O]{2})([0-9O]{2})[0-9O][MFX<]/);
         if (mrz) {
           let yy = +mrz[1].replace(/O/g, '0');
@@ -1246,12 +1313,16 @@
           if (yy > cy) yy -= 100;
           add(yy, +mrz[2].replace(/O/g, '0') - 1, +mrz[3].replace(/O/g, '0'), 100);
         }
+
         const rMdy = new RegExp('(?:^|[^A-Z])' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
         while ((mt = rMdy.exec(text))) add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
+
         const rDmy = new RegExp('(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
         while ((mt = rDmy.exec(text))) add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
-        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
+
+        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:]\s*(\d{1,2})\s*[/\-.,:]\s*(\d{1,2})(?!\d)/g;
         while ((mt = rYmd.exec(text))) add(+mt[1], +mt[2] - 1, +mt[3], idType === "Driver's License" || idType === 'UMID' ? 75 : 45);
+
         if (!cands.length) return null;
         cands.sort((a, b) => b.prio - a.prio);
         return cands[0];
@@ -1281,7 +1352,9 @@
         const gray = new Uint8ClampedArray(w * h);
         const useInk = mode === 'ink' || mode === 'adaptive';
         for (let i = 0, j = 0; i < px.length; i += 4, j++) {
-          gray[j] = useInk ? Math.max(px[i], px[i + 1], px[i + 2]) : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+          gray[j] = useInk
+            ? Math.max(px[i], px[i + 1], px[i + 2])
+            : Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
         }
         if (mode === 'ink') {
           for (let i = 0, j = 0; i < px.length; i += 4, j++) {
@@ -1332,6 +1405,7 @@
           ];
           const texts = [];
           const expectedNames = getExpectedVerificationNames(targetAccount);
+
           for (let i = 0; i < passes.length; i++) {
             if (myToken !== scanToken) return;
             setStatus('', `Scanning ID (${i + 1} of ${passes.length})...`);
@@ -1343,8 +1417,8 @@
             const earlyName = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
             if (earlyType === selectedIdType && earlyName.matched) break;
           }
-          if (myToken !== scanToken) return;
 
+          if (myToken !== scanToken) return;
           const detectedType = detectIdTypeInOcr(texts);
           if (!detectedType || detectedType !== selectedIdType) {
             setStatus(
@@ -1367,6 +1441,7 @@
             : (targetAccount.dob || '');
           const recordedDobParsed = parseComparableDate(recordedDobRaw);
           const scannedDob = extractDobFromOcr(texts, selectedIdType);
+
           if (recordedDobParsed && scannedDob) {
             const sameDob =
               recordedDobParsed.y === scannedDob.y &&
@@ -1516,11 +1591,13 @@
         camFacing = camFacing === 'environment' ? 'user' : 'environment';
         if (camStream) startRecCamera();
       });
+
       $r('rec-cam-auto').addEventListener('click', () => {
         camAutoScan = !camAutoScan;
         $r('rec-cam-auto').innerText = camAutoScan ? 'Auto-Scan: ON' : 'Auto-Scan: OFF';
         $r('rec-cam-auto').classList.toggle('toggle-on', camAutoScan);
       });
+
       $r('rec-cam-capture').addEventListener('click', async () => {
         const vid = $r('rec-cam-video');
         if (!camStream || !vid.videoWidth) return;
@@ -1562,6 +1639,7 @@
           $r('rec-reset-error').innerText = 'Passwords do not match.';
           return;
         }
+
         const normTargetUser = normalizeUsernameLookup(targetAccount.username);
         const targetCustId = getRecordCustomerId(targetAccount);
 
@@ -1599,8 +1677,8 @@
           });
         } catch (e) {}
 
-        $r('customerId').value = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
         $r('password').value = '';
+        $r('customerId').value = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
         $r('rec-save-pass-btn').disabled = true;
         $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in with your Customer ID.';
       });
