@@ -824,6 +824,3 @@ window.submitNewUploadedBook = async function (event) {
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
-```[cite: 8, 20, 22, 31, 34, 36, 501, 694]
-
-Reply **next** for **File 4 of 6 (`backend/submissions.js`)**.
