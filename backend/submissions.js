@@ -177,7 +177,7 @@
     return div.innerHTML;
   }
 
-  function escapeAttr(str) {
+ function escapeAttr(str) {
     return String(str === undefined || str === null ? '' : str)
       .replace(/&/g, '&')
       .replace(/"/g, '"')
