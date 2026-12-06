@@ -14,8 +14,9 @@ app.use(cors());
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 
-// Serve the website files directly from Express (so frontend + API share port 3000)
+// Serve the website files directly from Express (so frontend + API share the same origin)
 app.use(express.static(__dirname));
+
 app.get('/', (req, res) => {
   res.redirect('/main/index.html');
 });
@@ -65,7 +66,10 @@ function readDB() {
     return {
       ...DEFAULT_DB,
       ...parsed,
-      wishlists: parsed.wishlists && typeof parsed.wishlists === 'object' ? parsed.wishlists : {}
+      wishlists:
+        parsed.wishlists && typeof parsed.wishlists === 'object'
+          ? parsed.wishlists
+          : {}
     };
   } catch (err) {
     console.error('Error reading database.json:', err.message);
@@ -119,6 +123,12 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
   });
 }
 
+// ================= FULL DATABASE ROUTE (CROSS-DEVICE SYNC) =================
+app.get('/api/database', (req, res) => {
+  const db = readDB();
+  res.status(200).json(db);
+});
+
 // ================= AUTH & USERS ROUTES =================
 app.get('/api/users', (req, res) => {
   const db = readDB();
@@ -142,7 +152,11 @@ app.post('/api/signup', (req, res) => {
   payload.customerId = resolvedCid;
 
   if (idx > -1) {
-    users[idx] = { ...users[idx], ...payload, customerId: ensureCustomerId({ ...users[idx], ...payload }, idx) };
+    users[idx] = {
+      ...users[idx],
+      ...payload,
+      customerId: ensureCustomerId({ ...users[idx], ...payload }, idx)
+    };
   } else {
     users.push(payload);
   }
@@ -159,7 +173,9 @@ app.post('/api/login', (req, res) => {
   const inputUserNorm = normalizeUsername(rawIdentifier);
 
   if (!rawIdentifier || !password) {
-    return res.status(400).json({ error: 'Customer ID (or username) and password are required.' });
+    return res
+      .status(400)
+      .json({ error: 'Customer ID (or username) and password are required.' });
   }
 
   const db = readDB();
@@ -222,12 +238,15 @@ app.post('/api/users', (req, res) => {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
+
   payload.customerId = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
+
   if (idx > -1) {
     db.users[idx] = { ...db.users[idx], ...payload };
   } else {
     db.users.push(payload);
   }
+
   writeDB(db);
   res.status(200).json({ success: true, user: payload });
 });
@@ -286,6 +305,7 @@ app.post('/api/wishlist/toggle', (req, res) => {
   const list = db.wishlists[cid].map(String);
   const idx = list.indexOf(bid);
   let added = false;
+
   if (idx > -1) {
     list.splice(idx, 1);
     added = false;
