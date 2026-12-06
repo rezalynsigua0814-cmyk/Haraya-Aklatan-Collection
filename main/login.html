@@ -41,6 +41,15 @@
       color: #e6c89c;
     }
 
+    .login-success-msg {
+      color: #9be894;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 6px;
+      min-height: 16px;
+      text-align: center;
+    }
+
     .recovery-modal-overlay {
       position: fixed;
       inset: 0;
@@ -301,6 +310,7 @@
         <button type="button" class="forgot-link-btn" id="open-forgot-password-btn">Forgot Password?</button>
       </div>
       <div id="login-error" class="error-msg"></div>
+      <div id="login-success" class="login-success-msg"></div>
       <button type="submit" class="form-btn">Log In</button>
     </form>
     <p class="switch-text">Don't have an account? <a href="signup.html">Sign Up</a></p>
@@ -443,12 +453,52 @@
         role: 'developer',
         redirect: '../backend/developer.html'
       },
-      frontend: {
-        usernames: ['@dev cust', 'dev cust', 'dev_cust', '@dev_cust', 'dev-cust'],
+      adult: {
+        usernames: ['@dev adult', 'dev adult', 'dev_adult', '@dev_adult', 'dev-adult'],
         password: 'password123',
-        displayUser: '@dev_cust',
-        customerId: 'DEV-CUST',
+        displayUser: '@dev adult',
+        customerId: 'DEV-ADULT',
         role: 'customer',
+        firstName: 'Dev',
+        lastName: 'Adult',
+        dob: '2000-01-01',
+        age: '26',
+        ageGroup: 'ADULT',
+        accountChoice: 'ADULT',
+        accountTypeLabel: 'ADULT',
+        idType: 'PhilSys National ID',
+        redirect: '../frontend/collection.html'
+      },
+      minor: {
+        usernames: ['@dev minor', 'dev minor', 'dev_minor', '@dev_minor', 'dev-minor'],
+        password: 'password123',
+        displayUser: '@dev minor',
+        customerId: 'DEV-MINOR',
+        role: 'customer',
+        firstName: 'Dev',
+        lastName: 'Minor',
+        dob: '2011-01-01',
+        age: '15',
+        ageGroup: 'MINOR',
+        accountChoice: 'MINOR_OWN',
+        accountTypeLabel: 'MINOR',
+        idType: 'PhilSys National ID',
+        redirect: '../frontend/collection.html'
+      },
+      minorGuardian: {
+        usernames: ['@dev minor_adult', 'dev minor_adult', '@dev minor adult', 'dev minor adult', 'dev-minor-adult'],
+        password: 'password123',
+        displayUser: '@dev minor_adult',
+        customerId: 'DEV-MINOR-ADULT',
+        role: 'customer',
+        firstName: 'Dev',
+        lastName: 'Minor Guardian',
+        dob: '2011-01-01',
+        age: '15',
+        ageGroup: 'MINOR',
+        accountChoice: 'MINOR_GUARDIAN',
+        accountTypeLabel: "MINOR + Guardian's Credentials",
+        idType: "Guardian's PhilSys National ID",
         redirect: '../frontend/collection.html'
       }
     };
@@ -464,24 +514,26 @@
     function tryDevBypassLogin(rawCustomerId, rawPassword) {
       const normInput = normalizeDevBypassName(rawCustomerId);
       const pw = String(rawPassword || '');
-      for (const [mode, acct] of Object.entries(DEV_BYPASS_ACCOUNTS)) {
+      for (const acct of Object.values(DEV_BYPASS_ACCOUNTS)) {
         const matched = acct.usernames.map(normalizeDevBypassName).includes(normInput);
         if (matched && pw === acct.password) {
           sessionStorage.clear();
           sessionStorage.setItem('loggedInUser', acct.displayUser);
           sessionStorage.setItem('loggedInRole', acct.role);
-          if (mode === 'frontend') {
-            sessionStorage.setItem('loggedInCustomerId', acct.customerId);
-            sessionStorage.setItem('loggedInFirstName', 'Developer');
-            sessionStorage.setItem('loggedInLastName', 'Customer');
+          sessionStorage.setItem('loggedInCustomerId', acct.customerId);
+
+          if (acct.role === 'customer') {
+            sessionStorage.setItem('loggedInFirstName', acct.firstName);
+            sessionStorage.setItem('loggedInLastName', acct.lastName);
             sessionStorage.setItem('loggedInGender', 'Not Specified');
-            sessionStorage.setItem('loggedInDOB', 'Verified via ID');
-            sessionStorage.setItem('verifiedAge', '25');
-            sessionStorage.setItem('ageGroup', 'ADULT');
-            sessionStorage.setItem('accountChoice', 'ADULT');
-            sessionStorage.setItem('loggedInAccountType', 'ADULT');
-            sessionStorage.setItem('loggedInIdType', 'Developer Access');
+            sessionStorage.setItem('loggedInDOB', acct.dob);
+            sessionStorage.setItem('verifiedAge', acct.age);
+            sessionStorage.setItem('ageGroup', acct.ageGroup);
+            sessionStorage.setItem('accountChoice', acct.accountChoice);
+            sessionStorage.setItem('loggedInAccountType', acct.accountTypeLabel);
+            sessionStorage.setItem('loggedInIdType', acct.idType);
           }
+
           window.location.href = acct.redirect;
           return true;
         }
@@ -813,7 +865,9 @@
       const customerIdInput = document.getElementById('customerId').value.trim();
       const passwordInput = document.getElementById('password').value.trim();
       const errorEl = document.getElementById('login-error');
+      const successEl = document.getElementById('login-success');
       errorEl.innerText = '';
+      if (successEl) successEl.innerText = '';
 
       if (!customerIdInput || !passwordInput) {
         errorEl.innerText = 'Please enter your Customer ID and password.';
@@ -993,6 +1047,7 @@
         $r('rec-new-pass').value = '';
         $r('rec-confirm-pass').value = '';
         $r('rec-save-pass-btn').disabled = true;
+        $r('rec-save-pass-btn').innerText = 'Save New Password';
         ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special'].forEach((id) => {
           $r(id).classList.remove('valid');
         });
@@ -1640,9 +1695,14 @@
           return;
         }
 
+        const saveBtn = $r('rec-save-pass-btn');
+        saveBtn.disabled = true;
+        saveBtn.innerText = 'Saving...';
+
         const normTargetUser = normalizeUsernameLookup(targetAccount.username);
         const targetCustId = getRecordCustomerId(targetAccount);
 
+        // 1. Update local storage lists
         const updateList = (storageKey) => {
           try {
             const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -1664,6 +1724,14 @@
         updateList('haraya_registered_users');
         updateList('haraya_user_profiles');
 
+        // Ensure the updated account record is also synced locally (important on new devices)
+        syncUserRecordLocally({
+          ...targetAccount,
+          customerId: targetCustId || targetAccount.customerId,
+          password: newPass
+        });
+
+        // 2. Update server database.json via PUT /api/users
         const apiBase = resolveApiBase();
         try {
           await fetch(`${apiBase}/api/users`, {
@@ -1677,10 +1745,22 @@
           });
         } catch (e) {}
 
+        // 3. Pre-fill Customer ID and automatically return to Log In
+        const loginIdentifier = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
+        $r('customerId').value = loginIdentifier;
         $r('password').value = '';
-        $r('customerId').value = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
-        $r('rec-save-pass-btn').disabled = true;
-        $r('rec-reset-success').innerText = 'Password updated! You can now close this window and log in with your Customer ID.';
+        $r('login-error').innerText = '';
+        $r('rec-reset-success').innerText = 'Password updated! Returning to Log In...';
+
+        setTimeout(() => {
+          closeRecoveryModal();
+          const successEl = $r('login-success');
+          if (successEl) {
+            successEl.innerText = 'Password updated successfully. Please log in with your new password.';
+          }
+          const pwField = $r('password');
+          if (pwField) pwField.focus();
+        }, 900);
       });
     })();
   </script>
