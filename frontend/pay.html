@@ -3,91 +3,355 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment — Haraya Aklatan</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>QR Payment — Haraya Aklatan Collection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #0b0a09; --text-cream: #f5f2eb; --text-muted: #b8a696;
-      --accent-primary: #f5f2eb; --btn-brown: #5c4033; --btn-brown-hover: #704f41;
-      --border-brown: #8c6239; --status-ok: #4bb543; --status-err: #d9534f;
+      --bg-dark: #0b0a09;
+      --bg-card: rgba(18, 14, 11, 0.96);
+      --bg-box: rgba(26, 20, 16, 0.96);
+      --text-cream: #f5f2eb;
+      --text-muted: #bfa892;
+      --accent-primary: #f5f2eb;
+      --accent-gold: #e6c394;
+      --btn-brown: #5c4033;
+      --btn-brown-hover: #704f41;
+      --border-brown: #8c6239;
+      --status-ok: #4bb543;
+      --status-err: #d9534f;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100dvh;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at top, rgba(38, 27, 20, 0.88) 0%, rgba(11, 10, 9, 0.97) 75%),
+        url('../shared/background.jpg');
+      background-size: cover;
+      background-position: center;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-cream);
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
-      min-height: 100vh; background: radial-gradient(circle at top, #1f1712 0%, #0b0a09 100%);
-      font-family: 'Montserrat', sans-serif; color: var(--text-cream);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
     }
+
     .pay-card {
-      width: 100%; max-width: 420px; background: rgba(16, 13, 11, 0.96);
-      border: 1.5px solid var(--border-brown); border-radius: 14px;
-      padding: 26px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9); text-align: center;
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-brown);
+      border-radius: 16px;
+      padding: 28px 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 245, 232, 0.08);
+      text-align: center;
     }
-    .brand-title { font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive; font-size: 1.35rem; color: var(--accent-primary); margin-bottom: 4px; }
-    .sub-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; margin-bottom: 18px; }
-    .amount-box { background: rgba(24, 19, 15, 0.96); border: 1px solid var(--border-brown); border-radius: 10px; padding: 18px 14px; margin-bottom: 16px; }
-    .amount-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 600; }
-    .amount-value { font-size: 2.15rem; font-weight: 700; color: var(--accent-primary); margin: 6px 0; }
+
+    .brand-title {
+      font-family: 'Great Vibes', 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
+      font-size: 2.15rem;
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--text-cream);
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+    }
+
+    .sub-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent-gold);
+      background: rgba(92, 64, 51, 0.32);
+      border: 1px solid rgba(140, 98, 57, 0.55);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .amount-box {
+      background: var(--bg-box);
+      border: 1px solid var(--border-brown);
+      border-radius: 12px;
+      padding: 18px 14px;
+      margin-bottom: 14px;
+    }
+
+    .amount-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .amount-value {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+      font-size: 2.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-cream);
+      margin: 8px 0 10px;
+      line-height: 1.1;
+    }
+
+    .amount-currency {
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: var(--accent-gold);
+    }
+
     .ref-pill {
-      display: inline-block; font-family: monospace; font-size: 0.78rem;
-      background: rgba(38, 29, 23, 0.95); border: 1px solid var(--border-brown);
-      padding: 4px 10px; border-radius: 5px; color: var(--text-cream); margin-top: 4px;
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      background: rgba(14, 11, 9, 0.95);
+      border: 1px solid rgba(140, 98, 57, 0.65);
+      padding: 5px 12px;
+      border-radius: 6px;
+      color: var(--text-cream);
     }
+
     .detail-list {
-      text-align: left; background: rgba(20, 16, 13, 0.94);
-      border: 1px solid rgba(140, 98, 57, 0.45); border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 18px;
+      text-align: left;
+      background: rgba(22, 17, 14, 0.94);
+      border: 1px solid rgba(140, 98, 57, 0.45);
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin-bottom: 18px;
     }
+
     .detail-row {
-      display: flex; justify-content: space-between; font-size: 0.82rem;
-      padding: 6px 0; border-bottom: 1px solid rgba(140, 98, 57, 0.22); color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(140, 98, 57, 0.22);
+      color: var(--text-muted);
     }
-    .detail-row:last-child { border-bottom: none; }
-    .detail-row strong { color: var(--text-cream); }
-    .btn-row { display: flex; gap: 10px; }
+
+    .detail-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .detail-row:first-child {
+      padding-top: 2px;
+    }
+
+    .detail-row span {
+      flex-shrink: 0;
+    }
+
+    .detail-row strong {
+      color: var(--text-cream);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .status-tag-pending {
+      color: var(--accent-gold) !important;
+      font-weight: 700 !important;
+    }
+
+    .status-tag-ok {
+      color: #7ee276 !important;
+      font-weight: 700 !important;
+    }
+
+    .status-tag-err {
+      color: #ff9c99 !important;
+      font-weight: 700 !important;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 10px;
+    }
+
     .btn {
-      flex: 1; padding: 12px 14px; border-radius: 8px; font-family: 'Montserrat', sans-serif;
-      font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+      min-height: 46px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      transition: all 0.2s ease;
     }
-    .btn-confirm { background: var(--btn-brown); border: 1px solid var(--accent-primary); color: var(--text-cream); }
-    .btn-confirm:hover { background: var(--btn-brown-hover); }
-    .btn-cancel { background: rgba(90, 25, 25, 0.85); border: 1px solid var(--status-err); color: #ffdada; }
-    .btn-cancel:hover { background: var(--status-err); color: #111; }
-    .btn:disabled { opacity: 0.6; cursor: wait; }
-    .error-banner { margin-top: 12px; font-size: 0.78rem; color: #ffb3b0; min-height: 16px; line-height: 1.4; }
+
+    .btn-confirm {
+      background: var(--btn-brown);
+      border: 1.5px solid var(--accent-primary);
+      color: var(--text-cream);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .btn-confirm:hover:not(:disabled) {
+      background: var(--btn-brown-hover);
+      box-shadow: 0 0 12px rgba(245, 242, 235, 0.25);
+    }
+
+    .btn-cancel {
+      background: rgba(82, 24, 24, 0.88);
+      border: 1.5px solid rgba(217, 83, 79, 0.85);
+      color: #ffdada;
+    }
+
+    .btn-cancel:hover:not(:disabled) {
+      background: var(--status-err);
+      color: #111;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: #ffb3b0;
+      min-height: 16px;
+      line-height: 1.45;
+    }
+
     .status-icon {
-      width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 14px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      margin: 4px auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      font-weight: 700;
     }
-    .status-icon.ok { background: rgba(75, 181, 67, 0.18); border: 2px solid var(--status-ok); color: var(--status-ok); }
-    .status-icon.err { background: rgba(217, 83, 79, 0.18); border: 2px solid var(--status-err); color: var(--status-err); }
-    .status-msg { font-size: 0.86rem; color: var(--text-muted); line-height: 1.55; margin-top: 8px; }
+
+    .status-icon.ok {
+      background: rgba(75, 181, 67, 0.16);
+      border: 2px solid var(--status-ok);
+      color: #7ee276;
+    }
+
+    .status-icon.err {
+      background: rgba(217, 83, 79, 0.16);
+      border: 2px solid var(--status-err);
+      color: #ff9c99;
+    }
+
+    .locked-heading {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-cream);
+      margin-bottom: 6px;
+    }
+
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .lock-badge.ok {
+      background: rgba(75, 181, 67, 0.14);
+      border: 1px solid rgba(75, 181, 67, 0.65);
+      color: #9be894;
+    }
+
+    .lock-badge.err {
+      background: rgba(217, 83, 79, 0.14);
+      border: 1px solid rgba(217, 83, 79, 0.65);
+      color: #ffb3b0;
+    }
+
+    .status-msg {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 360px) {
+      .pay-card {
+        padding: 22px 16px 20px;
+      }
+      .brand-title {
+        font-size: 1.9rem;
+      }
+      .amount-value {
+        font-size: 2rem;
+      }
+      .btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="pay-card" id="pay-card-root">
     <div class="brand-title">Haraya Aklatan Collection</div>
-    <div class="sub-label">QR Payment</div>
-    <p class="status-msg">Loading payment details...</p>
+    <div class="sub-pill">QR Payment</div>
+    <p class="status-msg">Verifying payment session...</p>
   </div>
+
   <script>
     const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
+    const host = window.location.hostname;
     const isLocalEnv =
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.protocol === 'file:';
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      window.location.protocol === 'file:' ||
+      /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
 
     const API_BASE =
       window.HARAYA_API_BASE ||
       (isLocalEnv
-        ? `http://${window.location.hostname || 'localhost'}:3000`
+        ? `http://${host || 'localhost'}:3000`
         : RENDER_API_BASE);
 
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get('ref') || '';
+    const ref = (params.get('ref') || '').trim();
     const amount = Number(params.get('amount') || 0);
-    const channel = params.get('channel') || 'QRPh';
-    const itemCount = Number(params.get('items') || 1);
+    const channel = (params.get('channel') || 'QRPh').trim();
+    const itemCount = Math.max(1, Number(params.get('items') || 1));
     const root = document.getElementById('pay-card-root');
+    const STORAGE_LOCK_KEY = ref ? `haraya_qr_payment_status_${ref}` : '';
+
+    let isSessionLocked = false;
 
     function escapePayHTML(str) {
       const div = document.createElement('div');
@@ -95,24 +359,174 @@
       return div.innerHTML;
     }
 
+    function formatManilaDateTime(isoOrMs) {
+      if (!isoOrMs) return '';
+      const d = new Date(isoOrMs);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('en-PH', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+    }
+
+    function readLocalLockState() {
+      if (!STORAGE_LOCK_KEY) return null;
+      try {
+        const raw = localStorage.getItem(STORAGE_LOCK_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.status === 'CONFIRMED' || parsed.status === 'CANCELLED')) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function persistLockState(stateObj) {
+      if (!STORAGE_LOCK_KEY || !stateObj) return;
+      try {
+        localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(stateObj));
+      } catch (e) {}
+    }
+
+    function renderLockedConfirmedView(sessionInfo = {}) {
+      isSessionLocked = true;
+      const finalAmt = Number(sessionInfo.amount || amount || 0).toFixed(2);
+      const finalChannel = sessionInfo.channel || channel || 'QRPh';
+      const paidTimeText = formatManilaDateTime(sessionInfo.paidAt || new Date().toISOString());
+
+      try {
+        window.history.replaceState({ locked: true, status: 'CONFIRMED' }, '', window.location.href);
+      } catch (e) {}
+
+      root.innerHTML = `
+        <div class="brand-title">Haraya Aklatan Collection</div>
+        <div class="sub-pill">QR Payment Receipt</div>
+        <div class="status-icon ok">✓</div>
+        <div class="locked-heading">Payment Confirmed</div>
+        <div class="lock-badge ok">Locked • Paid</div>
+
+        <div class="amount-box">
+          <div class="amount-label">Amount Paid (${itemCount} ${itemCount === 1 ? 'Book' : 'Books'})</div>
+          <div class="amount-value">
+            <span class="amount-currency">₱</span><span>${finalAmt}</span>
+          </div>
+          <div class="ref-pill">Ref: ${escapePayHTML(ref)}</div>
+        </div>
+
+        <div class="detail-list">
+          <div class="detail-row">
+            <span>Merchant</span>
+            <strong>Haraya Aklatan Collection</strong>
+          </div>
+          <div class="detail-row">
+            <span>Payment Channel</span>
+            <strong>${escapePayHTML(finalChannel)}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Status</span>
+            <strong class="status-tag-ok">PAID (LOCKED)</strong>
+          </div>
+          ${paidTimeText ? `
+            <div class="detail-row">
+              <span>Confirmed At</span>
+              <strong>${escapePayHTML(paidTimeText)}</strong>
+            </div>
+          ` : ''}
+        </div>
+
+        <p class="status-msg">
+          This payment is confirmed and permanently locked. Your official e-receipt is now displayed on your main screen.
+        </p>
+      `;
+    }
+
+    function renderLockedCancelledView(sessionInfo = {}) {
+      isSessionLocked = true;
+      const finalChannel = sessionInfo.channel || channel || 'QRPh';
+      const cancelTimeText = formatManilaDateTime(sessionInfo.cancelledAt || new Date().toISOString());
+
+      try {
+        window.history.replaceState({ locked: true, status: 'CANCELLED' }, '', window.location.href);
+      } catch (e) {}
+
+      root.innerHTML = `
+        <div class="brand-title">Haraya Aklatan Collection</div>
+        <div class="sub-pill">QR Payment</div>
+        <div class="status-icon err">✕</div>
+        <div class="locked-heading">Payment Cancelled</div>
+        <div class="lock-badge err">Locked • Cancelled</div>
+
+        <div class="detail-list">
+          <div class="detail-row">
+            <span>Reference No.</span>
+            <strong>${escapePayHTML(ref)}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Payment Channel</span>
+            <strong>${escapePayHTML(finalChannel)}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Status</span>
+            <strong class="status-tag-err">CANCELLED (LOCKED)</strong>
+          </div>
+          ${cancelTimeText ? `
+            <div class="detail-row">
+              <span>Cancelled At</span>
+              <strong>${escapePayHTML(cancelTimeText)}</strong>
+            </div>
+          ` : ''}
+        </div>
+
+        <p class="status-msg">
+          This payment session has been cancelled and locked. Return to your Order Summary to generate a new QR code.
+        </p>
+      `;
+    }
+
     function renderPaymentPrompt() {
+      if (isSessionLocked) return;
       const formatted = amount.toFixed(2);
       root.innerHTML = `
         <div class="brand-title">Haraya Aklatan Collection</div>
-        <div class="sub-label">QR Payment</div>
+        <div class="sub-pill">QR Payment</div>
+
         <div class="amount-box">
           <div class="amount-label">Amount of Payment (${itemCount} ${itemCount === 1 ? 'Book' : 'Books'})</div>
-          <div class="amount-value">₱${formatted}</div>
+          <div class="amount-value">
+            <span class="amount-currency">₱</span><span>${formatted}</span>
+          </div>
           <div class="ref-pill">Ref: ${escapePayHTML(ref)}</div>
         </div>
+
         <div class="detail-list">
-          <div class="detail-row"><span>Merchant</span><strong>Haraya Aklatan Collection</strong></div>
-          <div class="detail-row"><span>Payment Channel</span><strong>${escapePayHTML(channel)}</strong></div>
-          <div class="detail-row"><span>Amount of Payment</span><strong>₱${formatted}</strong></div>
+          <div class="detail-row">
+            <span>Merchant</span>
+            <strong>Haraya Aklatan Collection</strong>
+          </div>
+          <div class="detail-row">
+            <span>Payment Channel</span>
+            <strong>${escapePayHTML(channel)}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Order Items</span>
+            <strong>${itemCount} ${itemCount === 1 ? 'Book Rental' : 'Book Rentals'}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Status</span>
+            <strong class="status-tag-pending">Awaiting Confirmation</strong>
+          </div>
         </div>
+
         <div class="btn-row">
           <button type="button" class="btn btn-cancel" id="btn-cancel" onclick="handleCancel()">Cancel</button>
-          <button type="button" class="btn btn-confirm" id="btn-confirm" onclick="handleConfirm()">Payment</button>
+          <button type="button" class="btn btn-confirm" id="btn-confirm" onclick="handleConfirm()">Confirm Payment</button>
         </div>
         <div id="pay-error-msg" class="error-banner"></div>
       `;
@@ -125,94 +539,167 @@
         body: JSON.stringify({ amount, channel, itemCount })
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return true;
+      return await res.json();
     }
 
     async function handleConfirm() {
+      if (isSessionLocked) return;
       const btnConfirm = document.getElementById('btn-confirm');
       const btnCancel = document.getElementById('btn-cancel');
       const errEl = document.getElementById('pay-error-msg');
       if (errEl) errEl.innerText = '';
-      if (btnConfirm) { btnConfirm.disabled = true; btnConfirm.innerText = 'Confirming...'; }
+      if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.innerText = 'Confirming...';
+      }
       if (btnCancel) btnCancel.disabled = true;
 
-      const paidAt = new Date().toISOString();
-      try {
-        localStorage.setItem(
-          `haraya_qr_payment_status_${ref}`,
-          JSON.stringify({ status: 'CONFIRMED', channel, paidAt })
-        );
-      } catch (e) {}
+      let paidAt = new Date().toISOString();
+      let serverSession = null;
 
-      let serverConfirmed = false;
       try {
-        serverConfirmed = await sendConfirmationRequest();
+        const data = await sendConfirmationRequest();
+        serverSession = data && data.session ? data.session : null;
+        if (serverSession && serverSession.paidAt) paidAt = serverSession.paidAt;
       } catch (e) {
         if (!isLocalEnv) {
           if (errEl) errEl.innerText = 'Waking up server, retrying confirmation...';
           await new Promise((r) => setTimeout(r, 4000));
           try {
-            serverConfirmed = await sendConfirmationRequest();
+            const data2 = await sendConfirmationRequest();
+            serverSession = data2 && data2.session ? data2.session : null;
+            if (serverSession && serverSession.paidAt) paidAt = serverSession.paidAt;
           } catch (e2) {}
         }
       }
 
-      if (!serverConfirmed && !isLocalEnv) {
-        if (btnConfirm) { btnConfirm.disabled = false; btnConfirm.innerText = 'Payment'; }
+      if (!serverSession && !isLocalEnv) {
+        if (btnConfirm) {
+          btnConfirm.disabled = false;
+          btnConfirm.innerText = 'Confirm Payment';
+        }
         if (btnCancel) btnCancel.disabled = false;
         if (errEl) {
-          errEl.innerText = 'Could not reach the Render server yet. Wait 30 seconds for Render to finish waking up, then tap Payment again.';
+          errEl.innerText = 'Could not reach the Render server yet. Wait 30 seconds for Render to wake up, then tap Confirm Payment again.';
         }
         return;
       }
 
-      root.innerHTML = `
-        <div class="status-icon ok">✓</div>
-        <div class="brand-title">Payment Confirmed</div>
-        <div class="amount-value" style="font-size:1.6rem;">₱${amount.toFixed(2)}</div>
-        <div class="ref-pill">Ref: ${escapePayHTML(ref)} • ${escapePayHTML(channel)}</div>
-        <p class="status-msg">
-          Payment confirmed! The final e-receipt is now displayed on your main screen. You may close this page.
-        </p>
-      `;
+      if (serverSession && serverSession.status === 'CANCELLED') {
+        persistLockState(serverSession);
+        renderLockedCancelledView(serverSession);
+        return;
+      }
+
+      const lockedRecord = {
+        status: 'CONFIRMED',
+        amount: (serverSession && serverSession.amount) || amount,
+        channel: (serverSession && serverSession.channel) || channel,
+        itemCount: (serverSession && serverSession.itemCount) || itemCount,
+        paidAt
+      };
+      persistLockState(lockedRecord);
+      renderLockedConfirmedView(lockedRecord);
     }
 
     async function handleCancel() {
+      if (isSessionLocked) return;
       const btnConfirm = document.getElementById('btn-confirm');
       const btnCancel = document.getElementById('btn-cancel');
-      if (btnCancel) { btnCancel.disabled = true; btnCancel.innerText = 'Cancelling...'; }
+      if (btnCancel) {
+        btnCancel.disabled = true;
+        btnCancel.innerText = 'Cancelling...';
+      }
       if (btnConfirm) btnConfirm.disabled = true;
 
-      try {
-        await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/cancel`, { method: 'POST' });
-      } catch (e) {}
+      let cancelledAt = new Date().toISOString();
+      let serverSession = null;
 
       try {
-        localStorage.setItem(
-          `haraya_qr_payment_status_${ref}`,
-          JSON.stringify({ status: 'CANCELLED', cancelledAt: new Date().toISOString() })
-        );
+        const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}/cancel`, {
+          method: 'POST'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          serverSession = data && data.session ? data.session : null;
+          if (serverSession && serverSession.cancelledAt) cancelledAt = serverSession.cancelledAt;
+        }
       } catch (e) {}
 
-      root.innerHTML = `
-        <div class="status-icon err">✕</div>
-        <div class="brand-title">Payment Cancelled</div>
-        <div class="ref-pill">Ref: ${escapePayHTML(ref)}</div>
-        <p class="status-msg">
-          Payment has been cancelled. You may close this page and return to your Order Summary.
-        </p>
-      `;
+      if (serverSession && serverSession.status === 'CONFIRMED') {
+        persistLockState(serverSession);
+        renderLockedConfirmedView(serverSession);
+        return;
+      }
+
+      const lockedRecord = {
+        status: 'CANCELLED',
+        channel,
+        cancelledAt
+      };
+      persistLockState(lockedRecord);
+      renderLockedCancelledView(lockedRecord);
     }
 
-    if (!ref) {
-      root.innerHTML = `
-        <div class="status-icon err">!</div>
-        <div class="brand-title">Invalid QR Link</div>
-        <p class="status-msg">No payment reference was found in this QR code.</p>
-      `;
-    } else {
+    async function initPaymentPage() {
+      if (!ref) {
+        root.innerHTML = `
+          <div class="brand-title">Haraya Aklatan Collection</div>
+          <div class="sub-pill">QR Payment</div>
+          <div class="status-icon err">!</div>
+          <div class="locked-heading">Invalid QR Link</div>
+          <p class="status-msg">No payment reference was found in this QR code.</p>
+        `;
+        return;
+      }
+
+      // 1. Check device lock immediately so reload never flashes buttons
+      const localLock = readLocalLockState();
+      if (localLock) {
+        if (localLock.status === 'CONFIRMED') {
+          renderLockedConfirmedView(localLock);
+          return;
+        }
+        if (localLock.status === 'CANCELLED') {
+          renderLockedCancelledView(localLock);
+          return;
+        }
+      }
+
+      // 2. Check server lock state before showing payment buttons
+      try {
+        const res = await fetch(`${API_BASE}/api/payment-sessions/${encodeURIComponent(ref)}?_=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const session = await res.json();
+          if (session && session.status === 'CONFIRMED') {
+            persistLockState(session);
+            renderLockedConfirmedView(session);
+            return;
+          }
+          if (session && session.status === 'CANCELLED') {
+            persistLockState(session);
+            renderLockedCancelledView(session);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // 3. Only render interactive buttons if session is still PENDING
       renderPaymentPrompt();
     }
+
+    // Re-enforce lock if restored from mobile browser back-forward cache
+    window.addEventListener('pageshow', () => {
+      const localLock = readLocalLockState();
+      if (localLock) {
+        if (localLock.status === 'CONFIRMED') renderLockedConfirmedView(localLock);
+        else if (localLock.status === 'CANCELLED') renderLockedCancelledView(localLock);
+      }
+    });
+
+    initPaymentPage();
   </script>
 </body>
 </html>
