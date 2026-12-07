@@ -1242,6 +1242,22 @@
   <script>
     const $ = (id) => document.getElementById(id);
 
+    function resolveSignupApiBase() {
+      if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
+      const host = window.location.hostname;
+      const isLocal =
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        window.location.protocol === "file:" ||
+        /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+      if (isLocal) {
+        return window.location.port === "3000"
+          ? window.location.origin
+          : `http://${host || "localhost"}:3000`;
+      }
+      return "https://haraya-aklatan-collection-1.onrender.com";
+    }
+
     const DUPLICATE_IDENTITY_MSG =
       "An active account with this Name and Date of Birth already exists. Multiple accounts are not allowed.";
 
@@ -3329,11 +3345,7 @@
         await window.processExpiredPendingDeletions();
       }
 
-      const apiBase =
-        window.HARAYA_API_BASE ||
-        (window.location.port === "3000"
-          ? window.location.origin
-          : `http://${window.location.hostname}:3000`);
+      const apiBase = resolveSignupApiBase();
 
       let serverUsers = [];
       try {
@@ -3782,19 +3794,28 @@
         sessionStorage.setItem("temp_lastname", payload.lastName);
       } catch (e) {}
 
-      const apiBase =
-        window.HARAYA_API_BASE ||
-        (window.location.port === "3000"
-          ? window.location.origin
-          : `http://${window.location.hostname}:3000`);
+      const apiBase = resolveSignupApiBase();
 
       try {
-        await fetch(`${apiBase}/api/signup`, {
+        let res = await fetch(`${apiBase}/api/signup`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-      } catch (err) {}
+        if (!res.ok) {
+          await new Promise((r) => setTimeout(r, 3000));
+          res = await fetch(`${apiBase}/api/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+        if (!res.ok) {
+          console.error("Signup server sync failed:", res.status);
+        }
+      } catch (err) {
+        console.error("Could not reach backend server during signup:", err);
+      }
     }
 
     $("complete-btn").addEventListener("click", async function () {
@@ -3808,11 +3829,7 @@
         await window.processExpiredPendingDeletions();
       }
 
-      const apiBase =
-        window.HARAYA_API_BASE ||
-        (window.location.port === "3000"
-          ? window.location.origin
-          : `http://${window.location.hostname}:3000`);
+      const apiBase = resolveSignupApiBase();
 
       let serverUsers = [];
       try {
