@@ -21,7 +21,7 @@ app.get('/', (req, res) => {
   res.redirect('/main/index.html');
 });
 
-// ================= NETWORK HELPER =================
+// ================= NETWORK & REAL-TIME HELPERS =================
 function getLocalIPv4() {
   const interfaces = os.networkInterfaces();
   for (const name of Object.keys(interfaces)) {
@@ -39,6 +39,15 @@ app.get('/api/network-info', (req, res) => {
   res.status(200).json({
     lanIp: getLocalIPv4(),
     port: PORT
+  });
+});
+
+// Authoritative real-time clock endpoint for all connected devices
+app.get('/api/server-time', (req, res) => {
+  const now = Date.now();
+  res.status(200).json({
+    now,
+    iso: new Date(now).toISOString()
   });
 });
 
@@ -90,13 +99,40 @@ function writeDB(data) {
 function normalizeUsername(val) {
   return String(val || '')
     .replace(/^@+/, '')
-    .replace(/_/g, ' ')
+    .replace(/_/g, '')
     .trim()
     .toLowerCase();
 }
 
 function normalizeCustomerId(val) {
   return String(val || '').trim().toUpperCase();
+}
+
+function getManilaYearMonth(dateObj = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(dateObj);
+  const year = parts.find((p) => p.type === 'year')?.value || String(dateObj.getFullYear());
+  const month = parts.find((p) => p.type === 'month')?.value || String(dateObj.getMonth() + 1).padStart(2, '0');
+  return `${year}${month}`;
+}
+
+function generateServerCustomerId(users, nowDate = new Date()) {
+  const prefix = getManilaYearMonth(nowDate);
+  let maxOrder = 0;
+  (Array.isArray(users) ? users : []).forEach((u) => {
+    if (!u) return;
+    const digitsOnly = String(u.customerId || u.userId || '').replace(/\D/g, '');
+    if (digitsOnly.startsWith(prefix) && digitsOnly.length >= 7 && digitsOnly.length <= 9) {
+      const seqNum = parseInt(digitsOnly.slice(prefix.length), 10);
+      if (!isNaN(seqNum) && seqNum > maxOrder) {
+        maxOrder = seqNum;
+      }
+    }
+  });
+  return `${prefix}${String(maxOrder + 1).padStart(3, '0')}`;
 }
 
 function ensureCustomerId(user, index) {
@@ -126,7 +162,12 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
 // ================= FULL DATABASE ROUTE (CROSS-DEVICE SYNC) =================
 app.get('/api/database', (req, res) => {
   const db = readDB();
-  res.status(200).json(db);
+  const now = Date.now();
+  res.status(200).json({
+    ...db,
+    serverTime: now,
+    serverIso: new Date(now).toISOString()
+  });
 });
 
 // ================= AUTH & USERS ROUTES =================
@@ -143,27 +184,57 @@ app.post('/api/signup', (req, res) => {
 
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
+  const serverNow = new Date();
+  const serverIso = serverNow.toISOString();
+
   const idx = findUserIndex(users, {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
 
-  const resolvedCid = ensureCustomerId(payload, idx > -1 ? idx : users.length);
-  payload.customerId = resolvedCid;
-
+  let savedUser;
   if (idx > -1) {
-    users[idx] = {
+    // Preserve original server-verified sign-up timestamp and Customer ID on re-save
+    const originalSignup = users[idx].signupDate || users[idx].createdAt || serverIso;
+    const resolvedCid = ensureCustomerId({ ...users[idx], ...payload }, idx);
+    savedUser = {
       ...users[idx],
       ...payload,
-      customerId: ensureCustomerId({ ...users[idx], ...payload }, idx)
+      customerId: resolvedCid,
+      userId: resolvedCid,
+      signupDate: originalSignup,
+      createdAt: originalSignup
     };
+    users[idx] = savedUser;
   } else {
-    users.push(payload);
+    // New registration: enforce authoritative real-time server timestamp & unique Customer ID
+    const proposedId = normalizeCustomerId(payload.customerId || payload.userId);
+    const idAlreadyTaken =
+      proposedId &&
+      users.some((u) => u && normalizeCustomerId(u.customerId || u.userId) === proposedId);
+    const resolvedCid =
+      proposedId && !idAlreadyTaken
+        ? proposedId
+        : generateServerCustomerId(users, serverNow);
+
+    savedUser = {
+      ...payload,
+      customerId: resolvedCid,
+      userId: resolvedCid,
+      signupDate: serverIso,
+      createdAt: serverIso
+    };
+    users.push(savedUser);
   }
 
   db.users = users;
   writeDB(db);
-  res.status(200).json({ success: true, user: idx > -1 ? users[idx] : payload });
+  res.status(200).json({
+    success: true,
+    user: savedUser,
+    serverTime: serverNow.getTime(),
+    serverIso
+  });
 });
 
 app.post('/api/login', (req, res) => {
@@ -238,15 +309,12 @@ app.post('/api/users', (req, res) => {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
-
   payload.customerId = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
-
   if (idx > -1) {
     db.users[idx] = { ...db.users[idx], ...payload };
   } else {
     db.users.push(payload);
   }
-
   writeDB(db);
   res.status(200).json({ success: true, user: payload });
 });
@@ -257,12 +325,14 @@ function handleUserUpdate(req, res) {
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const idx = findUserIndex(users, body);
-
   if (idx === -1) {
     return res.status(404).json({ error: 'User not found.' });
   }
 
-  const updated = { ...users[idx], customerId: ensureCustomerId(users[idx], idx) };
+  const updated = {
+    ...users[idx],
+    customerId: ensureCustomerId(users[idx], idx)
+  };
   if (body.username) updated.username = String(body.username).replace(/^@+/, '').trim();
   if (body.password) updated.password = body.password;
   if (body.photo) updated.photo = body.photo;
@@ -293,7 +363,6 @@ app.post('/api/wishlist/toggle', (req, res) => {
   const { customerId, userId, bookId } = req.body || {};
   const cid = normalizeCustomerId(customerId || userId);
   const bid = String(bookId || '').trim();
-
   if (!cid || !bid) {
     return res.status(400).json({ error: 'customerId and bookId are required.' });
   }
@@ -305,7 +374,6 @@ app.post('/api/wishlist/toggle', (req, res) => {
   const list = db.wishlists[cid].map(String);
   const idx = list.indexOf(bid);
   let added = false;
-
   if (idx > -1) {
     list.splice(idx, 1);
     added = false;
@@ -353,7 +421,7 @@ app.post('/api/orders', (req, res) => {
     orders.push(order);
   }
 
-  // Rule 3: Automatically remove rented book(s) from the customer's wishlist
+  // Automatically remove rented book(s) from the customer's wishlist
   const cid = normalizeCustomerId(order.customerId || order.userId);
   if (cid && db.wishlists && Array.isArray(db.wishlists[cid])) {
     const rentedIds = new Set();
@@ -430,7 +498,6 @@ app.post('/api/payment-sessions', (req, res) => {
   if (!ref) {
     return res.status(400).json({ error: 'Payment reference (ref) is required.' });
   }
-
   const existing = paymentSessions.get(ref);
   const session = {
     ref,
@@ -441,7 +508,6 @@ app.post('/api/payment-sessions', (req, res) => {
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     paidAt: existing ? existing.paidAt : null
   };
-
   paymentSessions.set(ref, session);
   res.status(200).json({ success: true, session });
 });
@@ -467,7 +533,6 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
     itemCount: Number(itemCount) || 1,
     createdAt: new Date().toISOString()
   };
-
   const confirmed = {
     ...existing,
     amount: amount !== undefined ? Number(amount) : existing.amount,
@@ -476,7 +541,6 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
     status: 'CONFIRMED',
     paidAt: new Date().toISOString()
   };
-
   paymentSessions.set(ref, confirmed);
   res.status(200).json({ success: true, session: confirmed });
 });
@@ -488,13 +552,11 @@ app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
     ref,
     createdAt: new Date().toISOString()
   };
-
   const cancelled = {
     ...existing,
     status: 'CANCELLED',
     cancelledAt: new Date().toISOString()
   };
-
   paymentSessions.set(ref, cancelled);
   res.status(200).json({ success: true, session: cancelled });
 });
