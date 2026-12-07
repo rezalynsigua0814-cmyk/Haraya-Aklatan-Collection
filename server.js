@@ -61,14 +61,15 @@ const DEFAULT_DB = {
   authors: [],
   incidents: [],
   notifications: [],
-  wishlists: {}
+  wishlists: {},
+  paymentSessions: {}
 };
 
 function readDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
-      return { ...DEFAULT_DB, wishlists: {} };
+      return { ...DEFAULT_DB, wishlists: {}, paymentSessions: {} };
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = raw ? JSON.parse(raw) : {};
@@ -78,11 +79,15 @@ function readDB() {
       wishlists:
         parsed.wishlists && typeof parsed.wishlists === 'object'
           ? parsed.wishlists
+          : {},
+      paymentSessions:
+        parsed.paymentSessions && typeof parsed.paymentSessions === 'object'
+          ? parsed.paymentSessions
           : {}
     };
   } catch (err) {
     console.error('Error reading database.json:', err.message);
-    return { ...DEFAULT_DB, wishlists: {} };
+    return { ...DEFAULT_DB, wishlists: {}, paymentSessions: {} };
   }
 }
 
@@ -194,7 +199,6 @@ app.post('/api/signup', (req, res) => {
 
   let savedUser;
   if (idx > -1) {
-    // Preserve original server-verified sign-up timestamp and Customer ID on re-save
     const originalSignup = users[idx].signupDate || users[idx].createdAt || serverIso;
     const resolvedCid = ensureCustomerId({ ...users[idx], ...payload }, idx);
     savedUser = {
@@ -207,7 +211,6 @@ app.post('/api/signup', (req, res) => {
     };
     users[idx] = savedUser;
   } else {
-    // New registration: enforce authoritative real-time server timestamp & unique Customer ID
     const proposedId = normalizeCustomerId(payload.customerId || payload.userId);
     const idAlreadyTaken =
       proposedId &&
@@ -489,8 +492,30 @@ app.post('/api/submissions', (req, res) => {
   res.status(200).json({ success: true, count: db.submissions.length });
 });
 
-// ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
+// ================= CROSS-DEVICE QR PAYMENT SESSIONS (PERSISTENT & LOCKABLE) =================
 const paymentSessions = new Map();
+
+function getPaymentSessionRecord(ref) {
+  if (!ref) return null;
+  if (paymentSessions.has(ref)) return paymentSessions.get(ref);
+  const db = readDB();
+  const stored = db.paymentSessions && db.paymentSessions[ref];
+  if (stored) {
+    paymentSessions.set(ref, stored);
+    return stored;
+  }
+  return null;
+}
+
+function savePaymentSessionRecord(ref, sessionObj) {
+  paymentSessions.set(ref, sessionObj);
+  const db = readDB();
+  if (!db.paymentSessions || typeof db.paymentSessions !== 'object') {
+    db.paymentSessions = {};
+  }
+  db.paymentSessions[ref] = sessionObj;
+  writeDB(db);
+}
 
 // Device A registers a pending QR payment session
 app.post('/api/payment-sessions', (req, res) => {
@@ -498,7 +523,10 @@ app.post('/api/payment-sessions', (req, res) => {
   if (!ref) {
     return res.status(400).json({ error: 'Payment reference (ref) is required.' });
   }
-  const existing = paymentSessions.get(ref);
+  const existing = getPaymentSessionRecord(ref);
+  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
+    return res.status(200).json({ success: true, session: existing, locked: true });
+  }
   const session = {
     ref,
     amount: Number(amount) || 0,
@@ -508,57 +536,74 @@ app.post('/api/payment-sessions', (req, res) => {
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     paidAt: existing ? existing.paidAt : null
   };
-  paymentSessions.set(ref, session);
+  savePaymentSessionRecord(ref, session);
   res.status(200).json({ success: true, session });
 });
 
 // Device A polls this endpoint to detect CONFIRMED or CANCELLED from Device B
 app.get('/api/payment-sessions/:ref', (req, res) => {
   const ref = req.params.ref;
-  const session = paymentSessions.get(ref);
+  const session = getPaymentSessionRecord(ref);
   if (!session) {
     return res.status(404).json({ status: 'NOT_FOUND' });
   }
   res.status(200).json(session);
 });
 
-// Device B confirms payment from frontend/pay.html
+// Device B confirms payment from frontend/pay.html (locks permanently)
 app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   const ref = req.params.ref;
   const { amount, channel, itemCount } = req.body || {};
-  const existing = paymentSessions.get(ref) || {
+  const existing = getPaymentSessionRecord(ref);
+
+  // If already locked as CONFIRMED or CANCELLED, return existing state without overwriting
+  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
+    return res.status(200).json({ success: true, session: existing, locked: true });
+  }
+
+  const base = existing || {
     ref,
     amount: Number(amount) || 0,
     channel: channel || 'QRPh',
     itemCount: Number(itemCount) || 1,
     createdAt: new Date().toISOString()
   };
+
   const confirmed = {
-    ...existing,
-    amount: amount !== undefined ? Number(amount) : existing.amount,
-    channel: channel || existing.channel,
-    itemCount: itemCount !== undefined ? Number(itemCount) : existing.itemCount,
+    ...base,
+    amount: amount !== undefined ? Number(amount) : base.amount,
+    channel: channel || base.channel,
+    itemCount: itemCount !== undefined ? Number(itemCount) : base.itemCount,
     status: 'CONFIRMED',
+    locked: true,
     paidAt: new Date().toISOString()
   };
-  paymentSessions.set(ref, confirmed);
-  res.status(200).json({ success: true, session: confirmed });
+  savePaymentSessionRecord(ref, confirmed);
+  res.status(200).json({ success: true, session: confirmed, locked: true });
 });
 
-// Device B cancels payment from frontend/pay.html
+// Device B cancels payment from frontend/pay.html (locks permanently)
 app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
   const ref = req.params.ref;
-  const existing = paymentSessions.get(ref) || {
+  const existing = getPaymentSessionRecord(ref);
+
+  // Do not allow cancelling an already confirmed or cancelled session
+  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
+    return res.status(200).json({ success: true, session: existing, locked: true });
+  }
+
+  const base = existing || {
     ref,
     createdAt: new Date().toISOString()
   };
   const cancelled = {
-    ...existing,
+    ...base,
     status: 'CANCELLED',
+    locked: true,
     cancelledAt: new Date().toISOString()
   };
-  paymentSessions.set(ref, cancelled);
-  res.status(200).json({ success: true, session: cancelled });
+  savePaymentSessionRecord(ref, cancelled);
+  res.status(200).json({ success: true, session: cancelled, locked: true });
 });
 
 // ================= START SERVER =================
