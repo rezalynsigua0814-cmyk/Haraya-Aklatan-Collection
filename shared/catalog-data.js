@@ -1,5 +1,5 @@
 // shared/catalog-data.js
-// Central API Base URL + Cross-Device Data Sync & Shared Helpers
+// Central API Base URL + Real-Time Server Clock Sync + Cross-Device Data Helpers
 
 (function () {
   const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
@@ -14,6 +14,47 @@
     ? `http://${host || 'localhost'}:3000`
     : RENDER_API_BASE;
 })();
+
+// ================= REAL-TIME SERVER CLOCK OFFSET SYNC =================
+window.__HARAYA_SERVER_OFFSET_MS = Number(
+  sessionStorage.getItem('haraya_server_offset_ms') || 0
+);
+
+function updateServerClockOffset(serverNowMs, roundTripStartMs, roundTripEndMs) {
+  if (typeof serverNowMs !== 'number' || isNaN(serverNowMs)) return;
+  const midpoint =
+    typeof roundTripStartMs === 'number' && typeof roundTripEndMs === 'number'
+      ? Math.round((roundTripStartMs + roundTripEndMs) / 2)
+      : Date.now();
+  const offset = serverNowMs - midpoint;
+  window.__HARAYA_SERVER_OFFSET_MS = offset;
+  try {
+    sessionStorage.setItem('haraya_server_offset_ms', String(offset));
+  } catch (e) {}
+}
+
+window.getRealNowMs = function () {
+  return Date.now() + (Number(window.__HARAYA_SERVER_OFFSET_MS) || 0);
+};
+
+window.getRealNow = function () {
+  return new Date(window.getRealNowMs());
+};
+
+window.syncServerTime = async function () {
+  try {
+    const t0 = Date.now();
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/server-time?_=${t0}`, {
+      cache: 'no-store'
+    });
+    const t1 = Date.now();
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data.now === 'number') {
+      updateServerClockOffset(data.now, t0, t1);
+    }
+  } catch (e) {}
+};
 
 const DEFAULT_PRICING_TIERS = [
   { duration: '7 Days', days: 7, price: 85 },
@@ -353,7 +394,7 @@ window.recordPermanentTransaction = function (receiptData) {
       expiresAt: item.expiresAt,
       paymentMethod: receiptData.paymentMethod || 'QRPh QR',
       paymentRef: receiptData.paymentRef || '',
-      createdAt: item.startAt || Date.now()
+      createdAt: item.startAt || window.getRealNowMs()
     };
     if (!existing.some((tx) => tx && tx.orderId === record.orderId && tx.bookId === record.bookId)) {
       existing.unshift(record);
@@ -482,26 +523,30 @@ window.formatLocalDateTime = function (ts) {
   const d = ts instanceof Date ? ts : new Date(ts);
   if (isNaN(d.getTime())) return String(ts);
   return d.toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    second: '2-digit',
     hour12: true
   });
 };
 
 window.formatLocalISODate = function (dateObj) {
-  const d = dateObj instanceof Date ? dateObj : new Date(dateObj || Date.now());
+  const d = dateObj instanceof Date ? dateObj : new Date(dateObj || window.getRealNowMs());
   if (isNaN(d.getTime())) return '';
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(d);
 };
 
 window.computeRentalExpiresAt = function (startMs, durationOrDays) {
-  const base = Number(startMs) || Date.now();
+  const base = Number(startMs) || window.getRealNowMs();
   if (typeof durationOrDays === 'string' && /month/i.test(durationOrDays)) {
     const months = parseInt(durationOrDays, 10) || 1;
     const due = new Date(base);
@@ -554,7 +599,7 @@ window.resolveOrderTimestamps = function (order) {
   return { startAt, expiresAt };
 };
 
-window.isOrderExpired = function (order, nowMs = Date.now()) {
+window.isOrderExpired = function (order, nowMs = window.getRealNowMs()) {
   if (!order) return false;
   const st = String(order.status || '').trim().toLowerCase();
   if (st === 'expired' || st === 'overdue') return true;
@@ -568,7 +613,7 @@ window.syncCurrentUserAgeStatus = function () {
   if (dob && !/verified/i.test(dob)) {
     const dt = new Date(dob);
     if (!isNaN(dt.getTime())) {
-      const today = new Date();
+      const today = window.getRealNow();
       let calc = today.getFullYear() - dt.getFullYear();
       if (
         today.getMonth() < dt.getMonth() ||
@@ -591,7 +636,7 @@ window.syncCurrentUserAgeStatus = function () {
 window.processExpiredPendingDeletions = async function () {
   const users = window.getRegisteredUsers();
   if (!Array.isArray(users) || users.length === 0) return;
-  const now = Date.now();
+  const now = window.getRealNowMs();
   const remaining = [];
   const newlyDeleted = [];
 
@@ -629,10 +674,18 @@ window.processExpiredPendingDeletions = async function () {
 // ================= BACKGROUND SERVER SYNC =================
 window.syncDatabaseFromServer = async function () {
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/database`, { cache: 'no-store' });
+    const t0 = Date.now();
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/database?_=${t0}`, {
+      cache: 'no-store'
+    });
+    const t1 = Date.now();
     if (!res.ok) return;
     const db = await res.json();
     if (!db || typeof db !== 'object') return;
+
+    if (typeof db.serverTime === 'number') {
+      updateServerClockOffset(db.serverTime, t0, t1);
+    }
 
     if (Array.isArray(db.users)) {
       localStorage.setItem('haraya_registered_users', JSON.stringify(db.users));
@@ -661,5 +714,6 @@ window.syncDatabaseFromServer = async function () {
   } catch (e) {}
 };
 
+window.syncServerTime();
 window.syncDatabaseFromServer();
 setInterval(window.syncDatabaseFromServer, 25000);
