@@ -1,3 +1,18 @@
+// Central API Base URL for Cross-Device Sync (Local vs. Live Render Server)
+(function () {
+  const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
+  const host = window.location.hostname;
+  const isLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    window.location.protocol === 'file:' ||
+    /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+
+  window.HARAYA_API_BASE = isLocal
+    ? `http://${host || 'localhost'}:3000`
+    : RENDER_API_BASE;
+})();
+
 {
   "users": [
     {
