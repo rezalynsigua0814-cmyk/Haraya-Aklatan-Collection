@@ -61,15 +61,14 @@ const DEFAULT_DB = {
   authors: [],
   incidents: [],
   notifications: [],
-  wishlists: {},
-  paymentSessions: {}
+  wishlists: {}
 };
 
 function readDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
-      return { ...DEFAULT_DB, wishlists: {}, paymentSessions: {} };
+      return { ...DEFAULT_DB, wishlists: {} };
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = raw ? JSON.parse(raw) : {};
@@ -79,15 +78,11 @@ function readDB() {
       wishlists:
         parsed.wishlists && typeof parsed.wishlists === 'object'
           ? parsed.wishlists
-          : {},
-      paymentSessions:
-        parsed.paymentSessions && typeof parsed.paymentSessions === 'object'
-          ? parsed.paymentSessions
           : {}
     };
   } catch (err) {
     console.error('Error reading database.json:', err.message);
-    return { ...DEFAULT_DB, wishlists: {}, paymentSessions: {} };
+    return { ...DEFAULT_DB, wishlists: {} };
   }
 }
 
@@ -192,44 +187,34 @@ app.post('/api/signup', (req, res) => {
   const serverNow = new Date();
   const serverIso = serverNow.toISOString();
 
-  const incomingId = normalizeCustomerId(payload.customerId || payload.userId);
-  const incomingUserNorm = normalizeUsername(payload.username);
-
-  // Only match an existing user if it is the SAME account re-saving (e.g., clicking "Proceed to Login")
-  const sameAccountIdx = users.findIndex((u) => {
-    if (!u) return false;
-    const uId = normalizeCustomerId(u.customerId || u.userId);
-    const uNorm = normalizeUsername(u.username);
-    if (incomingId && uId && uId === incomingId && incomingUserNorm && uNorm === incomingUserNorm) {
-      return true;
-    }
-    if (incomingUserNorm && uNorm && uNorm === incomingUserNorm) {
-      return true;
-    }
-    return false;
+  const idx = findUserIndex(users, {
+    customerId: payload.customerId || payload.userId,
+    username: payload.username
   });
 
   let savedUser;
-  if (sameAccountIdx > -1) {
-    const originalSignup = users[sameAccountIdx].signupDate || users[sameAccountIdx].createdAt || serverIso;
-    const resolvedCid = ensureCustomerId({ ...users[sameAccountIdx], ...payload }, sameAccountIdx);
+  if (idx > -1) {
+    // Preserve original server-verified sign-up timestamp and Customer ID on re-save
+    const originalSignup = users[idx].signupDate || users[idx].createdAt || serverIso;
+    const resolvedCid = ensureCustomerId({ ...users[idx], ...payload }, idx);
     savedUser = {
-      ...users[sameAccountIdx],
+      ...users[idx],
       ...payload,
       customerId: resolvedCid,
       userId: resolvedCid,
       signupDate: originalSignup,
       createdAt: originalSignup
     };
-    users[sameAccountIdx] = savedUser;
+    users[idx] = savedUser;
   } else {
-    // New customer: guarantee a unique Customer ID so an existing customer is NEVER replaced
+    // New registration: enforce authoritative real-time server timestamp & unique Customer ID
+    const proposedId = normalizeCustomerId(payload.customerId || payload.userId);
     const idAlreadyTaken =
-      incomingId &&
-      users.some((u) => u && normalizeCustomerId(u.customerId || u.userId) === incomingId);
+      proposedId &&
+      users.some((u) => u && normalizeCustomerId(u.customerId || u.userId) === proposedId);
     const resolvedCid =
-      incomingId && !idAlreadyTaken
-        ? incomingId
+      proposedId && !idAlreadyTaken
+        ? proposedId
         : generateServerCustomerId(users, serverNow);
 
     savedUser = {
@@ -411,12 +396,14 @@ app.get('/api/orders', (req, res) => {
 app.post('/api/orders', (req, res) => {
   const db = readDB();
 
+  // Handle full array sync from catalog-data.js
   if (Array.isArray(req.body)) {
     db.orders = req.body;
     writeDB(db);
     return res.status(200).json({ success: true, count: db.orders.length });
   }
 
+  // Handle single order creation
   const order = req.body;
   if (!order || typeof order !== 'object') {
     return res.status(400).json({ error: 'Invalid order payload.' });
@@ -434,6 +421,7 @@ app.post('/api/orders', (req, res) => {
     orders.push(order);
   }
 
+  // Automatically remove rented book(s) from the customer's wishlist
   const cid = normalizeCustomerId(order.customerId || order.userId);
   if (cid && db.wishlists && Array.isArray(db.wishlists[cid])) {
     const rentedIds = new Set();
@@ -501,40 +489,16 @@ app.post('/api/submissions', (req, res) => {
   res.status(200).json({ success: true, count: db.submissions.length });
 });
 
-// ================= CROSS-DEVICE QR PAYMENT SESSIONS (PERSISTENT & LOCKABLE) =================
+// ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
 const paymentSessions = new Map();
 
-function getPaymentSessionRecord(ref) {
-  if (!ref) return null;
-  if (paymentSessions.has(ref)) return paymentSessions.get(ref);
-  const db = readDB();
-  const stored = db.paymentSessions && db.paymentSessions[ref];
-  if (stored) {
-    paymentSessions.set(ref, stored);
-    return stored;
-  }
-  return null;
-}
-
-function savePaymentSessionRecord(ref, sessionObj) {
-  paymentSessions.set(ref, sessionObj);
-  const db = readDB();
-  if (!db.paymentSessions || typeof db.paymentSessions !== 'object') {
-    db.paymentSessions = {};
-  }
-  db.paymentSessions[ref] = sessionObj;
-  writeDB(db);
-}
-
+// Device A registers a pending QR payment session
 app.post('/api/payment-sessions', (req, res) => {
   const { ref, amount, channel, itemCount } = req.body || {};
   if (!ref) {
     return res.status(400).json({ error: 'Payment reference (ref) is required.' });
   }
-  const existing = getPaymentSessionRecord(ref);
-  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
-    return res.status(200).json({ success: true, session: existing, locked: true });
-  }
+  const existing = paymentSessions.get(ref);
   const session = {
     ref,
     amount: Number(amount) || 0,
@@ -544,69 +508,57 @@ app.post('/api/payment-sessions', (req, res) => {
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     paidAt: existing ? existing.paidAt : null
   };
-  savePaymentSessionRecord(ref, session);
+  paymentSessions.set(ref, session);
   res.status(200).json({ success: true, session });
 });
 
+// Device A polls this endpoint to detect CONFIRMED or CANCELLED from Device B
 app.get('/api/payment-sessions/:ref', (req, res) => {
   const ref = req.params.ref;
-  const session = getPaymentSessionRecord(ref);
+  const session = paymentSessions.get(ref);
   if (!session) {
     return res.status(404).json({ status: 'NOT_FOUND' });
   }
   res.status(200).json(session);
 });
 
+// Device B confirms payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   const ref = req.params.ref;
   const { amount, channel, itemCount } = req.body || {};
-  const existing = getPaymentSessionRecord(ref);
-
-  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
-    return res.status(200).json({ success: true, session: existing, locked: true });
-  }
-
-  const base = existing || {
+  const existing = paymentSessions.get(ref) || {
     ref,
     amount: Number(amount) || 0,
     channel: channel || 'QRPh',
     itemCount: Number(itemCount) || 1,
     createdAt: new Date().toISOString()
   };
-
   const confirmed = {
-    ...base,
-    amount: amount !== undefined ? Number(amount) : base.amount,
-    channel: channel || base.channel,
-    itemCount: itemCount !== undefined ? Number(itemCount) : base.itemCount,
+    ...existing,
+    amount: amount !== undefined ? Number(amount) : existing.amount,
+    channel: channel || existing.channel,
+    itemCount: itemCount !== undefined ? Number(itemCount) : existing.itemCount,
     status: 'CONFIRMED',
-    locked: true,
     paidAt: new Date().toISOString()
   };
-  savePaymentSessionRecord(ref, confirmed);
-  res.status(200).json({ success: true, session: confirmed, locked: true });
+  paymentSessions.set(ref, confirmed);
+  res.status(200).json({ success: true, session: confirmed });
 });
 
+// Device B cancels payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
   const ref = req.params.ref;
-  const existing = getPaymentSessionRecord(ref);
-
-  if (existing && (existing.status === 'CONFIRMED' || existing.status === 'CANCELLED')) {
-    return res.status(200).json({ success: true, session: existing, locked: true });
-  }
-
-  const base = existing || {
+  const existing = paymentSessions.get(ref) || {
     ref,
     createdAt: new Date().toISOString()
   };
   const cancelled = {
-    ...base,
+    ...existing,
     status: 'CANCELLED',
-    locked: true,
     cancelledAt: new Date().toISOString()
   };
-  savePaymentSessionRecord(ref, cancelled);
-  res.status(200).json({ success: true, session: cancelled, locked: true });
+  paymentSessions.set(ref, cancelled);
+  res.status(200).json({ success: true, session: cancelled });
 });
 
 // ================= START SERVER =================
