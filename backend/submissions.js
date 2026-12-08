@@ -182,12 +182,13 @@
   }
 
   function escapeAttr(str) {
+    const AMP = String.fromCharCode(38);
     return String(str === undefined || str === null ? '' : str)
-      .replace(/&/g, '&' + 'amp;')
-      .replace(/"/g, '&' + 'quot;')
-      .replace(/'/g, '&' + '#39;')
-      .replace(/</g, '&' + 'lt;')
-      .replace(/>/g, '&' + 'gt;');
+      .replace(/&/g, AMP + 'amp;')
+      .replace(/"/g, AMP + 'quot;')
+      .replace(/'/g, AMP + '#39;')
+      .replace(/</g, AMP + 'lt;')
+      .replace(/>/g, AMP + 'gt;');
   }
 
   function formatTimestamp(ts) {
@@ -198,6 +199,7 @@
     const d = new Date(ts);
     if (isNaN(d.getTime())) return String(ts);
     return d.toLocaleString('en-PH', {
+      timeZone: 'Asia/Manila',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -205,6 +207,33 @@
       minute: '2-digit',
       hour12: true
     });
+  }
+
+  function showSubmissionNotice(message, isError = false) {
+    const existing = document.getElementById('dev-upload-toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'dev-upload-toast';
+    toast.textContent = message;
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 4000;
+      background: ${isError ? 'rgba(54, 20, 20, 0.96)' : 'rgba(24, 46, 22, 0.96)'};
+      border: 1.5px solid ${isError ? '#d9534f' : '#4bb543'};
+      color: #f5f2eb;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      if (toast && toast.parentNode) toast.remove();
+    }, 4000);
   }
 
   function resolveSubmissionTiers(pricing) {
@@ -215,6 +244,48 @@
       return pricing;
     }
     return DEFAULT_TIERS.map((t) => ({ ...t }));
+  }
+
+  function resolveSubmissionGenres(sub) {
+    const raw = [];
+    if (Array.isArray(sub && sub.genres)) raw.push(...sub.genres);
+    if (Array.isArray(sub && sub.genre)) raw.push(...sub.genre);
+    if (typeof (sub && sub.genre) === 'string') {
+      raw.push(...sub.genre.split(',').map((s) => s.trim()));
+    }
+    if (typeof (sub && sub.category) === 'string') {
+      raw.push(...sub.category.split(',').map((s) => s.trim()));
+    }
+    const cleaned = Array.from(
+      new Set(raw.map((g) => String(g || '').trim()).filter(Boolean))
+    );
+    return cleaned.length > 0 ? cleaned : ['Classic'];
+  }
+
+  function parseSubmissionBookNumber(book, fallbackIdx = 0) {
+    if (!book) return fallbackIdx + 1;
+    const m = String(book.bookId || '').match(/(\d+)/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > 0) return n;
+    }
+    const idNum = parseInt(String(book.id || ''), 10);
+    if (!isNaN(idNum) && idNum > 0) return idNum;
+    return fallbackIdx + 1;
+  }
+
+  function deduplicateCatalogByBookId(booksArray) {
+    const map = new Map();
+    (Array.isArray(booksArray) ? booksArray : []).forEach((b, idx) => {
+      if (!b || typeof b !== 'object') return;
+      const num = parseSubmissionBookNumber(b, idx);
+      const cleanId = `BK-${String(num).padStart(3, '0')}`;
+      const prev = map.get(cleanId);
+      map.set(cleanId, Object.assign({}, prev || {}, b, { id: num, bookId: cleanId }));
+    });
+    return Array.from(map.values()).sort(
+      (a, b) => parseSubmissionBookNumber(a) - parseSubmissionBookNumber(b)
+    );
   }
 
   function notifyCustomerAboutSubmission(submission, title, message, eventSuffix) {
@@ -246,27 +317,53 @@
     });
   }
 
-  async function saveUpdatedCatalogBooks(booksArray) {
+  function saveUpdatedCatalogBooks(booksArray) {
+    const cleanList = deduplicateCatalogByBookId(booksArray);
     try {
-      localStorage.setItem('haraya_catalog_data', JSON.stringify(booksArray));
-      localStorage.setItem('haraya_books', JSON.stringify(booksArray));
+      localStorage.setItem('haraya_catalog_data', JSON.stringify(cleanList));
+      localStorage.setItem('haraya_books', JSON.stringify(cleanList));
     } catch (e) {}
+
     if (typeof saveCatalog === 'function') {
-      await saveCatalog(booksArray);
+      Promise.resolve(saveCatalog(cleanList)).catch(() => {});
     }
+
     const apiBase = window.HARAYA_API_BASE || '';
+    fetch(`${apiBase}/api/books`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cleanList)
+    }).catch(() => {});
+
+    return cleanList;
+  }
+
+  function persistSubmissionsFast(submissionsArray) {
     try {
-      await fetch(`${apiBase}/api/books`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(booksArray)
-      });
+      localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(submissionsArray));
     } catch (e) {}
+    if (typeof window.saveBookSubmissions === 'function') {
+      Promise.resolve(window.saveBookSubmissions(submissionsArray)).catch(() => {});
+    }
   }
 
   window.getAllBookSubmissions = function () {
-    const list = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
-    return [...list].sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+    const fromStore = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
+    let fromLocal = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('haraya_book_submissions_v1') || '[]');
+      if (Array.isArray(parsed)) fromLocal = parsed;
+    } catch (e) {}
+
+    const map = new Map();
+    [...(Array.isArray(fromStore) ? fromStore : []), ...fromLocal].forEach((s) => {
+      if (!s || !s.submissionId) return;
+      const key = String(s.submissionId).trim().toUpperCase();
+      const prev = map.get(key);
+      map.set(key, prev ? Object.assign({}, prev, s) : Object.assign({}, s));
+    });
+
+    return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   };
 
   window.getPendingBookSubmissionsCount = function () {
@@ -297,6 +394,7 @@
     const safeSubIdAttr = escapeAttr(sub.submissionId);
     const safeSubIdHTML = escapeHTML(sub.submissionId);
     const pricing = resolveSubmissionTiers(sub.pricing);
+    const genreDisplay = resolveSubmissionGenres(sub).join(', ');
     const cleanSubmitterUser = String(sub.submittedByUsername || '').replace(/^@+/, '');
 
     openDevModal(`
@@ -317,7 +415,7 @@
           <h3 style="font-size:1.18rem; color:var(--text-cream); margin-bottom:4px;">${escapeHTML(sub.title)}</h3>
           <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;">
             by <strong style="color:var(--text-cream);">${escapeHTML(sub.author)}</strong>
-            • ${escapeHTML(sub.genre || sub.category || 'General')}
+            • ${escapeHTML(genreDisplay)}
             • Published: ${escapeHTML(sub.published || 'N/A')}
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.55;">
@@ -325,8 +423,8 @@
             (${escapeHTML(sub.submittedByCustomerId || 'N/A')}${cleanSubmitterUser ? ` • @${escapeHTML(cleanSubmitterUser)}` : ''})<br>
             Submitted at: ${formatTimestamp(sub.submittedAt)}
             ${
-              sub.manuscriptFileName
-                ? `<br>Attached File: <strong style="color:var(--text-cream);">${escapeHTML(sub.manuscriptFileName)}</strong> (${escapeHTML(sub.manuscriptFileSize || '')})`
+              sub.manuscriptFileName || sub.bookFileName
+                ? `<br>Attached File: <strong style="color:var(--text-cream);">${escapeHTML(sub.manuscriptFileName || sub.bookFileName)}</strong>${sub.manuscriptFileSize ? ` (${escapeHTML(sub.manuscriptFileSize)})` : ''}`
                 : ''
             }
           </div>
@@ -410,34 +508,52 @@
       return;
     }
 
-    const books = typeof getAllBackendBooks === 'function' ? getAllBackendBooks() : [];
-    const maxId = books.reduce((max, b, i) => {
-      const num =
-        parseInt(
-          String(b.bookId || b.id || i + 1)
-            .replace(/\D/g, '')
-            .replace(/^0+/, ''),
-          10
-        ) || i + 1;
-      return Math.max(max, num);
-    }, 0);
-    const nextIdNum = maxId + 1;
-    const nextBookId = `BK-${String(nextIdNum).padStart(3, '0')}`;
+    const books =
+      typeof window.getAllBackendBooks === 'function' ? window.getAllBackendBooks() : [];
+
+    // Use the exact same global ascending BK-### sequence as developer uploads
+    let nextIdNum;
+    let nextBookId;
+    if (typeof window.getNextGlobalBookId === 'function') {
+      const nextObj = window.getNextGlobalBookId(books);
+      nextIdNum = nextObj.id;
+      nextBookId = nextObj.bookId;
+    } else {
+      const maxId = books.reduce((max, b, i) => Math.max(max, parseSubmissionBookNumber(b, i)), 0);
+      nextIdNum = maxId + 1;
+      nextBookId = `BK-${String(nextIdNum).padStart(3, '0')}`;
+    }
+
     const cleanSubmitterUser = String(sub.submittedByUsername || '').replace(/^@+/, '').trim();
+    const genreList = resolveSubmissionGenres(sub);
+    const genreString = genreList.join(', ');
+    const publishedYear = String(sub.published || sub.publishedYear || 'N/A').trim() || 'N/A';
+
+    const txtContent = String(sub.txtContent || sub.fullText || sub.manuscriptText || '');
+    const bookFileName = String(sub.bookFileName || sub.manuscriptFileName || '');
+    const chapters = Array.isArray(sub.chapters) ? sub.chapters : [];
 
     const newPublishedBook = {
       id: nextIdNum,
       bookId: nextBookId,
-      title: sub.title,
-      author: sub.author,
-      genre: sub.genre || sub.category || 'Classic',
-      category: sub.genre || sub.category || 'Classic',
-      published: sub.published || 'N/A',
+      title: String(sub.title || '').trim(),
+      author: String(sub.author || '').trim(),
+      authorId: '',
+      genre: genreString,
+      genres: genreList,
+      category: genreString,
+      published: publishedYear,
+      publishedYear: publishedYear,
       mature: Boolean(sub.mature),
       available: true,
+      uploadedBy: 'customer',
       cover: sub.cover || FALLBACK_COVER,
       desc: sub.desc || '',
       pricing: resolveSubmissionTiers(sub.pricing),
+      bookFileName,
+      txtContent,
+      fullText: txtContent,
+      chapters,
       submittedBy: cleanSubmitterUser,
       submittedByUsername: cleanSubmitterUser,
       submittedByCustomerId: sub.submittedByCustomerId || '',
@@ -451,18 +567,39 @@
       uploadedAt: new Date().toISOString()
     };
 
-    books.push(newPublishedBook);
-    await saveUpdatedCatalogBooks(books);
+    const nextBooks = deduplicateCatalogByBookId([...books, newPublishedBook]);
 
-    if (typeof syncAuthorFromBook === 'function') {
-      await syncAuthorFromBook(sub.author);
+    // Sync author directly into Authors Directory and attach resolved Author ID
+    if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
+      const syncedAuthors = window.syncAndPruneAuthorsDirectory(nextBooks);
+      const matchedAuthor = syncedAuthors.find(
+        (a) =>
+          String(a.fullName || a.name || '').trim().toLowerCase() ===
+          newPublishedBook.author.toLowerCase()
+      );
+      if (matchedAuthor) {
+        const addedBook = nextBooks.find((b) => b.bookId === nextBookId);
+        if (addedBook) addedBook.authorId = matchedAuthor.authorId;
+      }
     }
+
+    saveUpdatedCatalogBooks(nextBooks);
+
+    if (typeof window.syncAuthorFromBook === 'function') {
+      Promise.resolve(window.syncAuthorFromBook(newPublishedBook.author)).catch(() => {});
+    }
+
     if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
       const cats = getCategories();
-      const resolvedGenre = sub.genre || sub.category;
-      if (resolvedGenre && !cats.some((c) => c.toLowerCase() === resolvedGenre.toLowerCase())) {
-        cats.push(resolvedGenre);
-        await saveCategories(cats);
+      let catChanged = false;
+      genreList.forEach((g) => {
+        if (!cats.some((c) => String(c).toLowerCase() === g.toLowerCase())) {
+          cats.push(g);
+          catChanged = true;
+        }
+      });
+      if (catChanged) {
+        Promise.resolve(saveCategories(cats)).catch(() => {});
       }
     }
 
@@ -475,9 +612,7 @@
       reviewedBy: reviewer,
       reviewedAt: Date.now()
     };
-    if (typeof window.saveBookSubmissions === 'function') {
-      await window.saveBookSubmissions(submissions);
-    }
+    persistSubmissionsFast(submissions);
 
     notifyCustomerAboutSubmission(
       sub,
@@ -488,6 +623,7 @@
 
     if (typeof closeDevModal === 'function') closeDevModal();
     if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
+    showSubmissionNotice(`Approved "${sub.title}" → published as ${nextBookId} and added to Authors Directory.`);
   };
 
   window.rejectBookSubmission = async function (subId, fromModal) {
@@ -515,9 +651,7 @@
       reviewedBy: reviewer,
       reviewedAt: Date.now()
     };
-    if (typeof window.saveBookSubmissions === 'function') {
-      await window.saveBookSubmissions(submissions);
-    }
+    persistSubmissionsFast(submissions);
 
     notifyCustomerAboutSubmission(
       sub,
@@ -528,6 +662,7 @@
 
     if (typeof closeDevModal === 'function') closeDevModal();
     if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
+    showSubmissionNotice(`Rejected request ${sub.submissionId} ("${sub.title}").`, true);
   };
 
   window.renderSubmissionsSection = function () {
@@ -543,11 +678,12 @@
       const stUpper = String(s.status || 'Pending').toUpperCase();
       if (submissionStatusFilter !== 'ALL' && stUpper !== submissionStatusFilter) return false;
       if (!q) return true;
+      const genresJoined = resolveSubmissionGenres(s).join(', ').toLowerCase();
       return (
         String(s.submissionId || '').toLowerCase().includes(q) ||
         String(s.title || '').toLowerCase().includes(q) ||
         String(s.author || '').toLowerCase().includes(q) ||
-        String(s.genre || '').toLowerCase().includes(q) ||
+        genresJoined.includes(q) ||
         String(s.submittedByName || '').toLowerCase().includes(q) ||
         String(s.submittedByUsername || '').toLowerCase().includes(q) ||
         String(s.submittedByCustomerId || '').toLowerCase().includes(q)
@@ -643,6 +779,7 @@
                           const safeSubIdAttr = escapeAttr(s.submissionId);
                           const safeSubIdHTML = escapeHTML(s.submissionId);
                           const cleanUser = String(s.submittedByUsername || '').replace(/^@+/, '');
+                          const genreDisplay = resolveSubmissionGenres(s).join(', ');
                           return `
                             <tr>
                               <td>
@@ -664,7 +801,7 @@
                               </td>
                               <td>
                                 <div style="font-weight:600;">${escapeHTML(s.author)}</div>
-                                <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHTML(s.genre || s.category || 'General')}</div>
+                                <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHTML(genreDisplay)}</div>
                               </td>
                               <td>
                                 <div style="font-weight:700;">${escapeHTML(s.submittedByName || cleanUser || 'Customer')}</div>
