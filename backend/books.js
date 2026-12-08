@@ -11,7 +11,11 @@ let selectedAgeFilter = 'ALL';
 let selectedStatusFilter = 'ALL';
 let selectedTierPreviewByBook = {};
 
-const FALLBACK_BOOK_COVER = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
+const FALLBACK_BOOK_COVER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="170" viewBox="0 0 120 170"><rect width="120" height="170" fill="#231914"/><rect x="8" y="8" width="104" height="154" rx="4" fill="none" stroke="#8c6239" stroke-width="2"/><text x="60" y="88" text-anchor="middle" fill="#d4b898" font-family="sans-serif" font-size="12" font-weight="700">HARAYA</text></svg>'
+  );
 
 const DEFAULT_TIERS_LIST = [
   { duration: '7 Days', days: 7, price: 85 },
@@ -21,18 +25,7 @@ const DEFAULT_TIERS_LIST = [
   { duration: '90 Days', days: 90, price: 600 }
 ];
 
-const DEFAULT_BACKEND_BOOKS = [
-  { id: 1, bookId: 'BK-001', title: 'Noli Me Tángere', author: 'José Rizal', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1887', mature: false, available: true, uploadedBy: 'developer', cover: FALLBACK_BOOK_COVER, desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines.", pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 2, bookId: 'BK-002', title: 'El Filibusterismo', author: 'José Rizal', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1891', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400', desc: 'The darker, revolutionary sequel to Noli Me Tángere following the mysterious jeweler Simoun.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 3, bookId: 'BK-003', title: 'Florante at Laura', author: 'Francisco Balagtas', genre: 'Poetry', genres: ['Poetry'], category: 'Poetry', published: '1838', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400', desc: 'A masterwork of Tagalog metrical romance chronicling love, betrayal, and justice.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 4, bookId: 'BK-004', title: 'Ibong Adarna', author: 'José de la Cruz', genre: 'Folklore', genres: ['Folklore'], category: 'Folklore', published: '1850', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400', desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 5, bookId: 'BK-005', title: 'Mga Ibong Mandaragit', author: 'Amado V. Hernandez', genre: 'Historical Fiction', genres: ['Historical Fiction'], category: 'Historical Fiction', published: '1969', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400', desc: 'A socio-political novel set after World War II exploring agrarian reform and national awakening.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 6, bookId: 'BK-006', title: "Dekada '70", author: 'Lualhati Bautista', genre: 'History', genres: ['History'], category: 'History', published: '1983', mature: true, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400', desc: 'The story of Amanda Bartolome and her family navigating the Martial Law era in the 1970s.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 7, bookId: 'BK-007', title: 'Banaag at Sikat', author: 'Lope K. Santos', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1906', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400', desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 8, bookId: 'BK-008', title: 'Po-on (Dusk)', author: 'F. Sionil José', genre: 'Historical Fiction', genres: ['Historical Fiction'], category: 'Historical Fiction', published: '1984', mature: false, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1481627834876-67833e8f5570?auto=format&fit=crop&q=80&w=400', desc: 'The opening novel of the Rosales Saga following Istak Samson and his family across Luzon.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 9, bookId: 'BK-009', title: 'Smaller and Smaller Circles', author: 'F.H. Batacan', genre: 'Mystery', genres: ['Mystery'], category: 'Mystery', published: '2002', mature: true, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400', desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 10, bookId: 'BK-010', title: 'Ilustrado', author: 'Miguel Syjuco', genre: 'Contemporary', genres: ['Contemporary'], category: 'Contemporary', published: '2008', mature: true, available: true, uploadedBy: 'developer', cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400', desc: 'A literary mystery spanning 150 years of Philippine history.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) }
-];
+const DEFAULT_BACKEND_BOOKS = [];
 
 (function injectBackendBooksTableStyles() {
   if (document.getElementById('backend-books-table-styles')) return;
@@ -347,7 +340,6 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
     } catch (e) {}
   }
 
-  // Group books by normalized author name in ascending upload order
   const sortedBooksAsc = [...books].sort((a, b) => parseBookIdNumber(a) - parseBookIdNumber(b));
   const booksByAuthor = new Map();
   sortedBooksAsc.forEach((b, idx) => {
@@ -362,18 +354,13 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
     if (!entry.bookIds.includes(bid)) entry.bookIds.push(bid);
   });
 
-  const existingByKey = new Map();
   let maxAuthorNum = 0;
   existingAuthors.forEach((a) => {
     if (!a) return;
-    const full = String(a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`).trim();
-    if (!full) return;
     const num = extractAuthorIdNumber(a.authorId || a.id);
     if (num > maxAuthorNum) maxAuthorNum = num;
-    existingByKey.set(full.toLowerCase(), a);
   });
 
-  // Keep only authors who have at least 1 book; preserve existing order & AUTH-### IDs
   const nextAuthors = [];
   const handledKeys = new Set();
 
@@ -384,7 +371,7 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
     const key = full.toLowerCase();
     if (handledKeys.has(key)) return;
     const bookGroup = booksByAuthor.get(key);
-    if (!bookGroup || bookGroup.bookIds.length === 0) return; // Remove 0-book author
+    if (!bookGroup || bookGroup.bookIds.length === 0) return;
 
     handledKeys.add(key);
     let authorId = String(a.authorId || '').trim();
@@ -404,7 +391,6 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
     });
   });
 
-  // Add brand-new authors in the order their first book was added
   booksByAuthor.forEach((bookGroup, key) => {
     if (handledKeys.has(key) || bookGroup.bookIds.length === 0) return;
     handledKeys.add(key);
@@ -434,27 +420,6 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
   return nextAuthors;
 };
 
-function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
-  const cleanName = String(authorName || '').trim();
-  if (!cleanName) return 'AUTH-000';
-
-  const currentBooks = window.getAllBackendBooks();
-  const tempBooks = bookMeta && bookMeta.bookId
-    ? mergeBooksById(currentBooks, [{ bookId: bookMeta.bookId, author: cleanName }])
-    : currentBooks;
-
-  const syncedAuthors = window.syncAndPruneAuthorsDirectory(tempBooks);
-  const matched = syncedAuthors.find(
-    (a) => String(a.fullName || a.name || '').trim().toLowerCase() === cleanName.toLowerCase()
-  );
-
-  if (typeof window.syncAuthorFromBook === 'function') {
-    Promise.resolve(window.syncAuthorFromBook(cleanName, bookMeta)).catch(() => {});
-  }
-
-  return matched ? matched.authorId : 'AUTH-001';
-}
-
 function buildAuthorIdLookup(allBooks) {
   const map = new Map();
   const storedAuthors = typeof getAuthors === 'function' ? getAuthors() : [];
@@ -474,18 +439,6 @@ function buildAuthorIdLookup(allBooks) {
     }
   });
 
-  if (typeof window.getAllSystemAuthors === 'function') {
-    const sysAuthors = window.getAllSystemAuthors();
-    if (Array.isArray(sysAuthors)) {
-      sysAuthors.forEach((a) => {
-        if (a && a.fullName && a.authorId) {
-          const key = String(a.fullName).trim().toLowerCase();
-          if (!map.has(key)) map.set(key, String(a.authorId));
-        }
-      });
-    }
-  }
-
   const sortedAsc = [...(allBooks || [])].sort((a, b) => parseBookIdNumber(a) - parseBookIdNumber(b));
   sortedAsc.forEach((b) => {
     const name = String((b && b.author) || '').trim();
@@ -501,13 +454,7 @@ function buildAuthorIdLookup(allBooks) {
 function resolveBackendPublishedYear(book) {
   if (!book) return 'N/A';
   const raw = String(book.published || book.publishedYear || book.year || '').trim();
-  if (raw && raw.toUpperCase() !== 'N/A') return raw;
-  const match = DEFAULT_BACKEND_BOOKS.find(
-    (d) =>
-      (book.bookId && String(d.bookId).toUpperCase() === String(book.bookId).toUpperCase()) ||
-      (book.title && String(d.title).toLowerCase() === String(book.title).toLowerCase())
-  );
-  return match && match.published ? String(match.published) : 'N/A';
+  return raw || 'N/A';
 }
 
 function getBookTiers(book) {
@@ -559,7 +506,7 @@ function mergeBooksById(existingList, incomingList) {
 }
 
 window.getAllBackendBooks = function () {
-  let list = null;
+  let list = [];
   try {
     const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
     if (raw !== null) {
@@ -568,35 +515,7 @@ window.getAllBackendBooks = function () {
     }
   } catch (e) {}
 
-  if (list === null) {
-    const fromStore = typeof getCatalog === 'function' ? getCatalog() : [];
-    list = Array.isArray(fromStore) ? fromStore : [];
-  }
-
-  // Deduplicate by normalized BK-### so repeated Book IDs can never exist
-  const deduped = mergeBooksById([], list);
-
-  let patched = false;
-  const enriched = deduped.map((b) => {
-    if (!b) return b;
-    const currentPub = String(b.published || '').trim();
-    if (!currentPub || currentPub.toUpperCase() === 'N/A') {
-      const resolvedPub = resolveBackendPublishedYear(b);
-      if (resolvedPub !== 'N/A') {
-        patched = true;
-        return { ...b, published: resolvedPub };
-      }
-    }
-    return b;
-  });
-
-  if (patched) {
-    try {
-      localStorage.setItem('haraya_catalog_data', JSON.stringify(enriched));
-      localStorage.setItem('haraya_books', JSON.stringify(enriched));
-    } catch (e) {}
-  }
-  return enriched;
+  return mergeBooksById([], list);
 };
 
 function persistBackendBooks(booksArray, options = {}) {
@@ -680,7 +599,6 @@ window.renderBooksSection = function () {
         isAvailable
       };
     })
-    // Display strictly newest (top) to oldest (bottom)
     .sort((a, b) => {
       if (b.bookIdNum !== a.bookIdNum) return b.bookIdNum - a.bookIdNum;
       const aTime = Date.parse(a.book.uploadedAt || '') || 0;
