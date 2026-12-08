@@ -885,6 +885,22 @@ var selectedTierIndex = 0;
       .replace(/>/g, '&' + 'gt;');
   }
 
+  function formatNumberedChapterHeading(ch, idx = 0) {
+    const num =
+      Number(
+        ch &&
+          (ch.number || ch.chapterNumber || ch.index)
+      ) || idx + 1;
+    const rawTitle = String(
+      (ch && (ch.title || ch.chapterTitle || ch.name || ch.label)) || ''
+    ).trim();
+    const cleanedTitle =
+      rawTitle
+        .replace(/^(?:chapter|episode|part|kabanata)\s*(?:#\s*)?(?:\d+|[ivxlcdm]+)\s*[:.\-–—]?\s*/i, '')
+        .trim() || `Chapter ${num}`;
+    return `Chapter ${num}: ${cleanedTitle}`;
+  }
+
   function formatStarsString(ratingValue) {
     const rounded = Math.max(0, Math.min(5, Math.round(Number(ratingValue) || 0)));
     return '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
@@ -1180,7 +1196,7 @@ var selectedTierIndex = 0;
 
     if (activeChapterReaderIndex !== null && chapters[activeChapterReaderIndex]) {
       const ch = chapters[activeChapterReaderIndex];
-      const chapterHeading = String(ch.title || `Chapter ${ch.number}`);
+      const chapterHeading = formatNumberedChapterHeading(ch, activeChapterReaderIndex);
       leftPanel.innerHTML = `
         <div class="book-detail-scroll">
           <div class="receipt-top-bar">
@@ -1228,7 +1244,7 @@ var selectedTierIndex = 0;
                     .map(
                       (ch, idx) => `
                   <div class="chapter-item-card" onclick="openRentedChapterDetail(${idx})">
-                    <div class="chapter-item-title">${escapeReviewHTML(String(ch.title))}</div>
+                    <div class="chapter-item-title">${escapeReviewHTML(formatNumberedChapterHeading(ch, idx))}</div>
                     <span class="detail-label">Open ›</span>
                   </div>
                 `
