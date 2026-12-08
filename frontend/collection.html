@@ -305,6 +305,12 @@
       border-radius: 8px;
       padding: 20px 24px;
     }
+    .library-rentals-clean {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
     .profile-avatar-large {
       width: 110px;
       height: 110px;
@@ -2741,7 +2747,7 @@
         ${
           !isExpiredTab
             ? `
-              <div class="portal-box">
+              <div class="library-rentals-clean">
                 ${
                   !activeBooks.length
                     ? `<p style="color: #bfa181; padding: 14px 0;">No active rentals found.</p>`
@@ -2750,7 +2756,7 @@
               </div>
             `
             : `
-              <div class="portal-box">
+              <div class="library-rentals-clean">
                 ${
                   !expiredBooks.length
                     ? `<p style="color: #bfa181; padding: 14px 0;">No expired rentals found.</p>`
