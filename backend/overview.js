@@ -1,6 +1,6 @@
 // backend/overview.js
 // Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
-// top-rented titles, and CSV export controls (Books, Orders, Reviews, Reports, Authors).
+// top-rented titles, and UTF-8 BOM CSV export controls (Books, Orders, Reviews, Reports, Authors).
 (function () {
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
@@ -121,7 +121,9 @@
       headers.map(escapeCSVCell).join(','),
       ...rows.map((r) => r.map(escapeCSVCell).join(','))
     ];
-    const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    // Prepend UTF-8 BOM (\uFEFF) so Excel preserves ₱ and accented letters properly
+    const csvWithBOM = '\uFEFF' + csvLines.join('\r\n');
+    const blob = new Blob([csvWithBOM], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -132,10 +134,81 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function parseNumericAmount(val) {
+    if (typeof val === 'number') return isFinite(val) ? val : null;
+    if (val === undefined || val === null) return null;
+    const cleaned = String(val).replace(/[^0-9.-]+/g, '');
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    return isFinite(num) ? num : null;
+  }
+
+  function extractBookDurationAndPrice(book) {
+    const tiers = book && book.rentalTiers;
+    let duration = book.duration || book.rentalDuration || '7 Days';
+    let priceNum = null;
+
+    const directCandidates = [
+      book.price,
+      book.rentalPrice,
+      book.rate,
+      book.amount
+    ];
+    for (const cand of directCandidates) {
+      const parsed = parseNumericAmount(cand);
+      if (parsed !== null) {
+        priceNum = parsed;
+        break;
+      }
+    }
+
+    if (Array.isArray(tiers) && tiers.length > 0) {
+      const first = tiers[0];
+      if (first && typeof first === 'object') {
+        duration = first.duration || first.label || first.days || duration;
+        if (priceNum === null) {
+          priceNum = parseNumericAmount(first.price ?? first.amount ?? first.rate);
+        }
+      } else if (priceNum === null) {
+        priceNum = parseNumericAmount(first);
+      }
+    } else if (tiers && typeof tiers === 'object') {
+      const entries = Object.entries(tiers);
+      if (entries.length > 0) {
+        const [tierKey, tierVal] = entries[0];
+        if (!book.duration) duration = tierKey;
+        if (priceNum === null) {
+          if (tierVal && typeof tierVal === 'object') {
+            priceNum = parseNumericAmount(tierVal.price ?? tierVal.amount ?? tierVal.rate);
+          } else {
+            priceNum = parseNumericAmount(tierVal);
+          }
+        }
+      }
+    }
+
+    if (priceNum === null) priceNum = 0;
+
+    const formattedDuration =
+      /day/i.test(String(duration)) || !String(duration).trim()
+        ? String(duration || '7 Days').trim()
+        : `${String(duration).trim()} Days`;
+
+    return {
+      duration: formattedDuration,
+      priceFormatted: `₱${priceNum.toFixed(2)}`
+    };
+  }
+
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
-    const books = Array.isArray(booksRaw) && booksRaw.length ? booksRaw : Array.isArray(booksAlt) ? booksAlt : [];
+    const books =
+      Array.isArray(booksRaw) && booksRaw.length
+        ? booksRaw
+        : Array.isArray(booksAlt)
+          ? booksAlt
+          : [];
 
     const headers = [
       'BOOK ID',
@@ -150,15 +223,7 @@
     ];
 
     const rows = books.map((b) => {
-      const tiers = Array.isArray(b.rentalTiers) ? b.rentalTiers : [];
-      const firstTier = tiers[0] || {};
-      const duration = b.duration || firstTier.duration || firstTier.label || '7 Days';
-      const rawPrice = b.price !== undefined && b.price !== null ? b.price : firstTier.price;
-      const numPrice = Number(rawPrice);
-      const priceLabel = isNaN(numPrice)
-        ? String(rawPrice || '₱0.00')
-        : `₱${numPrice.toFixed(2)}`;
-
+      const { duration, priceFormatted } = extractBookDurationAndPrice(b);
       return [
         b.bookId || b.id || '',
         b.title || b.bookTitle || '',
@@ -167,7 +232,7 @@
         b.authorId || '',
         b.publishedYear || b.year || '',
         duration,
-        priceLabel,
+        priceFormatted,
         b.targetAudience || b.ageRating || 'ALL AGE'
       ];
     });
@@ -176,16 +241,17 @@
   }
 
   function buildOrdersCSVData() {
-    const orders = typeof window.getAllSystemOrders === 'function'
-      ? window.getAllSystemOrders()
-      : safeParseJSON('haraya_orders_data', []);
-    const grossRentals = orders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+    const orders =
+      typeof window.getAllSystemOrders === 'function'
+        ? window.getAllSystemOrders()
+        : safeParseJSON('haraya_orders_data', []);
+    const grossRentals = orders.reduce((s, o) => s + (parseNumericAmount(o.totalAmount ?? o.amount) || 0), 0);
     const devBookRev = orders
       .filter((o) => !o.isCustomerUploaded)
-      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+      .reduce((s, o) => s + (parseNumericAmount(o.websiteRevenue) || 0), 0);
     const custBookDevShare = orders
       .filter((o) => o.isCustomerUploaded)
-      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+      .reduce((s, o) => s + (parseNumericAmount(o.websiteRevenue) || 0), 0);
     const totalRevenue = devBookRev + custBookDevShare;
 
     const headers = [
@@ -203,7 +269,7 @@
     ];
 
     const rows = orders.map((o) => {
-      const amt = Number(o.totalAmount ?? o.amount ?? 0);
+      const amt = parseNumericAmount(o.totalAmount ?? o.amount) ?? 0;
       const startDt = o.startDateTime || o.rentedAt || o.startDate || o.createdAt || '';
       const dueDt = o.dueDateTime || o.expiresAt || o.dueDate || '';
       return [
@@ -215,7 +281,7 @@
         o.duration || o.rentalDuration || '',
         startDt,
         dueDt,
-        `₱${(isNaN(amt) ? 0 : amt).toFixed(2)}`,
+        `₱${amt.toFixed(2)}`,
         String(o.status || '').toUpperCase(),
         `₱${totalRevenue.toFixed(2)}`
       ];
@@ -231,11 +297,12 @@
   function buildReviewsCSVData() {
     const reviewsRaw = safeParseJSON('haraya_book_feedback', null);
     const reviewsAlt = safeParseJSON('haraya_book_reviews', []);
-    const reviews = Array.isArray(reviewsRaw) && reviewsRaw.length
-      ? reviewsRaw
-      : Array.isArray(reviewsAlt)
-        ? reviewsAlt
-        : [];
+    const reviews =
+      Array.isArray(reviewsRaw) && reviewsRaw.length
+        ? reviewsRaw
+        : Array.isArray(reviewsAlt)
+          ? reviewsAlt
+          : [];
 
     const headers = [
       'BOOK',
@@ -259,9 +326,10 @@
   }
 
   function buildReportsCSVData() {
-    const incidents = typeof window.getAllIncidentReports === 'function'
-      ? window.getAllIncidentReports()
-      : safeParseJSON('haraya_incident_reports', []);
+    const incidents =
+      typeof window.getAllIncidentReports === 'function'
+        ? window.getAllIncidentReports()
+        : safeParseJSON('haraya_incident_reports', []);
 
     const headers = [
       'REPORT ID',
@@ -296,13 +364,19 @@
     const profilesMap = safeParseJSON('haraya_author_profiles_v1', {});
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
-    const books = Array.isArray(booksRaw) && booksRaw.length ? booksRaw : Array.isArray(booksAlt) ? booksAlt : [];
+    const books =
+      Array.isArray(booksRaw) && booksRaw.length
+        ? booksRaw
+        : Array.isArray(booksAlt)
+          ? booksAlt
+          : [];
 
-    const list = Array.isArray(authorsRaw) && authorsRaw.length
-      ? authorsRaw
-      : Array.isArray(authorsAlt)
-        ? authorsAlt
-        : [];
+    const list =
+      Array.isArray(authorsRaw) && authorsRaw.length
+        ? authorsRaw
+        : Array.isArray(authorsAlt)
+          ? authorsAlt
+          : [];
 
     const headers = [
       'AUTHOR ID',
@@ -365,15 +439,15 @@
     const activeRentals = orders.filter((o) => String(o.status || '').toUpperCase() === 'ACTIVE').length;
     const expiredRentals = orders.filter((o) => String(o.status || '').toUpperCase() === 'EXPIRED').length;
 
-    const grossRentals = orders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+    const grossRentals = orders.reduce((s, o) => s + (parseNumericAmount(o.totalAmount ?? o.amount) || 0), 0);
     const devBookRevenue = orders
       .filter((o) => !o.isCustomerUploaded)
-      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+      .reduce((s, o) => s + (parseNumericAmount(o.websiteRevenue) || 0), 0);
     const custBookDevShare = orders
       .filter((o) => o.isCustomerUploaded)
-      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+      .reduce((s, o) => s + (parseNumericAmount(o.websiteRevenue) || 0), 0);
     const totalRevenue = devBookRevenue + custBookDevShare;
-    const uploaderPayouts = orders.reduce((s, o) => s + (Number(o.uploaderPayout) || 0), 0);
+    const uploaderPayouts = orders.reduce((s, o) => s + (parseNumericAmount(o.uploaderPayout) || 0), 0);
 
     const pendingSubs = typeof window.getPendingBookSubmissionsCount === 'function'
       ? window.getPendingBookSubmissionsCount()
@@ -392,7 +466,7 @@
         revenue: 0
       };
       prev.rentals += 1;
-      prev.revenue += Number(o.totalAmount) || 0;
+      prev.revenue += parseNumericAmount(o.totalAmount ?? o.amount) || 0;
       titleMap.set(key, prev);
     });
 
