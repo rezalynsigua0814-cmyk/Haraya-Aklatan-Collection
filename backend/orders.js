@@ -2,6 +2,7 @@
 // Order Section split into 2 internal sub-portals:
 // 1. Rental Orders (Search, Filters, Matching Buyers, Website Total Revenue, Orders Table)
 // 2. Uploader Payouts (Dedicated 90% Customer Uploader Payout Record, 10% Website Share, & Batch Settlement Tracking)
+// Revenue Rule: Developer-uploaded books -> 100% Total Revenue | Customer-uploaded books -> 10% Total Revenue / 90% Uploader Payout
 
 const ORDER_STATE = {
   activeSubPortal: 'ORDERS', // 'ORDERS' | 'PAYOUTS'
@@ -228,12 +229,13 @@ function escOrderAttr(str) {
   if (window.DEV_COMMON && typeof window.DEV_COMMON.escAttr === 'function') {
     return window.DEV_COMMON.escAttr(str);
   }
+  const AMP = String.fromCharCode(38);
   return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;');
+    .replace(/&/g, AMP + 'amp;')
+    .replace(/"/g, AMP + 'quot;')
+    .replace(/'/g, AMP + '#39;')
+    .replace(/</g, AMP + 'lt;')
+    .replace(/>/g, AMP + 'gt;');
 }
 
 function isDevOrder(order) {
@@ -255,6 +257,16 @@ function isDevOrder(order) {
     uname.startsWith('@dev') ||
     uname.startsWith('dev ')
   );
+}
+
+function normalizeOrderBookId(rawId, fallbackIdx = 0) {
+  const str = String(rawId || '').trim();
+  const m = str.match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) return `BK-${String(n).padStart(3, '0')}`;
+  }
+  return str ? str.toUpperCase() : `BK-${String(fallbackIdx + 1).padStart(3, '0')}`;
 }
 
 function orderStartMs(order) {
@@ -413,6 +425,59 @@ function savePayoutBatchesMap(mapObj) {
   window.DEV_COMMON.writeJSON(window.DEV_COMMON.PAYOUT_BATCHES_KEY, mapObj);
 }
 
+function persistOrdersStoreNonBlocking(ordersArray) {
+  if (!Array.isArray(ordersArray)) return;
+  try {
+    localStorage.setItem('haraya_orders_data', JSON.stringify(ordersArray));
+    localStorage.setItem('haraya_orders', JSON.stringify(ordersArray));
+  } catch (e) {}
+
+  if (typeof saveOrders === 'function') {
+    Promise.resolve(saveOrders(ordersArray)).catch(() => {});
+  }
+
+  const apiBase = window.HARAYA_API_BASE || '';
+  fetch(`${apiBase}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(ordersArray)
+  }).catch(() => {});
+}
+
+window.saveOrderToBackend = function (orderPayload) {
+  if (!orderPayload || typeof orderPayload !== 'object' || isDevOrder(orderPayload)) return null;
+  let stored = [];
+  try {
+    stored = JSON.parse(
+      localStorage.getItem('haraya_orders_data') || localStorage.getItem('haraya_orders') || '[]'
+    );
+    if (!Array.isArray(stored)) stored = [];
+  } catch (e) {
+    stored = [];
+  }
+
+  const ordId = String(orderPayload.orderId || `ORD-${Date.now()}`).trim();
+  const bkId = normalizeOrderBookId(orderPayload.bookId);
+  const key = `${ordId}_${bkId}`.toUpperCase();
+  let updated = false;
+
+  const next = stored.map((item) => {
+    const itemKey = `${String(item.orderId || '').trim()}_${normalizeOrderBookId(item.bookId)}`.toUpperCase();
+    if (itemKey === key) {
+      updated = true;
+      return Object.assign({}, item, orderPayload, { orderId: ordId, bookId: bkId });
+    }
+    return item;
+  });
+
+  if (!updated) {
+    next.unshift(Object.assign({}, orderPayload, { orderId: ordId, bookId: bkId }));
+  }
+
+  persistOrdersStoreNonBlocking(next);
+  return next;
+};
+
 window.setUploaderPayoutBatchStatus = function (uploaderKey, nextStatus) {
   const cleanKey = String(uploaderKey || '');
   if (!cleanKey) return;
@@ -486,6 +551,7 @@ window.getAllSystemOrders = function () {
   const books = typeof getAllBackendBooks === 'function' ? getAllBackendBooks() : [];
   const customers =
     typeof getAllRegisteredCustomers === 'function' ? getAllRegisteredCustomers() : [];
+
   let submissions = [];
   try {
     if (typeof window.getAllBookSubmissions === 'function') {
@@ -493,13 +559,21 @@ window.getAllSystemOrders = function () {
     } else if (typeof window.getBookSubmissions === 'function') {
       submissions = window.getBookSubmissions();
     } else {
-      const rawSubs = localStorage.getItem('haraya_book_submissions') || '[]';
+      const rawSubs =
+        localStorage.getItem('haraya_book_submissions_v1') ||
+        localStorage.getItem('haraya_book_submissions') ||
+        '[]';
       const parsed = JSON.parse(rawSubs);
       if (Array.isArray(parsed)) submissions = parsed;
     }
   } catch (e) {
     submissions = [];
   }
+
+  const approvedSubmissions = submissions.filter(
+    (s) => s && String(s.status || '').trim().toLowerCase() === 'approved'
+  );
+
   const nowMs = Date.now();
   const todayISO =
     typeof window.formatLocalISODate === 'function'
@@ -507,67 +581,113 @@ window.getAllSystemOrders = function () {
       : new Date().toISOString().split('T')[0];
   const merged = new Map();
 
-  function lookupBook(rawId, fallbackTitle) {
-    const targetId = String(rawId || '').trim().toUpperCase();
+  function lookupBook(rawId, fallbackTitle, orderRecord = {}) {
+    const targetNormId = normalizeOrderBookId(rawId);
+    const targetRawUpper = String(rawId || '').trim().toUpperCase();
+
     const hit = books.find((b, idx) => {
-      const cleanId = `BK-${String(b.id || idx + 1).replace(/\D/g, '').padStart(3, '0')}`;
+      if (!b) return false;
+      const bNorm = normalizeOrderBookId(b.bookId || b.id, idx);
       return (
-        String(b.bookId || '').trim().toUpperCase() === targetId ||
-        String(b.id || '').trim().toUpperCase() === targetId ||
-        cleanId === targetId
+        bNorm === targetNormId ||
+        String(b.bookId || '').trim().toUpperCase() === targetRawUpper ||
+        String(b.id || '').trim().toUpperCase() === targetRawUpper
       );
     });
+
     const cleanId = hit
-      ? `BK-${String(hit.id || 1).replace(/\D/g, '').padStart(3, '0')}`
-      : targetId || 'BK-001';
+      ? normalizeOrderBookId(hit.bookId || hit.id)
+      : targetNormId || 'BK-001';
     const resolvedTitle = (hit && hit.title) || fallbackTitle || `Book (${rawId})`;
     const normTitle = String(resolvedTitle || '').trim().toLowerCase();
-    const matchedSub = submissions.find((s) => {
-      if (!s) return false;
-      const subPubId = String(s.publishedBookId || '').trim().toUpperCase();
+
+    // Only match APPROVED customer submissions to avoid falsely flagging developer books
+    const matchedSub = approvedSubmissions.find((s) => {
+      const subPubId = s.publishedBookId ? normalizeOrderBookId(s.publishedBookId) : '';
       const subId = String(s.submissionId || '').trim().toUpperCase();
       const hitSubId = String((hit && hit.submissionId) || '').trim().toUpperCase();
       const subTitle = String(s.title || '').trim().toLowerCase();
-      return (
-        (subPubId && (subPubId === cleanId || subPubId === targetId)) ||
-        (hitSubId && subId && subId === hitSubId) ||
-        (normTitle && subTitle && subTitle === normTitle)
-      );
+      if (subPubId && subPubId === cleanId) return true;
+      if (hitSubId && subId && subId === hitSubId) return true;
+      // Only fall back to title matching if the book does NOT explicitly belong to developer
+      if (
+        (!hit || String(hit.uploadedBy || '').toLowerCase() !== 'developer') &&
+        normTitle &&
+        subTitle &&
+        subTitle === normTitle
+      ) {
+        return true;
+      }
+      return false;
     });
+
+    const explicitBookSource = String((hit && hit.uploadedBy) || '').trim().toLowerCase();
+    const explicitOrderSource = String(orderRecord.uploadedBy || '').trim().toLowerCase();
+
     const uploaderUser = String(
       (hit && (hit.submittedByUsername || hit.submittedBy)) ||
         (matchedSub && (matchedSub.submittedByUsername || matchedSub.submittedBy)) ||
+        orderRecord.uploaderUsername ||
         ''
     )
       .replace(/^@+/, '')
       .trim();
+
     const uploaderCustomerId = String(
-      (hit && hit.submittedByCustomerId) || (matchedSub && matchedSub.submittedByCustomerId) || ''
+      (hit && hit.submittedByCustomerId) ||
+        (matchedSub && matchedSub.submittedByCustomerId) ||
+        orderRecord.uploaderCustomerId ||
+        ''
     ).trim();
+
     const uploaderName = String(
-      (hit && hit.submittedByName) || (matchedSub && matchedSub.submittedByName) || uploaderUser || ''
+      (hit && hit.submittedByName) ||
+        (matchedSub && matchedSub.submittedByName) ||
+        orderRecord.uploaderName ||
+        uploaderUser ||
+        ''
     ).trim();
-    const isCustomerUploaded = Boolean(
-      matchedSub || uploaderUser || uploaderCustomerId || (hit && (hit.submissionId || hit.revenueShare))
-    );
+
+    let isCustomerUploaded = false;
+    if (explicitBookSource === 'developer') {
+      isCustomerUploaded = false;
+    } else if (
+      explicitBookSource === 'customer' ||
+      Boolean(hit && (hit.submissionId || hit.revenueShare || hit.submittedByUsername)) ||
+      Boolean(matchedSub)
+    ) {
+      isCustomerUploaded = true;
+    } else if (!hit) {
+      // Preserve historical flag if book was later removed from catalog
+      isCustomerUploaded = Boolean(
+        orderRecord.isCustomerUploaded ||
+          explicitOrderSource === 'customer' ||
+          orderRecord.uploaderUsername ||
+          orderRecord.uploaderCustomerId
+      );
+    }
+
     return {
       bookId: cleanId,
       title: resolvedTitle,
+      uploadedBy: isCustomerUploaded ? 'customer' : 'developer',
       isCustomerUploaded,
-      uploaderUsername: uploaderUser,
-      uploaderName: uploaderName || 'Customer Uploader',
-      uploaderCustomerId
+      uploaderUsername: isCustomerUploaded ? uploaderUser : '',
+      uploaderName: isCustomerUploaded ? uploaderName || 'Customer Uploader' : '',
+      uploaderCustomerId: isCustomerUploaded ? uploaderCustomerId : ''
     };
   }
 
   function computeRevenueSplit(amount, bookInfo) {
     const gross = Number(amount) || 0;
     if (bookInfo && bookInfo.isCustomerUploaded) {
+      // Customer-uploaded book: 10% to Developer (Total Revenue), 90% to Customer Uploader
       const webShare = Number((gross * 0.1).toFixed(2));
       const payout = Number((gross - webShare).toFixed(2));
       return { websiteRevenue: webShare, uploaderPayout: payout };
     }
-    return { websiteRevenue: gross, uploaderPayout: 0 };
+    // Developer-uploaded book: 100% to Developer (Total Revenue)
+    return { websiteRevenue: Number(gross.toFixed(2)), uploaderPayout: 0 };
   }
 
   function lookupCustomer(custId, fallbackName, fallbackUser) {
@@ -615,6 +735,7 @@ window.getAllSystemOrders = function () {
     const ms = parseOrderDateMs(msOrRaw, endOfDayIfDateOnly);
     if (isNaN(ms)) return String(msOrRaw || 'N/A');
     return new Date(ms).toLocaleString('en-PH', {
+      timeZone: 'Asia/Manila',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -672,15 +793,22 @@ window.getAllSystemOrders = function () {
     savedOrders = [];
   }
 
+  const existingSavedKeys = new Set();
+  savedOrders.forEach((o, idx) => {
+    if (!o || !o.bookId) return;
+    const ordId = String(o.orderId || `ORD-${idx + 1}`);
+    existingSavedKeys.add(`${ordId}_${normalizeOrderBookId(o.bookId, idx)}`.toUpperCase());
+  });
+
   [...globalOrders, ...savedOrders].forEach((o, idx) => {
     if (!o || !o.bookId || isDevOrder(o)) return;
-    const bk = lookupBook(o.bookId, o.bookTitle || o.title);
+    const bk = lookupBook(o.bookId, o.bookTitle || o.title, o);
     const cust = lookupCustomer(o.customerId, o.customerName, o.username);
     if (isDevOrder(cust)) return;
     const ordId = String(o.orderId || `ORD-${idx + 1}`);
     const key = `${ordId}_${bk.bookId}`.toUpperCase();
     const timing = formatOrderTiming(o, o.status);
-    const totalAmount = Number(o.totalAmount) || 0;
+    const totalAmount = Number(o.totalAmount ?? o.price) || 0;
     const split = computeRevenueSplit(totalAmount, bk);
     merged.set(key, {
       orderId: ordId,
@@ -689,6 +817,7 @@ window.getAllSystemOrders = function () {
       username: cust.username,
       bookId: bk.bookId,
       bookTitle: bk.title,
+      uploadedBy: bk.uploadedBy,
       isCustomerUploaded: bk.isCustomerUploaded,
       uploaderUsername: bk.uploaderUsername,
       uploaderName: bk.uploaderName,
@@ -696,8 +825,8 @@ window.getAllSystemOrders = function () {
       duration: o.duration || '7 Days',
       date: timing.date,
       dueDate: timing.dueDate,
-      rawDate: o.date || todayISO,
-      rawDueDate: o.dueDate || todayISO,
+      rawDate: o.rawDate || o.date || todayISO,
+      rawDueDate: o.rawDueDate || o.dueDate || todayISO,
       startAt: timing.startAt,
       expiresAt: timing.expiresAt,
       totalAmount,
@@ -706,6 +835,8 @@ window.getAllSystemOrders = function () {
       status: timing.status
     });
   });
+
+  let foundNewOrderToPersist = false;
 
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -717,14 +848,15 @@ window.getAllSystemOrders = function () {
       if (!Array.isArray(txItems)) continue;
       txItems.forEach((tx) => {
         if (!tx || !tx.orderId || isDevOrder(tx)) return;
-        const bk = lookupBook(tx.bookId, tx.title || tx.bookTitle);
+        const bk = lookupBook(tx.bookId, tx.title || tx.bookTitle, tx);
         const cust = lookupCustomer(tx.customerId, tx.customerName, tx.username || fallbackUser);
         if (isDevOrder(cust)) return;
         const key = `${tx.orderId}_${bk.bookId}`.toUpperCase();
         const timing = formatOrderTiming(tx, null);
-        const totalAmount = Number(tx.price) || 0;
+        const totalAmount = Number(tx.price ?? tx.totalAmount) || 0;
         const split = computeRevenueSplit(totalAmount, bk);
         if (!merged.has(key)) {
+          if (!existingSavedKeys.has(key)) foundNewOrderToPersist = true;
           merged.set(key, {
             orderId: tx.orderId,
             customerId: cust.customerId,
@@ -732,6 +864,7 @@ window.getAllSystemOrders = function () {
             username: cust.username,
             bookId: bk.bookId,
             bookTitle: tx.title || bk.title,
+            uploadedBy: bk.uploadedBy,
             isCustomerUploaded: bk.isCustomerUploaded,
             uploaderUsername: bk.uploaderUsername,
             uploaderName: bk.uploaderName,
@@ -762,13 +895,19 @@ window.getAllSystemOrders = function () {
     }
   } catch (e) {}
 
-  return Array.from(merged.values()).sort((a, b) => {
+  const sortedOrders = Array.from(merged.values()).sort((a, b) => {
     const diff = orderStartMs(b) - orderStartMs(a);
     if (diff !== 0) return diff;
     return String(b.orderId || '').localeCompare(String(a.orderId || ''), undefined, {
       numeric: true
     });
   });
+
+  if (foundNewOrderToPersist && sortedOrders.length > 0) {
+    persistOrdersStoreNonBlocking(sortedOrders);
+  }
+
+  return sortedOrders;
 };
 
 window.switchOrderSubPortal = function (portalName) {
@@ -824,12 +963,12 @@ window.renderOrdersSection = function () {
         <div class="dev-toolbar">
           <div class="dev-panel-title" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <span>Customer Uploader Payout Record</span>
-            <span class="buyer-rule-pill">90% Uploader Share • 10% Website Share • Monthly Payout</span>
+            <span class="buyer-rule-pill">90% Uploader Share • 10% Developer Revenue • Monthly Payout</span>
           </div>
           <div class="dev-toolbar-actions">
             <div class="revenue-summary-pills">
               <span class="rev-pill">Gross Rentals: <strong>₱${totalGross.toFixed(2)}</strong></span>
-              <span class="rev-pill web-rev">Website Share (10%): <strong>₱${totalWebShare.toFixed(2)}</strong></span>
+              <span class="rev-pill web-rev">Developer Share (10%): <strong>₱${totalWebShare.toFixed(2)}</strong></span>
               <span class="rev-pill payout-rev">Uploader Payouts (90%): <strong>₱${totalPayoutDue.toFixed(2)}</strong></span>
             </div>
           </div>
@@ -842,7 +981,7 @@ window.renderOrdersSection = function () {
                 <th>Uploaded Titles Rented</th>
                 <th>Rentals</th>
                 <th>Gross Rental</th>
-                <th>Website Share (10%)</th>
+                <th>Developer Share (10%)</th>
                 <th>Uploader Payout (90%)</th>
                 <th>Settlement</th>
               </tr>
@@ -968,6 +1107,7 @@ window.renderOrdersSection = function () {
       String(o.bookTitle || '').toLowerCase().includes(query)
     );
   });
+
   const websiteTotalRevenue = visibleOrders.reduce(
     (sum, o) => sum + (Number(o.websiteRevenue) || 0),
     0
@@ -1135,7 +1275,9 @@ window.renderOrdersSection = function () {
         </div>
         <div class="dev-toolbar-actions">
           <div class="revenue-summary-pills">
-            <span class="rev-pill web-rev">Total Revenue: <strong>₱${websiteTotalRevenue.toFixed(2)}</strong></span>
+            <span class="rev-pill web-rev" title="100% of developer-uploaded books + 10% of customer-uploaded books">
+              Total Revenue: <strong>₱${websiteTotalRevenue.toFixed(2)}</strong>
+            </span>
           </div>
         </div>
       </div>
@@ -1171,7 +1313,7 @@ window.renderOrdersSection = function () {
                           </td>
                           <td>
                             <div style="font-weight:700;">${escOrderHTML(o.bookTitle)}</div>
-                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">${escOrderHTML(o.bookId)}${o.isCustomerUploaded ? ' • Customer Upload' : ''}</div>
+                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">${escOrderHTML(o.bookId)}${o.isCustomerUploaded ? ' • Customer Upload' : ' • Developer Upload'}</div>
                           </td>
                           <td style="white-space:nowrap;">${escOrderHTML(o.duration)}</td>
                           <td style="white-space:nowrap;">${escOrderHTML(o.date)}</td>
@@ -1180,8 +1322,8 @@ window.renderOrdersSection = function () {
                             <span class="price-text-cream">₱${Number(o.totalAmount).toFixed(2)}</span>
                             ${
                               o.isCustomerUploaded
-                                ? `<div class="order-split-sub">Web: ₱${Number(o.websiteRevenue).toFixed(2)} • Payout: ₱${Number(o.uploaderPayout).toFixed(2)}</div>`
-                                : ''
+                                ? `<div class="order-split-sub">Dev (10%): ₱${Number(o.websiteRevenue).toFixed(2)} • Payout (90%): ₱${Number(o.uploaderPayout).toFixed(2)}</div>`
+                                : `<div class="order-split-sub">Dev (100%): ₱${Number(o.websiteRevenue).toFixed(2)}</div>`
                             }
                           </td>
                           <td><span class="status-badge ${badgeClass}">${stUpper}</span></td>
