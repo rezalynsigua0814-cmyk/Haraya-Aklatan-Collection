@@ -941,4 +941,254 @@ window.renderCustomersSection = function () {
 
                       return `
                         <tr class="${activation.isActive ? '' : 'cust-row-inactive'}">
-                            <td><span class="id-code-pill">${escapeCustomerHTML(custId)}</span></td>
+                          <td><span class="id-code-pill">${escapeCustomerHTML(custId)}</span></td>
+                          <td>
+                            <div style="font-weight:700; color:var(--text-cream);">${escapeCustomerHTML(primaryName)}</div>
+                            <div style="font-family:monospace; font-size:0.76rem; color:var(--text-muted); margin-top:2px;">@${escapeCustomerHTML(unameStr)}</div>
+                          </td>
+                          <td>
+                            <div>${escapeCustomerHTML(displayDob)}</div>
+                            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeCustomerHTML(displayAgeText)}</div>
+                          </td>
+                          <td class="cust-fixed-col-end" style="white-space:nowrap;">${escapeCustomerHTML(signupReadable)}</td>
+                          <td class="cust-mutable-col-start cust-mutable-col"><span class="status-badge neutral">${escapeCustomerHTML(accountTypeLabel)}</span></td>
+                          <td class="cust-mutable-col">
+                            <span class="cust-status-pill ${statusClass}" title="${escapeCustomerAttr(activation.detailText)}">
+                              <span class="cust-status-dot"></span>
+                              ${escapeCustomerHTML(activation.label)}
+                            </span>
+                            ${activation.subText ? `<div class="cust-status-sub">${escapeCustomerHTML(activation.subText)}</div>` : ''}
+                          </td>
+                          <td class="cust-mutable-col">
+                            <div class="table-action-group">
+                              <button type="button" class="tbl-btn" onclick="viewCustomerFullModal('${safeKey}')">View</button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    })
+                    .join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const inp = document.getElementById('dev-customer-search');
+  if (inp) {
+    inp.addEventListener('input', (e) => {
+      customerSearchQuery = e.target.value;
+      window.renderCustomersSection();
+      const el = document.getElementById('dev-customer-search');
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  }
+};
+
+window.viewCustomerFullModal = function (identifier) {
+  const rawKey = String(identifier || '');
+  const norm = rawKey.replace(/^@+/, '').toLowerCase();
+  const c = window.getAllRegisteredCustomers().find((u) => {
+    return (
+      (u._recordKey && u._recordKey === rawKey) ||
+      String(u.customerId || u.userId || '').toLowerCase() === norm ||
+      String(u.username || '').replace(/^@+/, '').toLowerCase() === norm
+    );
+  });
+  if (!c || typeof openDevModal !== 'function') return;
+
+  const activation = window.resolveCustomerActivationStatus(c);
+  const custId = c.customerId || c.userId || 'N/A';
+  const accountTypeLabel = formatBackendAccountType(c);
+  const isGuardianAccount = accountTypeLabel.toLowerCase().includes('guardian');
+  const guardian = extractGuardianDetails(c);
+  const minor = extractMinorDetails(c);
+
+  const primaryFullName =
+    (isGuardianAccount && guardian && guardian.fullName !== 'N/A' ? guardian.fullName : '') ||
+    `${c.firstName || ''} ${c.lastName || ''}`.trim() ||
+    c.customerName ||
+    'N/A';
+  const firstName =
+    (isGuardianAccount && guardian && guardian.firstName !== 'N/A' ? guardian.firstName : c.firstName) ||
+    primaryFullName.split(/\s+/)[0] ||
+    'N/A';
+  const lastName =
+    (isGuardianAccount && guardian && guardian.lastName !== 'N/A' ? guardian.lastName : c.lastName) ||
+    primaryFullName.split(/\s+/).slice(1).join(' ') ||
+    'N/A';
+  const unameStr = String(c.username || 'N/A').replace(/^@+/, '');
+  const signupReadable = formatExactSignUpDateTime(c.signupDate || c.createdAt);
+  const ageNum = parseInt(c.age || '18', 10);
+  const isMinorAccount =
+    accountTypeLabel.toUpperCase().startsWith('MINOR') ||
+    (!isGuardianAccount && !isNaN(ageNum) && ageNum < 18);
+
+  const personalSectionTitle = isGuardianAccount
+    ? "Account Holder / Guardian's Personal Information (ID Owner)"
+    : 'Customer Personal Information';
+
+  const holderDob = (isGuardianAccount && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) || 'Verified DOB';
+  const holderAge =
+    isGuardianAccount && guardian && guardian.age !== 'N/A'
+      ? guardian.age
+      : c.age
+        ? `${c.age} years old`
+        : 'N/A';
+  const holderGender =
+    (isGuardianAccount && guardian && guardian.gender !== 'Not Specified' ? guardian.gender : c.gender) ||
+    'Not Specified';
+
+  const avatarHTML = c.photo
+    ? `<img src="${escapeCustomerAttr(c.photo)}" alt="${escapeCustomerAttr(primaryFullName)}" onerror="this.style.display='none'">`
+    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+
+  const minorSectionHTML = minor
+    ? `
+      <div class="cust-info-section">
+        <div class="cust-section-header">
+          <span class="cust-section-title">Minor's Information</span>
+          <span class="status-badge ${minor.ageNum >= 18 ? 'ok' : 'neutral'}">
+            ${minor.ageNum >= 18 ? 'Reached 18 (Upgraded)' : 'Under 18'}
+          </span>
+        </div>
+        <div class="cust-info-grid">
+          <div class="cust-info-item"><span class="cust-info-label">Minor First Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.firstName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Last Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.lastName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Full Name</span><span class="cust-info-value">${escapeCustomerHTML(minor.fullName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Gender</span><span class="cust-info-value">${escapeCustomerHTML(minor.gender)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(minor.dob)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Minor Age</span><span class="cust-info-value">${escapeCustomerHTML(minor.ageText)}</span></div>
+        </div>
+      </div>
+    `
+    : '';
+
+  const guardianSectionHTML =
+    isGuardianAccount || guardian
+      ? `
+        <div class="cust-info-section guardian-section">
+          <div class="cust-section-header">
+            <span class="cust-section-title">Guardian's Information</span>
+            <span class="status-badge ok">Verified 18+ Guardian</span>
+          </div>
+          ${
+            guardian
+              ? `
+                <div class="cust-info-grid">
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian First Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.firstName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Last Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.lastName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Full Name</span><span class="cust-info-value">${escapeCustomerHTML(guardian.fullName)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Gender</span><span class="cust-info-value">${escapeCustomerHTML(guardian.gender)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(guardian.dob)}</span></div>
+                  <div class="cust-info-item"><span class="cust-info-label">Guardian Age</span><span class="cust-info-value">${escapeCustomerHTML(guardian.age)}</span></div>
+                  <div class="cust-info-item full-span"><span class="cust-info-label">Guardian Valid ID Type</span><span class="cust-info-value">${escapeCustomerHTML(guardian.idType)}</span></div>
+                </div>
+              `
+              : `<div class="cust-guardian-empty">No separate guardian personal details were recorded for this account.</div>`
+          }
+        </div>
+      `
+      : '';
+
+  const extraSectionsHTML =
+    minorSectionHTML && guardianSectionHTML
+      ? `<div class="cust-sections-grid">${minorSectionHTML}${guardianSectionHTML}</div>`
+      : `${minorSectionHTML}${guardianSectionHTML}`;
+
+  const historyList = Array.isArray(c.accountHistory) ? c.accountHistory : [];
+  const historySectionHTML = `
+    <div class="cust-info-section">
+      <div class="cust-section-header">
+        <span class="cust-section-title">Account Type Change History</span>
+        <span class="status-badge neutral">${historyList.length} Record${historyList.length === 1 ? '' : 's'}</span>
+      </div>
+      ${
+        historyList.length === 0
+          ? `<div class="cust-guardian-empty">No account type changes recorded yet.</div>`
+          : `
+            <div class="cust-history-list">
+              ${historyList
+                .slice()
+                .reverse()
+                .map(
+                  (h) => `
+                    <div class="cust-history-item">
+                      <div class="cust-history-top">
+                        <span class="cust-history-transition">${escapeCustomerHTML(h.from || 'Initial')} → ${escapeCustomerHTML(h.to || 'Updated')}</span>
+                        <span class="cust-history-date">${escapeCustomerHTML(formatExactSignUpDateTime(h.timestamp))}</span>
+                      </div>
+                      <div class="cust-history-reason">${escapeCustomerHTML(h.reason || '')}</div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          `
+      }
+    </div>
+  `;
+
+  openDevModal(`
+    <div class="dev-modal-header" style="margin-bottom: 14px; padding-bottom: 10px;">
+      <div class="dev-modal-title">Customer Sign-Up Credentials & Profile</div>
+      <button type="button" class="close-nav-btn" onclick="closeDevModal()" title="Close">×</button>
+    </div>
+
+    <div class="cust-modal-hero">
+      <div class="cust-hero-left">
+        <div class="cust-hero-avatar">${avatarHTML}</div>
+        <div class="cust-hero-identity">
+          <div class="cust-hero-name">${escapeCustomerHTML(primaryFullName)}</div>
+          <div class="cust-hero-sub">
+            <span class="id-code-pill">${escapeCustomerHTML(custId)}</span>
+            <span>@${escapeCustomerHTML(unameStr)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cust-sections-grid">
+      <div class="cust-info-section">
+        <div class="cust-section-header">
+          <span class="cust-section-title">Account Credentials & Registration</span>
+        </div>
+        <div class="cust-info-grid">
+          <div class="cust-info-item"><span class="cust-info-label">Customer ID</span><span class="cust-info-value mono">${escapeCustomerHTML(custId)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Account Status</span><span class="cust-info-value" style="color:${activation.isActive ? '#7ee276' : '#ff9c99'};">${escapeCustomerHTML(activation.label)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Account Type</span><span class="cust-info-value">${escapeCustomerHTML(accountTypeLabel)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Activation Details</span><span class="cust-info-value">${escapeCustomerHTML(activation.detailText)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Username</span><span class="cust-info-value mono">@${escapeCustomerHTML(unameStr)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Type of ID</span><span class="cust-info-value">${escapeCustomerHTML(c.idType || 'Valid ID')}</span></div>
+          <div class="cust-info-item full-span"><span class="cust-info-label">Sign-Up Date & Time</span><span class="cust-info-value">${escapeCustomerHTML(signupReadable)}</span></div>
+        </div>
+      </div>
+
+      <div class="cust-info-section">
+        <div class="cust-section-header">
+          <span class="cust-section-title">${personalSectionTitle}</span>
+          ${isGuardianAccount || !isMinorAccount ? '<span class="status-badge ok">18+ Adult</span>' : '<span class="status-badge neutral">Under 18</span>'}
+        </div>
+        <div class="cust-info-grid">
+          <div class="cust-info-item"><span class="cust-info-label">First Name</span><span class="cust-info-value">${escapeCustomerHTML(firstName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Last Name</span><span class="cust-info-value">${escapeCustomerHTML(lastName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Full Name</span><span class="cust-info-value">${escapeCustomerHTML(primaryFullName)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Gender</span><span class="cust-info-value">${escapeCustomerHTML(holderGender)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Date of Birth</span><span class="cust-info-value">${escapeCustomerHTML(holderDob)}</span></div>
+          <div class="cust-info-item"><span class="cust-info-label">Age</span><span class="cust-info-value">${escapeCustomerHTML(holderAge)}</span></div>
+        </div>
+      </div>
+    </div>
+
+    ${extraSectionsHTML}
+    ${historySectionHTML}
+
+    <div style="margin-top: 10px; text-align: right;">
+      <button type="button" class="dev-btn primary" onclick="closeDevModal()">Close</button>
+    </div>
+  `);
+};
