@@ -108,6 +108,53 @@ function normalizeCustomerId(val) {
   return String(val || '').trim().toUpperCase();
 }
 
+function mergeUserFieldsSafe(existingUser = {}, incomingUser = {}) {
+  const cleanIncoming = Object.fromEntries(
+    Object.entries(incomingUser || {}).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ''
+    )
+  );
+  const merged = {
+    ...existingUser,
+    ...cleanIncoming
+  };
+
+  const incDob = String((incomingUser && incomingUser.dob) || '').trim();
+  const extDob = String((existingUser && existingUser.dob) || '').trim();
+  if (!incDob || /^verified\s*dob$/i.test(incDob)) {
+    if (extDob && !/^verified\s*dob$/i.test(extDob)) {
+      merged.dob = extDob;
+    }
+  }
+
+  const incAge = String((incomingUser && incomingUser.age) ?? '').trim();
+  const extAge = String((existingUser && existingUser.age) ?? '').trim();
+  if (!incAge || /^n\/a$/i.test(incAge)) {
+    if (extAge && !/^n\/a$/i.test(extAge)) {
+      merged.age = extAge;
+    }
+  }
+
+  if (!merged.password && existingUser && existingUser.password) {
+    merged.password = existingUser.password;
+  }
+
+  if (existingUser.guardian || incomingUser.guardian) {
+    merged.guardian = {
+      ...(existingUser.guardian || {}),
+      ...(incomingUser.guardian || {})
+    };
+  }
+  if (existingUser.minor || incomingUser.minor) {
+    merged.minor = {
+      ...(existingUser.minor || {}),
+      ...(incomingUser.minor || {})
+    };
+  }
+
+  return merged;
+}
+
 function getManilaYearMonth(dateObj = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Manila',
@@ -198,8 +245,7 @@ app.post('/api/signup', (req, res) => {
     const originalSignup = users[idx].signupDate || users[idx].createdAt || serverIso;
     const resolvedCid = ensureCustomerId({ ...users[idx], ...payload }, idx);
     savedUser = {
-      ...users[idx],
-      ...payload,
+      ...mergeUserFieldsSafe(users[idx], payload),
       customerId: resolvedCid,
       userId: resolvedCid,
       signupDate: originalSignup,
@@ -218,7 +264,7 @@ app.post('/api/signup', (req, res) => {
         : generateServerCustomerId(users, serverNow);
 
     savedUser = {
-      ...payload,
+      ...mergeUserFieldsSafe({}, payload),
       customerId: resolvedCid,
       userId: resolvedCid,
       signupDate: serverIso,
@@ -297,9 +343,18 @@ app.post('/api/login', (req, res) => {
 app.post('/api/users', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    db.users = req.body.map((u, i) =>
-      u && typeof u === 'object' ? { ...u, customerId: ensureCustomerId(u, i) } : u
-    );
+    const existingList = Array.isArray(db.users) ? db.users : [];
+    db.users = req.body.map((u, i) => {
+      if (!u || typeof u !== 'object') return u;
+      const cid = ensureCustomerId(u, i);
+      const prevMatch = existingList.find(
+        (ex) => ex && normalizeCustomerId(ex.customerId || ex.userId) === cid
+      );
+      return {
+        ...mergeUserFieldsSafe(prevMatch || {}, u),
+        customerId: cid
+      };
+    });
     writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
@@ -311,9 +366,9 @@ app.post('/api/users', (req, res) => {
   });
   payload.customerId = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
   if (idx > -1) {
-    db.users[idx] = { ...db.users[idx], ...payload };
+    db.users[idx] = mergeUserFieldsSafe(db.users[idx], payload);
   } else {
-    db.users.push(payload);
+    db.users.push(mergeUserFieldsSafe({}, payload));
   }
   writeDB(db);
   res.status(200).json({ success: true, user: payload });
@@ -467,8 +522,15 @@ app.get('/api/catalog', (req, res) => {
 
 app.post('/api/catalog', (req, res) => {
   const db = readDB();
-  const incoming = req.body || {};
-  const merged = { ...db, ...incoming };
+  const incoming = req.body && typeof req.body === 'object' ? req.body : {};
+  const merged = {
+    ...db,
+    ...incoming,
+    users: Array.isArray(incoming.users) ? incoming.users : db.users,
+    books: Array.isArray(incoming.books) ? incoming.books : db.books,
+    orders: Array.isArray(incoming.orders) ? incoming.orders : db.orders,
+    submissions: Array.isArray(incoming.submissions) ? incoming.submissions : db.submissions
+  };
   writeDB(merged);
   res.status(200).json({ success: true });
 });
