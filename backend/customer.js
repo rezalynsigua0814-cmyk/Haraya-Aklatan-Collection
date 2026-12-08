@@ -12,9 +12,9 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
   style.id = 'backend-customer-modal-styles';
   style.textContent = `
     .dev-modal-card {
-      max-width: 680px;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-brown) rgba(18, 14, 11, 0.95);
+      width: min(960px, 94vw);
+      max-width: 960px;
+      max-height: 92vh;
     }
     .dev-modal-card:has(.cust-modal-hero) {
       width: min(1140px, 94vw);
