@@ -47,6 +47,26 @@
     };
   }
 
+  function readMergedSubmissionsList() {
+    const fromHelper =
+      typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
+    let fromLocal = [];
+    try {
+      const raw = localStorage.getItem(SUBMISSIONS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) fromLocal = parsed;
+    } catch (e) {}
+
+    const map = new Map();
+    [...(Array.isArray(fromHelper) ? fromHelper : []), ...fromLocal].forEach((s) => {
+      if (!s || !s.submissionId) return;
+      const key = String(s.submissionId).trim().toUpperCase();
+      const prev = map.get(key);
+      map.set(key, prev ? Object.assign({}, prev, s) : Object.assign({}, s));
+    });
+    return Array.from(map.values());
+  }
+
   // Splits .txt content line-by-line so each non-empty line is a chapter row
   function parseTxtLinesToChapters(rawText) {
     const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
@@ -60,7 +80,8 @@
       number: idx + 1,
       label: lineText,
       title: lineText,
-      body: lineText
+      body: lineText,
+      content: lineText
     }));
   }
 
@@ -510,12 +531,13 @@
   }
 
   function escapeUploadAttr(str) {
+    const AMP = String.fromCharCode(38);
     return String(str === undefined || str === null ? '' : str)
-      .replace(/&/g, '&' + 'amp;')
-      .replace(/"/g, '&' + 'quot;')
-      .replace(/'/g, '&' + '#39;')
-      .replace(/</g, '&' + 'lt;')
-      .replace(/>/g, '&' + 'gt;');
+      .replace(/&/g, AMP + 'amp;')
+      .replace(/"/g, AMP + 'quot;')
+      .replace(/'/g, AMP + '#39;')
+      .replace(/</g, AMP + 'lt;')
+      .replace(/>/g, AMP + 'gt;');
   }
 
   function formatUploadDate(ts) {
@@ -526,6 +548,7 @@
     const d = new Date(ts);
     if (isNaN(d.getTime())) return String(ts);
     return d.toLocaleString('en-PH', {
+      timeZone: 'Asia/Manila',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -635,7 +658,7 @@
   }
 
   function getMyBookSubmissions() {
-    const all = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
+    const all = readMergedSubmissionsList();
     const me = getCurrentSubmitterInfo();
     const myUserLower = me.username.toLowerCase();
     const myIdUpper = me.customerId.toUpperCase();
@@ -796,7 +819,7 @@
     }
 
     const chapters = finalTxtContent
-      ? parseTxtChaptersFromLines(finalTxtContent)
+      ? parseTxtLinesToChapters(finalTxtContent)
       : Array.isArray(draft.parsedChapters)
         ? draft.parsedChapters
         : [];
@@ -809,7 +832,7 @@
       { duration: '90 Days', days: 90, price: parseFloat(document.getElementById('cust-price-90d')?.value) || 600 }
     ];
 
-    const allSubs = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
+    const allSubs = readMergedSubmissionsList();
     const maxSubNum = allSubs.reduce((max, s) => {
       const n = parseInt(String((s && s.submissionId) || '').replace(/\D/g, ''), 10) || 0;
       return Math.max(max, n);
@@ -824,8 +847,10 @@
       title: title,
       author: author,
       genre: genre,
+      genres: [genre],
       category: genre,
       published: published,
+      publishedYear: published,
       mature: mature,
       cover: finalCover,
       desc: desc,
@@ -833,6 +858,9 @@
       manuscriptFileName: activeTxtName,
       manuscriptFileSize: activeTxtSize,
       manuscriptText: finalTxtContent,
+      bookFileName: activeTxtName,
+      txtContent: finalTxtContent,
+      fullText: finalTxtContent,
       chapters: chapters,
       submittedByUsername: me.username,
       submittedByName: me.fullName,
@@ -855,10 +883,6 @@
       }
     }
 
-    if (savedOk && typeof window.saveBookSubmissions === 'function') {
-      await window.saveBookSubmissions(updatedList);
-    }
-
     if (!savedOk) {
       writeUploadDraft();
       lastSubmissionStatusType = 'err';
@@ -866,6 +890,17 @@
         'Could not save submission because browser storage is full. Try clearing old browser data and submitting again.';
       window.renderUploadBookPortal();
       return;
+    }
+
+    // Sync to backend without blocking the UI
+    if (typeof window.saveBookSubmissions === 'function') {
+      Promise.resolve(window.saveBookSubmissions(updatedList)).catch(() => {});
+    } else {
+      fetch(`${resolveSubmissionsApiBase()}/api/submissions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedList)
+      }).catch(() => {});
     }
 
     clearUploadDraft();
