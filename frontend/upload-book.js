@@ -8,6 +8,14 @@
   const FALLBACK_COVER =
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
 
+  function resolveSubmissionsApiBase() {
+    if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
+    if (window.location && window.location.protocol.startsWith('http')) {
+      return window.location.origin;
+    }
+    return 'http://localhost:3000';
+  }
+
   if (typeof window.getBookSubmissions !== 'function') {
     window.getBookSubmissions = function () {
       try {
@@ -29,7 +37,7 @@
         return false;
       }
       try {
-        await fetch('http://localhost:3000/api/submissions', {
+        await fetch(`${resolveSubmissionsApiBase()}/api/submissions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(list || [])
@@ -66,6 +74,98 @@
   let lastSubmissionStatusMsg = '';
   let lastSubmissionStatusType = 'ok';
   let isSubmittedBooksModalOpen = false;
+
+  function getUploadDraftStorageKey() {
+    const u = String(sessionStorage.getItem('loggedInUser') || 'guest')
+      .replace(/^@+/, '')
+      .trim()
+      .toLowerCase();
+    return `haraya_upload_draft_${u || 'guest'}`;
+  }
+
+  function readUploadDraft() {
+    try {
+      const raw = sessionStorage.getItem(getUploadDraftStorageKey());
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeUploadDraft(extra = {}) {
+    try {
+      const prev = readUploadDraft();
+      const titleVal = document.getElementById('cust-upload-title')?.value;
+      const authorVal = document.getElementById('cust-upload-author')?.value;
+      const genreVal = document.getElementById('cust-upload-genre')?.value;
+      const yearVal = document.getElementById('cust-upload-year')?.value;
+      const matureVal = document.getElementById('cust-upload-mature')?.value;
+      const descVal = document.getElementById('cust-upload-desc')?.value;
+      const p7Val = document.getElementById('cust-price-7d')?.value;
+      const p15Val = document.getElementById('cust-price-15d')?.value;
+      const p30Val = document.getElementById('cust-price-30d')?.value;
+      const p60Val = document.getElementById('cust-price-60d')?.value;
+      const p90Val = document.getElementById('cust-price-90d')?.value;
+
+      const nextDraft = {
+        ...prev,
+        title: titleVal !== undefined ? titleVal : prev.title || '',
+        author: authorVal !== undefined ? authorVal : prev.author || '',
+        genre: genreVal !== undefined ? genreVal : prev.genre || '',
+        published: yearVal !== undefined ? yearVal : prev.published || '',
+        mature: matureVal !== undefined ? matureVal : prev.mature || 'false',
+        desc: descVal !== undefined ? descVal : prev.desc || '',
+        price7d: p7Val !== undefined ? p7Val : prev.price7d || '85',
+        price15d: p15Val !== undefined ? p15Val : prev.price15d || '150',
+        price30d: p30Val !== undefined ? p30Val : prev.price30d || '250',
+        price60d: p60Val !== undefined ? p60Val : prev.price60d || '450',
+        price90d: p90Val !== undefined ? p90Val : prev.price90d || '600',
+        coverDataUrl: uploadedCoverDataUrl || prev.coverDataUrl || '',
+        txtFileName: uploadedTxtFileName || prev.txtFileName || '',
+        txtFileSize: uploadedTxtFileSize || prev.txtFileSize || '',
+        txtContent: uploadedTxtContent || prev.txtContent || '',
+        parsedChapters:
+          uploadedParsedChapters.length > 0 ? uploadedParsedChapters : prev.parsedChapters || [],
+        ...extra
+      };
+      sessionStorage.setItem(getUploadDraftStorageKey(), JSON.stringify(nextDraft));
+    } catch (e) {}
+  }
+
+  function clearUploadDraft() {
+    uploadedCoverDataUrl = '';
+    uploadedTxtFileName = '';
+    uploadedTxtFileSize = '';
+    uploadedTxtContent = '';
+    uploadedParsedChapters = [];
+    try {
+      sessionStorage.removeItem(getUploadDraftStorageKey());
+    } catch (e) {}
+  }
+
+  function attachUploadDraftListeners() {
+    const ids = [
+      'cust-upload-title',
+      'cust-upload-author',
+      'cust-upload-genre',
+      'cust-upload-year',
+      'cust-upload-mature',
+      'cust-upload-desc',
+      'cust-price-7d',
+      'cust-price-15d',
+      'cust-price-30d',
+      'cust-price-60d',
+      'cust-price-90d'
+    ];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => writeUploadDraft());
+      el.addEventListener('change', () => writeUploadDraft());
+    });
+  }
 
   (function injectUploadBookStyles() {
     const existing = document.getElementById('haraya-upload-book-styles');
@@ -566,21 +666,25 @@
   };
 
   window.handleUploadCoverFileChange = async function (event) {
+    writeUploadDraft();
     const file = event && event.target && event.target.files ? event.target.files[0] : null;
     const previewImg = document.getElementById('upload-live-cover-img');
     if (!file) {
       uploadedCoverDataUrl = '';
+      writeUploadDraft({ coverDataUrl: '' });
       if (previewImg) previewImg.src = FALLBACK_COVER;
       return;
     }
     const compressed = await compressBookCoverImage(file);
     if (compressed) {
       uploadedCoverDataUrl = compressed;
+      writeUploadDraft({ coverDataUrl: compressed });
       if (previewImg) previewImg.src = compressed;
     }
   };
 
   window.handleUploadManuscriptTxtChange = async function (event) {
+    writeUploadDraft();
     const inputEl = event && event.target ? event.target : null;
     const file = inputEl && inputEl.files ? inputEl.files[0] : null;
     const infoEl = document.getElementById('upload-txt-parse-status');
@@ -590,6 +694,12 @@
       uploadedTxtFileSize = '';
       uploadedTxtContent = '';
       uploadedParsedChapters = [];
+      writeUploadDraft({
+        txtFileName: '',
+        txtFileSize: '',
+        txtContent: '',
+        parsedChapters: []
+      });
       if (infoEl) infoEl.textContent = '';
       return;
     }
@@ -604,6 +714,12 @@
       uploadedTxtFileSize = '';
       uploadedTxtContent = '';
       uploadedParsedChapters = [];
+      writeUploadDraft({
+        txtFileName: '',
+        txtFileSize: '',
+        txtContent: '',
+        parsedChapters: []
+      });
       return;
     }
 
@@ -614,6 +730,12 @@
       uploadedTxtFileSize = formatFileSize(file.size);
       uploadedTxtContent = text;
       uploadedParsedChapters = parsed;
+      writeUploadDraft({
+        txtFileName: uploadedTxtFileName,
+        txtFileSize: uploadedTxtFileSize,
+        txtContent: uploadedTxtContent,
+        parsedChapters: uploadedParsedChapters
+      });
       if (infoEl) {
         infoEl.style.color = '#9be894';
         infoEl.textContent = `Loaded ${file.name} (${uploadedTxtFileSize}) • ${parsed.length} chapter row${parsed.length === 1 ? '' : 's'}`;
@@ -629,6 +751,7 @@
   window.submitCustomerBookUpload = async function (event) {
     if (event) event.preventDefault();
 
+    const draft = readUploadDraft();
     const title = (document.getElementById('cust-upload-title')?.value || '').trim();
     const author = (document.getElementById('cust-upload-author')?.value || '').trim();
     const genre = (document.getElementById('cust-upload-genre')?.value || 'Classic').trim();
@@ -642,6 +765,7 @@
         : null;
 
     if (!title || !author || !desc) {
+      writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg = 'Please fill in all required fields (Title, Author, and Description).';
       window.renderUploadBookPortal();
@@ -649,21 +773,33 @@
     }
 
     if (manuscriptFile && !/\.txt$/i.test(manuscriptFile.name)) {
+      writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg = 'Book file must be a .txt file so each line becomes a chapter row.';
       window.renderUploadBookPortal();
       return;
     }
 
-    if (manuscriptFile && !uploadedTxtContent) {
+    const activeTxtContent = uploadedTxtContent || draft.txtContent || '';
+    const activeTxtName = manuscriptFile
+      ? manuscriptFile.name
+      : uploadedTxtFileName || draft.txtFileName || '';
+    const activeTxtSize = manuscriptFile
+      ? formatFileSize(manuscriptFile.size)
+      : uploadedTxtFileSize || draft.txtFileSize || '';
+
+    let finalTxtContent = activeTxtContent;
+    if (manuscriptFile && !finalTxtContent) {
       try {
-        uploadedTxtContent = await readTxtBookFile(manuscriptFile);
-        uploadedTxtFileName = manuscriptFile.name;
-        uploadedTxtFileSize = formatFileSize(manuscriptFile.size);
+        finalTxtContent = await readTxtBookFile(manuscriptFile);
       } catch (e) {}
     }
 
-    const chapters = uploadedTxtContent ? parseTxtLinesToChapters(uploadedTxtContent) : [];
+    const chapters = finalTxtContent
+      ? parseTxtChaptersFromLines(finalTxtContent)
+      : Array.isArray(draft.parsedChapters)
+        ? draft.parsedChapters
+        : [];
 
     const pricing = [
       { duration: '7 Days', days: 7, price: parseFloat(document.getElementById('cust-price-7d')?.value) || 85 },
@@ -681,7 +817,7 @@
     const nextSubId = `SUB-${String(maxSubNum + 1).padStart(3, '0')}`;
 
     const me = getCurrentSubmitterInfo();
-    const finalCover = uploadedCoverDataUrl || FALLBACK_COVER;
+    const finalCover = uploadedCoverDataUrl || draft.coverDataUrl || FALLBACK_COVER;
 
     const newSubmission = {
       submissionId: nextSubId,
@@ -694,9 +830,9 @@
       cover: finalCover,
       desc: desc,
       pricing: pricing,
-      manuscriptFileName: manuscriptFile ? manuscriptFile.name : uploadedTxtFileName,
-      manuscriptFileSize: manuscriptFile ? formatFileSize(manuscriptFile.size) : uploadedTxtFileSize,
-      manuscriptText: uploadedTxtContent,
+      manuscriptFileName: activeTxtName,
+      manuscriptFileSize: activeTxtSize,
+      manuscriptText: finalTxtContent,
       chapters: chapters,
       submittedByUsername: me.username,
       submittedByName: me.fullName,
@@ -724,6 +860,7 @@
     }
 
     if (!savedOk) {
+      writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg =
         'Could not save submission because browser storage is full. Try clearing old browser data and submitting again.';
@@ -731,11 +868,7 @@
       return;
     }
 
-    uploadedCoverDataUrl = '';
-    uploadedTxtFileName = '';
-    uploadedTxtFileSize = '';
-    uploadedTxtContent = '';
-    uploadedParsedChapters = [];
+    clearUploadDraft();
     lastSubmissionStatusType = 'ok';
     lastSubmissionStatusMsg = `"${title}" (${nextSubId}) was sent to the developer for review!`;
     window.renderUploadBookPortal();
@@ -745,11 +878,32 @@
     const container = document.getElementById('dynamic-content');
     if (!container) return;
 
+    const draft = readUploadDraft();
+    if (draft.coverDataUrl && !uploadedCoverDataUrl) uploadedCoverDataUrl = draft.coverDataUrl;
+    if (draft.txtFileName && !uploadedTxtFileName) uploadedTxtFileName = draft.txtFileName;
+    if (draft.txtFileSize && !uploadedTxtFileSize) uploadedTxtFileSize = draft.txtFileSize;
+    if (draft.txtContent && !uploadedTxtContent) uploadedTxtContent = draft.txtContent;
+    if (Array.isArray(draft.parsedChapters) && draft.parsedChapters.length > 0 && uploadedParsedChapters.length === 0) {
+      uploadedParsedChapters = draft.parsedChapters;
+    }
+
     const genres = getAvailableUploadGenres();
     const mySubs = getMyBookSubmissions();
     const pendingCount = mySubs.filter(
       (s) => String(s.status || 'Pending').toLowerCase() === 'pending'
     ).length;
+
+    const selectedGenre = draft.genre || genres[0] || 'Classic';
+    const selectedMature = draft.mature === 'true';
+    const previewCoverSrc = uploadedCoverDataUrl || draft.coverDataUrl || FALLBACK_COVER;
+    const activeTxtName = uploadedTxtFileName || draft.txtFileName || '';
+    const activeTxtSize = uploadedTxtFileSize || draft.txtFileSize || '';
+    const activeChapterCount =
+      uploadedParsedChapters.length > 0
+        ? uploadedParsedChapters.length
+        : Array.isArray(draft.parsedChapters)
+          ? draft.parsedChapters.length
+          : 0;
 
     const submittedListHTML =
       mySubs.length === 0
@@ -839,11 +993,11 @@
             <div class="upload-form-row">
               <div class="upload-field">
                 <label for="cust-upload-title">Book Title *</label>
-                <input type="text" id="cust-upload-title" required placeholder="Enter book title">
+                <input type="text" id="cust-upload-title" required placeholder="Enter book title" value="${escapeUploadAttr(draft.title || '')}">
               </div>
               <div class="upload-field">
                 <label for="cust-upload-author">Author Full Name *</label>
-                <input type="text" id="cust-upload-author" required placeholder="e.g., Nick Joaquin">
+                <input type="text" id="cust-upload-author" required placeholder="e.g., Nick Joaquin" value="${escapeUploadAttr(draft.author || '')}">
               </div>
             </div>
 
@@ -854,22 +1008,22 @@
                   ${genres
                     .map(
                       (g) =>
-                        `<option value="${escapeUploadAttr(g)}">${escapeUploadHTML(g)}</option>`
+                        `<option value="${escapeUploadAttr(g)}" ${String(g).toLowerCase() === String(selectedGenre).toLowerCase() ? 'selected' : ''}>${escapeUploadHTML(g)}</option>`
                     )
                     .join('')}
                 </select>
               </div>
               <div class="upload-field">
                 <label for="cust-upload-year">Published Year</label>
-                <input type="text" id="cust-upload-year" placeholder="e.g., 2026">
+                <input type="text" id="cust-upload-year" placeholder="e.g., 2026" value="${escapeUploadAttr(draft.published || '')}">
               </div>
             </div>
 
             <div class="upload-field">
               <label for="cust-upload-mature">Target Audience</label>
               <select id="cust-upload-mature">
-                <option value="false">All Age (General Patronage)</option>
-                <option value="true">18+ (Adults Only)</option>
+                <option value="false" ${!selectedMature ? 'selected' : ''}>All Age (General Patronage)</option>
+                <option value="true" ${selectedMature ? 'selected' : ''}>18+ (Adults Only)</option>
               </select>
             </div>
 
@@ -883,12 +1037,18 @@
                 <div class="upload-field" style="margin-bottom: 0;">
                   <label for="cust-upload-manuscript">Book File (.txt)</label>
                   <input type="file" id="cust-upload-manuscript" accept=".txt,text/plain" onchange="handleUploadManuscriptTxtChange(event)">
-                  <div id="upload-txt-parse-status" class="upload-txt-info"></div>
+                  <div id="upload-txt-parse-status" class="upload-txt-info">
+                    ${
+                      activeTxtName
+                        ? `Loaded ${escapeUploadHTML(activeTxtName)}${activeTxtSize ? ` (${escapeUploadHTML(activeTxtSize)})` : ''}${activeChapterCount > 0 ? ` • ${activeChapterCount} chapter row${activeChapterCount === 1 ? '' : 's'}` : ''}`
+                        : ''
+                    }
+                  </div>
                 </div>
               </div>
 
               <div class="upload-preview-box">
-                <img id="upload-live-cover-img" src="${FALLBACK_COVER}" alt="Live Cover Preview" class="upload-preview-thumb" onerror="this.src='${FALLBACK_COVER}'">
+                <img id="upload-live-cover-img" src="${escapeUploadAttr(previewCoverSrc)}" alt="Live Cover Preview" class="upload-preview-thumb" onerror="this.src='${FALLBACK_COVER}'">
                 <div>
                   <div class="upload-preview-title">Live Cover Preview</div>
                   <div class="upload-preview-desc">Upload a cover photo to preview it here, and attach a .txt book file so each line appears as a chapter row when rented and opened.</div>
@@ -901,23 +1061,23 @@
               <div class="upload-tiers-grid">
                 <div class="upload-tier-mini">
                   <label for="cust-price-7d">7 Days</label>
-                  <input type="number" id="cust-price-7d" value="85" min="1" step="0.01" required>
+                  <input type="number" id="cust-price-7d" value="${escapeUploadAttr(draft.price7d || '85')}" min="1" step="0.01" required>
                 </div>
                 <div class="upload-tier-mini">
                   <label for="cust-price-15d">15 Days</label>
-                  <input type="number" id="cust-price-15d" value="150" min="1" step="0.01" required>
+                  <input type="number" id="cust-price-15d" value="${escapeUploadAttr(draft.price15d || '150')}" min="1" step="0.01" required>
                 </div>
                 <div class="upload-tier-mini">
                   <label for="cust-price-30d">30 Days</label>
-                  <input type="number" id="cust-price-30d" value="250" min="1" step="0.01" required>
+                  <input type="number" id="cust-price-30d" value="${escapeUploadAttr(draft.price30d || '250')}" min="1" step="0.01" required>
                 </div>
                 <div class="upload-tier-mini">
                   <label for="cust-price-60d">60 Days</label>
-                  <input type="number" id="cust-price-60d" value="450" min="1" step="0.01" required>
+                  <input type="number" id="cust-price-60d" value="${escapeUploadAttr(draft.price60d || '450')}" min="1" step="0.01" required>
                 </div>
                 <div class="upload-tier-mini">
                   <label for="cust-price-90d">90 Days</label>
-                  <input type="number" id="cust-price-90d" value="600" min="1" step="0.01" required>
+                  <input type="number" id="cust-price-90d" value="${escapeUploadAttr(draft.price90d || '600')}" min="1" step="0.01" required>
                 </div>
               </div>
             </div>
@@ -925,7 +1085,7 @@
             <div class="upload-section-label">4. Synopsis</div>
             <div class="upload-field">
               <label for="cust-upload-desc">Book Description / Synopsis *</label>
-              <textarea id="cust-upload-desc" rows="2" required placeholder="Brief summary of your book..."></textarea>
+              <textarea id="cust-upload-desc" rows="2" required placeholder="Brief summary of your book...">${escapeUploadHTML(draft.desc || '')}</textarea>
             </div>
 
             <button type="submit" class="form-btn upload-submit-btn">Submit Book for Review</button>
@@ -944,6 +1104,8 @@
         </div>
       </div>
     `;
+
+    attachUploadDraftListeners();
   };
 
   window.addEventListener('storage', (e) => {
@@ -952,6 +1114,7 @@
       typeof currentView !== 'undefined' &&
       currentView === 'upload'
     ) {
+      writeUploadDraft();
       window.renderUploadBookPortal();
     }
   });
