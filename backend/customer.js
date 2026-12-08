@@ -747,10 +747,25 @@ window.getAllRegisteredCustomers = function () {
       }
     }
 
+    // Never let old orders / tx_history records overwrite an already-registered customer
+    if (fromActivity && mergedMap.has(matchKey)) {
+      return;
+    }
+
     const existing = stripSensitiveCredentials(mergedMap.get(matchKey) || {});
-    let fn = cleanU.firstName || existing.firstName || '';
-    let ln = cleanU.lastName || existing.lastName || '';
-    const full = cleanU.fullName || cleanU.customerName || existing.fullName || existing.customerName || '';
+    const existingRawDate = existing.signupDate || existing.createdAt;
+    const incomingRawDate = cleanU.signupDate || cleanU.createdAt;
+    const existingMs = parseCustomerDateMs(existingRawDate);
+    const incomingMs = parseCustomerDateMs(incomingRawDate);
+    const incomingIsOlder =
+      !isNaN(existingMs) && !isNaN(incomingMs) && incomingMs < existingMs;
+
+    const primary = incomingIsOlder ? existing : cleanU;
+    const secondary = incomingIsOlder ? cleanU : existing;
+
+    let fn = primary.firstName || secondary.firstName || '';
+    let ln = primary.lastName || secondary.lastName || '';
+    const full = primary.fullName || primary.customerName || secondary.fullName || secondary.customerName || '';
 
     if (!fn && !ln && full && full !== 'Verified Customer' && full !== 'Customer') {
       const parts = String(full).trim().split(/\s+/);
@@ -758,57 +773,67 @@ window.getAllRegisteredCustomers = function () {
       ln = parts.slice(1).join(' ') || '';
     }
 
-    const existingRawDate = existing.signupDate || existing.createdAt;
-    const incomingRawDate = cleanU.signupDate || cleanU.createdAt;
-    const existingMs = parseCustomerDateMs(existingRawDate);
-    const incomingMs = parseCustomerDateMs(incomingRawDate);
     let resolvedIso = !isNaN(existingMs) ? new Date(existingMs).toISOString() : new Date().toISOString();
-
-    if (!isNaN(incomingMs)) {
+    if (!isNaN(incomingMs) && !incomingIsOlder) {
       if (isNaN(existingMs) || !fromActivity) {
         resolvedIso = new Date(incomingMs).toISOString();
       }
     }
 
-    const incomingDob = extractCustomerDob(cleanU);
-    const existingDob = extractCustomerDob(existing);
-    const resolvedDob = incomingDob || existingDob || '';
+    const primaryDob = extractCustomerDob(primary);
+    const secondaryDob = extractCustomerDob(secondary);
+    const resolvedDob = primaryDob || secondaryDob || '';
 
-    const incomingAge = String(cleanU.age ?? '').trim();
-    const existingAge = String(existing.age ?? '').trim();
+    const primaryAge = String(primary.age ?? '').trim();
+    const secondaryAge = String(secondary.age ?? '').trim();
     const computedAge = computeAgeYearsFromDOB(resolvedDob);
     const resolvedAge =
       (computedAge !== null ? String(computedAge) : '') ||
-      (incomingAge && !/^n\/a$/i.test(incomingAge) ? incomingAge : '') ||
-      (existingAge && !/^n\/a$/i.test(existingAge) ? existingAge : '') ||
+      (primaryAge && !/^n\/a$/i.test(primaryAge) ? primaryAge : '') ||
+      (secondaryAge && !/^n\/a$/i.test(secondaryAge) ? secondaryAge : '') ||
       '';
 
-    const cleanIncoming = filterNonEmptyFields(cleanU);
+    const cleanPrimary = filterNonEmptyFields(primary);
+    const cleanSecondary = filterNonEmptyFields(secondary);
     const mergedGuardian =
       existing.guardian || cleanU.guardian
         ? stripSensitiveCredentials(
-            Object.assign({}, existing.guardian || {}, filterNonEmptyFields(cleanU.guardian || {}))
+            Object.assign(
+              {},
+              filterNonEmptyFields(secondary.guardian || {}),
+              filterNonEmptyFields(primary.guardian || {})
+            )
           )
         : undefined;
     const mergedMinor =
       existing.minor || cleanU.minor
         ? stripSensitiveCredentials(
-            Object.assign({}, existing.minor || {}, filterNonEmptyFields(cleanU.minor || {}))
+            Object.assign(
+              {},
+              filterNonEmptyFields(secondary.minor || {}),
+              filterNonEmptyFields(primary.minor || {})
+            )
           )
         : undefined;
     const mergedHistory = mergeAccountHistoryLists(existing.accountHistory, cleanU.accountHistory);
 
-    const combinedName = `${fn} ${ln}`.trim() || full || rawUser;
-    const finalInactive = isRecordMarkedInactive(existing) || incomingIsInactive;
+    const primaryUsername = String(primary.username || '').replace(/^@+/, '').trim();
+    const secondaryUsername = String(secondary.username || '').replace(/^@+/, '').trim();
+    const resolvedUsername = primaryUsername || secondaryUsername || rawCustId;
+
+    const combinedName = `${fn} ${ln}`.trim() || full || resolvedUsername;
+    const finalInactive = incomingIsOlder
+      ? isRecordMarkedInactive(existing)
+      : isRecordMarkedInactive(existing) || incomingIsInactive;
 
     const mergedRecord = Object.assign(
       {},
-      existing,
-      cleanIncoming,
+      cleanSecondary,
+      cleanPrimary,
       {
         _recordKey: matchKey,
         customerId: (incomingHasRealId ? rawCustId : '') || existing.customerId || existing.userId || rawCustId || 'CUST-001',
-        username: rawUser.replace(/^@+/, '') || existing.username || rawCustId,
+        username: resolvedUsername,
         firstName: fn,
         lastName: ln,
         fullName: combinedName,
@@ -834,9 +859,10 @@ window.getAllRegisteredCustomers = function () {
     mergedMap.set(matchKey, mergedRecord);
   }
 
-  if (Array.isArray(storeUsers)) storeUsers.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
-  localReg.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
+  // Load backup profiles first, then localStorage registered users, then server database (most authoritative)
   localProf.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
+  localReg.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
+  if (Array.isArray(storeUsers)) storeUsers.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
 
   archivedDeactivated.forEach((d, idx) => {
     upsertCustomerRecord(
