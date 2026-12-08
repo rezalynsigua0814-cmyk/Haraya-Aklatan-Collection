@@ -1,7 +1,7 @@
 // backend/overview.js
 // Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
 // top-rented titles, and CSV preview + UTF-8 BOM export controls
-// (Books, Orders, Reviews, Reports, Authors).
+// (Book Collection, Order, Book Feedback, Incident Report, Author Directory).
 (function () {
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
@@ -151,7 +151,7 @@
       headers.map(escapeCSVCell).join(','),
       ...rows.map((r) => r.map(escapeCSVCell).join(','))
     ];
-    // Prepend UTF-8 BOM (\uFEFF) so Excel preserves ₱ and accented characters
+    // Prepend UTF-8 BOM (\uFEFF) so Excel preserves ₱ and accented letters cleanly
     const csvWithBOM = '\uFEFF' + csvLines.join('\r\n');
     const blob = new Blob([csvWithBOM], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -230,6 +230,7 @@
     };
   }
 
+  // 1. Book Collection -> books.csv
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
@@ -242,7 +243,7 @@
 
     const headers = [
       'Book_ID',
-      'Book title',
+      'Book_Title',
       'Genre',
       'Author',
       'Author_ID',
@@ -260,16 +261,17 @@
         b.genre || b.category || '',
         b.author || b.authorName || '',
         b.authorId || '',
-        b.publishedYear || b.year || '',
+        b.publishedYear || b.year || b.publicationYear || '',
         duration,
         priceFormatted,
         b.targetAudience || b.ageRating || 'ALL AGE'
       ];
     });
 
-    return { label: 'Books CSV', filename: 'books.csv', headers, rows };
+    return { label: 'Book CSV', filename: 'books.csv', headers, rows };
   }
 
+  // 2. Order -> orders.csv
   function buildOrdersCSVData() {
     const orders =
       typeof window.getAllSystemOrders === 'function'
@@ -289,7 +291,7 @@
       'Customer_ID',
       'Customer_Name',
       'Book_ID',
-      'Book title',
+      'Book_Title',
       'Duration',
       'Start_Date_Time',
       'Due_Date_Time',
@@ -321,9 +323,10 @@
       rows.push(['', '', '', '', '', '', '', '', '₱0.00', '', `₱${grossRentals.toFixed(2)}`]);
     }
 
-    return { label: 'Orders CSV', filename: 'orders.csv', headers, rows };
+    return { label: 'Order CSV', filename: 'orders.csv', headers, rows };
   }
 
+  // 3. Book Feedback -> reviews.csv
   function buildReviewsCSVData() {
     const reviewsRaw = safeParseJSON('haraya_book_feedback', null);
     const reviewsAlt = safeParseJSON('haraya_book_reviews', []);
@@ -352,9 +355,10 @@
       r.moderation || r.status || 'Visible'
     ]);
 
-    return { label: 'Reviews CSV', filename: 'reviews.csv', headers, rows };
+    return { label: 'Review CSV', filename: 'reviews.csv', headers, rows };
   }
 
+  // 4. Incident Report -> incident-reports.csv
   function buildReportsCSVData() {
     const incidents =
       typeof window.getAllIncidentReports === 'function'
@@ -385,13 +389,13 @@
       inc.status || 'Open'
     ]);
 
-    return { label: 'Reports CSV', filename: 'incident-reports.csv', headers, rows };
+    return { label: 'Report CSV', filename: 'incident-reports.csv', headers, rows };
   }
 
+  // 5. Author Directory -> authors.csv (only Author_ID, Author_Name, Number_of_Books)
   function buildAuthorsCSVData() {
     const authorsRaw = safeParseJSON('haraya_authors', null);
     const authorsAlt = safeParseJSON('haraya_authors_data', []);
-    const profilesMap = safeParseJSON('haraya_author_profiles_v1', {});
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
     const books =
@@ -411,14 +415,12 @@
     const headers = [
       'Author_ID',
       'Author_Name',
-      'Number of Books',
-      'Status'
+      'Number_of_Books'
     ];
 
     const rows = list.map((a) => {
       const aid = a.authorId || a.id || '';
       const name = a.name || a.authorName || '';
-      const prof = (aid && profilesMap[aid]) || (name && profilesMap[name]) || {};
 
       const count = books.filter((b) => {
         if (aid && b.authorId && String(b.authorId) === String(aid)) return true;
@@ -428,12 +430,11 @@
       return [
         aid,
         name,
-        count,
-        String(a.status || prof.status || 'STANDARD').toUpperCase()
+        count
       ];
     });
 
-    return { label: 'Author CSV', filename: 'authors.csv', headers, rows };
+    return { filename: 'authors.csv', label: 'Author CSV', headers, rows };
   }
 
   function getCSVDatasetBuilder(dataset) {
@@ -549,10 +550,10 @@
     const maxRentals = topTitles.length > 0 ? Math.max(1, topTitles[0].rentals) : 1;
 
     const csvDatasets = [
-      { key: 'books', label: 'Books CSV' },
-      { key: 'orders', label: 'Orders CSV' },
-      { key: 'reviews', label: 'Reviews CSV' },
-      { key: 'reports', label: 'Reports CSV' },
+      { key: 'books', label: 'Book CSV' },
+      { key: 'orders', label: 'Order CSV' },
+      { key: 'reviews', label: 'Review CSV' },
+      { key: 'reports', label: 'Report CSV' },
       { key: 'authors', label: 'Author CSV' }
     ];
 
@@ -627,7 +628,7 @@
           <div class="ov-subpanel">
             <div class="ov-subpanel-title">Export CSV Datasets</div>
             <p class="settings-card-sub" style="color:var(--text-muted); font-size:0.8rem; margin-bottom:12px;">
-              Preview formatted CSV tables in-app or download them for books, orders, reviews, reports, and authors.
+              Preview or download CSV tables for Book Collection, Order, Book Feedback, Incident Report, and Author Directory.
             </p>
             <div class="ov-export-stack">
               ${csvDatasets
