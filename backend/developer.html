@@ -737,7 +737,39 @@
             localStorage.setItem('haraya_books', JSON.stringify(db.books));
           }
           if (Array.isArray(db.users) && db.users.length) {
-            localStorage.setItem('haraya_registered_users', JSON.stringify(db.users));
+            let existingUsers = [];
+            try {
+              existingUsers = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
+              if (!Array.isArray(existingUsers)) existingUsers = [];
+            } catch (e) { existingUsers = []; }
+
+            const byId = new Map();
+            existingUsers.forEach((u) => {
+              if (!u) return;
+              const k = String(u.customerId || u.userId || u.username || '').trim().toUpperCase();
+              if (k) byId.set(k, u);
+            });
+            db.users.forEach((su) => {
+              if (!su) return;
+              const k = String(su.customerId || su.userId || su.username || '').trim().toUpperCase();
+              if (!k) return;
+              const prev = byId.get(k) || {};
+              const merged = Object.assign({}, prev, su);
+              if ((!merged.dob || /^verified\s*dob$/i.test(String(merged.dob))) && prev.dob) {
+                merged.dob = prev.dob;
+              }
+              if ((!merged.age || /^n\/a$/i.test(String(merged.age))) && prev.age) {
+                merged.age = prev.age;
+              }
+              if (!merged.password && prev.password) {
+                merged.password = prev.password;
+              }
+              if (!merged.signupDate && prev.signupDate) {
+                merged.signupDate = prev.signupDate;
+              }
+              byId.set(k, merged);
+            });
+            localStorage.setItem('haraya_registered_users', JSON.stringify(Array.from(byId.values())));
           }
           if (Array.isArray(db.orders) && db.orders.length) {
             localStorage.setItem('haraya_orders_data', JSON.stringify(db.orders));
