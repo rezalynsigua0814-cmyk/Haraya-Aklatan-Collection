@@ -123,14 +123,6 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       color: var(--text-muted);
       font-family: monospace;
     }
-    .cust-hero-badges {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
 
     .cust-sections-grid {
       display: grid;
@@ -1022,8 +1014,6 @@ window.viewCustomerFullModal = function (identifier) {
   const personalSectionTitle = isGuardianAccount
     ? "Account Holder / Guardian's Personal Information (ID Owner)"
     : 'Customer Personal Information';
-  const filterBadgeClass = isMinorAccount ? 'err' : 'ok';
-  const filterBadgeText = isMinorAccount ? '18+ Mature Content Filtered' : '18+ Mature Content Allowed';
 
   const holderDob = (isGuardianAccount && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) || 'Verified DOB';
   const holderAge =
@@ -1142,14 +1132,6 @@ window.viewCustomerFullModal = function (identifier) {
             <span>@${escapeCustomerHTML(unameStr)}</span>
           </div>
         </div>
-      </div>
-      <div class="cust-hero-badges">
-        <span class="cust-status-pill ${activation.isActive ? 'active' : 'inactive'}">
-          <span class="cust-status-dot"></span>
-          ${escapeCustomerHTML(activation.label)}
-        </span>
-        <span class="status-badge neutral">${escapeCustomerHTML(accountTypeLabel)}</span>
-        <span class="status-badge ${filterBadgeClass}">${filterBadgeText}</span>
       </div>
     </div>
 
