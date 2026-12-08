@@ -516,12 +516,17 @@ body:has(.form-container) {
   font-weight: 700;
 }
 
-/* Remove semi-glass panel behind rented book cards in Library */
+/* Remove large semi-glass rectangle behind rented book cards in Library */
 .rentals-container,
 .rentals-panel,
 .rentals-box,
 .rentals-glass-panel,
-.library-rentals-panel {
+.library-rentals-panel,
+.rentals-list-container,
+.active-rentals-box,
+.library-box,
+#library-view > div:has(.rental-card),
+#rentals-section > div:has(.rental-card) {
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
