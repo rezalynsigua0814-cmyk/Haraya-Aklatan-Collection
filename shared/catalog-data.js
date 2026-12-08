@@ -75,6 +75,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1887',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400',
     desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines through the homecoming of Crisostomo Ibarra.",
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -89,6 +90,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1891',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400',
     desc: 'The darker, revolutionary sequel to Noli Me Tángere following the mysterious jeweler Simoun as he plots to upend colonial society.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -103,6 +105,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1838',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400',
     desc: 'A masterwork of Tagalog metrical romance (awit) chronicling love, betrayal, and justice in the kingdom of Albania.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -117,6 +120,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1850',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400',
     desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird whose song cures the king.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -131,6 +135,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1969',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400',
     desc: 'A powerful socio-political novel set after World War II exploring agrarian reform, social justice, and national awakening.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -145,6 +150,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1983',
     mature: true,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400',
     desc: 'The story of Amanda Bartolome and her family navigating love, conscience, and awakening during the Martial Law era in the 1970s.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -159,6 +165,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1906',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400',
     desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements and social consciousness.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -173,6 +180,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '1984',
     mature: false,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1481627834876-67833e8f5570?auto=format&fit=crop&q=80&w=400',
     desc: "The opening novel of the Rosales Saga following Istak Samson and his family's flight across Luzon during the late 1800s.",
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -187,6 +195,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '2002',
     mature: true,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400',
     desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila in this award-winning crime novel.',
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -201,6 +210,7 @@ const DEFAULT_SHARED_BOOKS = [
     published: '2008',
     mature: true,
     available: true,
+    uploadedBy: 'developer',
     cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400',
     desc: "A literary mystery spanning 150 years of Philippine history as a young writer investigates his mentor's sudden death.",
     pricing: DEFAULT_PRICING_TIERS.map((t) => ({ ...t }))
@@ -217,15 +227,184 @@ const DEFAULT_SHARED_CATEGORIES = [
   'Contemporary'
 ];
 
+// ================= SAFE NON-DESTRUCTIVE SYNC HELPERS =================
+function readLocalJSONArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function extractValidDobShared(u) {
+  if (!u || typeof u !== 'object') return '';
+  const candidates = [u.dob, u.dateOfBirth, u.birthDate, u.birthdate, u.birthday, u.bday];
+  for (let i = 0; i < candidates.length; i++) {
+    const clean = String(candidates[i] || '').trim();
+    if (clean && !/^verified\s*dob$/i.test(clean) && !/^n\/a$/i.test(clean)) {
+      return clean;
+    }
+  }
+  return '';
+}
+
+function parseSharedDateMs(val) {
+  if (!val) return NaN;
+  if (typeof val === 'number') return isNaN(val) ? NaN : val;
+  const ms = new Date(String(val).trim()).getTime();
+  return isNaN(ms) ? NaN : ms;
+}
+
+function cleanUserFieldsNonEmpty(u) {
+  return Object.fromEntries(
+    Object.entries(u || {}).filter(
+      ([k, v]) => k !== '_recordKey' && v !== undefined && v !== null && v !== ''
+    )
+  );
+}
+
+function mergeTwoUsersSafe(a, b) {
+  const msA = parseSharedDateMs(a && (a.signupDate || a.createdAt));
+  const msB = parseSharedDateMs(b && (b.signupDate || b.createdAt));
+  const dobA = extractValidDobShared(a);
+  const dobB = extractValidDobShared(b);
+
+  let primary = b;
+  let secondary = a;
+
+  if (!isNaN(msA) && !isNaN(msB)) {
+    if (msA > msB) {
+      primary = a;
+      secondary = b;
+    } else if (msA === msB && dobA && !dobB) {
+      primary = a;
+      secondary = b;
+    }
+  } else if (dobA && !dobB) {
+    primary = a;
+    secondary = b;
+  }
+
+  const merged = {
+    ...cleanUserFieldsNonEmpty(secondary),
+    ...cleanUserFieldsNonEmpty(primary)
+  };
+
+  const resolvedDob = extractValidDobShared(primary) || extractValidDobShared(secondary);
+  if (resolvedDob) {
+    merged.dob = resolvedDob;
+    const birthMs = parseSharedDateMs(resolvedDob);
+    if (!isNaN(birthMs)) {
+      const birth = new Date(birthMs);
+      const today = window.getRealNow();
+      let age = today.getFullYear() - birth.getFullYear();
+      if (
+        today.getMonth() < birth.getMonth() ||
+        (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())
+      ) {
+        age--;
+      }
+      if (age >= 0 && age <= 120) merged.age = String(age);
+    }
+  }
+
+  if (secondary && secondary.guardian || primary && primary.guardian) {
+    merged.guardian = {
+      ...cleanUserFieldsNonEmpty(secondary && secondary.guardian),
+      ...cleanUserFieldsNonEmpty(primary && primary.guardian)
+    };
+  }
+  if (secondary && secondary.minor || primary && primary.minor) {
+    merged.minor = {
+      ...cleanUserFieldsNonEmpty(secondary && secondary.minor),
+      ...cleanUserFieldsNonEmpty(primary && primary.minor)
+    };
+  }
+
+  delete merged._recordKey;
+  return merged;
+}
+
+function mergeUsersFromServerAndLocal(localUsers, serverUsers) {
+  const map = new Map();
+  const addUser = (u) => {
+    if (!u || typeof u !== 'object') return;
+    const cid = String(u.customerId || u.userId || '').trim().toUpperCase();
+    const uname = String(u.username || '').replace(/^@+/, '').trim().toLowerCase();
+    const key = cid ? `ID:${cid}` : uname ? `USER:${uname}` : '';
+    if (!key) return;
+    if (!map.has(key)) {
+      const copy = { ...u };
+      delete copy._recordKey;
+      map.set(key, copy);
+    } else {
+      map.set(key, mergeTwoUsersSafe(map.get(key), u));
+    }
+  };
+  (Array.isArray(localUsers) ? localUsers : []).forEach(addUser);
+  (Array.isArray(serverUsers) ? serverUsers : []).forEach(addUser);
+  return Array.from(map.values());
+}
+
+function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
+  const map = new Map();
+  const statusWeight = (st) => {
+    const lower = String(st || 'pending').toLowerCase();
+    return lower === 'approved' || lower === 'rejected' ? 2 : 1;
+  };
+  const upsertSub = (s) => {
+    if (!s || !s.submissionId) return;
+    const key = String(s.submissionId).trim().toUpperCase();
+    if (!map.has(key)) {
+      map.set(key, { ...s });
+      return;
+    }
+    const prev = map.get(key);
+    const prevW = statusWeight(prev.status);
+    const nextW = statusWeight(s.status);
+    const primary = nextW >= prevW ? s : prev;
+    const secondary = nextW >= prevW ? prev : s;
+    map.set(key, {
+      ...cleanUserFieldsNonEmpty(secondary),
+      ...cleanUserFieldsNonEmpty(primary),
+      chapters:
+        Array.isArray(primary.chapters) && primary.chapters.length > 0
+          ? primary.chapters
+          : secondary.chapters || []
+    });
+  };
+  (Array.isArray(localSubs) ? localSubs : []).forEach(upsertSub);
+  (Array.isArray(serverSubs) ? serverSubs : []).forEach(upsertSub);
+  return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+}
+
+function mergeOrdersFromServerAndLocal(localOrders, serverOrders) {
+  const map = new Map();
+  const upsertOrd = (o, idx) => {
+    if (!o || typeof o !== 'object') return;
+    const oid = String(o.orderId || o.id || `ORD-${idx + 1}`).trim().toUpperCase();
+    const bid = String(o.bookId || '').trim().toUpperCase();
+    const key = `${oid}_${bid}`;
+    const prev = map.get(key);
+    map.set(key, prev ? { ...prev, ...cleanUserFieldsNonEmpty(o) } : { ...o });
+  };
+  (Array.isArray(localOrders) ? localOrders : []).forEach(upsertOrd);
+  (Array.isArray(serverOrders) ? serverOrders : []).forEach(upsertOrd);
+  return Array.from(map.values());
+}
+
 // ================= CATALOG / BOOKS HELPERS =================
 window.getCatalog = function () {
   try {
     const raw =
-      localStorage.getItem('haraya_catalog_data') ||
+      localStorage.getItem('haraya_catalog_data') ??
       localStorage.getItem('haraya_books');
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {}
   try {
@@ -279,7 +458,9 @@ window.saveCategories = async function (categoriesArray) {
 
 window.getAuthors = function () {
   try {
-    const raw = localStorage.getItem('haraya_authors');
+    const raw =
+      localStorage.getItem('haraya_authors_data') ||
+      localStorage.getItem('haraya_authors');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -292,6 +473,7 @@ window.saveAuthors = async function (authorsArray) {
   const list = Array.isArray(authorsArray) ? authorsArray : [];
   try {
     localStorage.setItem('haraya_authors', JSON.stringify(list));
+    localStorage.setItem('haraya_authors_data', JSON.stringify(list));
   } catch (e) {}
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
@@ -688,26 +870,36 @@ window.syncDatabaseFromServer = async function () {
     }
 
     if (Array.isArray(db.users)) {
-      localStorage.setItem('haraya_registered_users', JSON.stringify(db.users));
-      localStorage.setItem('haraya_user_profiles', JSON.stringify(db.users));
+      const localUsers = [
+        ...readLocalJSONArray('haraya_user_profiles'),
+        ...readLocalJSONArray('haraya_registered_users')
+      ];
+      const mergedUsers = mergeUsersFromServerAndLocal(localUsers, db.users);
+      localStorage.setItem('haraya_registered_users', JSON.stringify(mergedUsers));
+      localStorage.setItem('haraya_user_profiles', JSON.stringify(mergedUsers));
     }
     if (Array.isArray(db.books) && db.books.length > 0) {
       localStorage.setItem('haraya_catalog_data', JSON.stringify(db.books));
       localStorage.setItem('haraya_books', JSON.stringify(db.books));
     }
     if (Array.isArray(db.orders)) {
-      localStorage.setItem('haraya_orders_data', JSON.stringify(db.orders));
-      localStorage.setItem('haraya_orders', JSON.stringify(db.orders));
+      const localOrders = readLocalJSONArray('haraya_orders_data');
+      const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
+      localStorage.setItem('haraya_orders_data', JSON.stringify(mergedOrders));
+      localStorage.setItem('haraya_orders', JSON.stringify(mergedOrders));
     }
     if (Array.isArray(db.submissions)) {
-      localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(db.submissions));
-      localStorage.setItem('haraya_book_submissions', JSON.stringify(db.submissions));
+      const localSubs = readLocalJSONArray('haraya_book_submissions_v1');
+      const mergedSubs = mergeSubmissionsFromServerAndLocal(localSubs, db.submissions);
+      localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(mergedSubs));
+      localStorage.setItem('haraya_book_submissions', JSON.stringify(mergedSubs));
     }
     if (Array.isArray(db.categories) && db.categories.length > 0) {
       localStorage.setItem('haraya_categories', JSON.stringify(db.categories));
     }
     if (Array.isArray(db.authors) && db.authors.length > 0) {
       localStorage.setItem('haraya_authors', JSON.stringify(db.authors));
+      localStorage.setItem('haraya_authors_data', JSON.stringify(db.authors));
     }
 
     window.dispatchEvent(new CustomEvent('harayaDataSynced'));
