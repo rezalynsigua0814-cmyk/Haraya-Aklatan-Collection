@@ -137,6 +137,14 @@
         min-width: 195px;
         white-space: nowrap;
       }
+      .ov-preview-table th.ov-col-compact {
+        max-width: 125px;
+        width: 120px;
+        white-space: normal;
+        line-height: 1.25;
+        vertical-align: middle;
+        padding: 8px 8px;
+      }
       .ov-preview-table th.ov-col-tier {
         max-width: 82px;
         width: 82px;
@@ -441,12 +449,56 @@
     };
   }
 
-  function formatPreviewHeaderLabel(headerText) {
-    const m = String(headerText || '').match(/^Price\s*\((.+)\)$/i);
-    if (m) {
-      return `Price<br>(${m[1].toLowerCase()})`;
+  function formatPreviewHeaderSpec(headerText, escHTML) {
+    const raw = String(headerText || '');
+    const tierMatch = raw.match(/^Price\s*\((.+)\)$/i);
+    if (tierMatch) {
+      return {
+        kind: 'tier',
+        html: `Price<br>(${tierMatch[1].toLowerCase()})`
+      };
     }
-    return null;
+
+    const splitMap = {
+      Reported_By_Name: 'Reported_By<br>Name',
+      Reported_By_Username: 'Reported_By<br>Username',
+      Reported_By_Customer_ID: 'Reported_By<br>Customer_ID',
+      Feedback_Comment: 'Feedback_<br>Comment',
+      Start_Date_Time: 'Start_Date_<br>Time',
+      Due_Date_Time: 'Due_Date_<br>Time',
+      Total_Revenue: 'Total_<br>Revenue',
+      Published_Year: 'Published_<br>Year',
+      Target_Audience: 'Target_<br>Audience',
+      Customer_ID: 'Customer_<br>ID',
+      Customer_Name: 'Customer_<br>Name',
+      Author_ID: 'Author_<br>ID',
+      Author_Name: 'Author_<br>Name',
+      Number_of_Books: 'Number_of_<br>Books'
+    };
+
+    if (splitMap[raw]) {
+      return {
+        kind: 'compact',
+        html: splitMap[raw]
+      };
+    }
+
+    if (raw.length >= 13 && raw.includes('_')) {
+      const lastUnderscore = raw.lastIndexOf('_');
+      if (lastUnderscore > 2 && lastUnderscore < raw.length - 1) {
+        const line1 = escHTML(raw.slice(0, lastUnderscore + 1));
+        const line2 = escHTML(raw.slice(lastUnderscore + 1));
+        return {
+          kind: 'compact',
+          html: `${line1}<br>${line2}`
+        };
+      }
+    }
+
+    return {
+      kind: 'normal',
+      html: escHTML(raw)
+    };
   }
 
   // 1. Book Collection -> books.csv (no Author_ID, no Duration column, no 3 Days; price for every duration)
@@ -840,12 +892,15 @@
 
     const headHTML = headers
       .map((h) => {
-        const tierHtml = formatPreviewHeaderLabel(h);
-        if (tierHtml) {
-          return `<th class="ov-col-tier">${tierHtml}</th>`;
+        const spec = formatPreviewHeaderSpec(h, escHTML);
+        if (spec.kind === 'tier') {
+          return `<th class="ov-col-tier">${spec.html}</th>`;
+        }
+        if (spec.kind === 'compact') {
+          return `<th class="ov-col-compact">${spec.html}</th>`;
         }
         const extraClass = wideCols.has(h) ? ' class="ov-col-wide"' : '';
-        return `<th${extraClass}>${escHTML(h)}</th>`;
+        return `<th${extraClass}>${spec.html}</th>`;
       })
       .join('');
 
