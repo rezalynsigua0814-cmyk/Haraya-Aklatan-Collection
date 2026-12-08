@@ -132,6 +132,27 @@
         border-radius: 8px;
         margin-bottom: 14px;
       }
+      .ov-preview-table th.ov-col-wide,
+      .ov-preview-table td.ov-col-wide {
+        min-width: 195px;
+        white-space: nowrap;
+      }
+      .ov-preview-table th.ov-col-tier {
+        max-width: 82px;
+        width: 82px;
+        white-space: normal;
+        line-height: 1.25;
+        text-align: center;
+        vertical-align: middle;
+        padding: 8px 6px;
+      }
+      .ov-preview-table td.ov-col-tier {
+        max-width: 82px;
+        width: 82px;
+        text-align: center;
+        white-space: nowrap;
+        padding: 8px 6px;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -407,6 +428,14 @@
     };
   }
 
+  function formatPreviewHeaderLabel(headerText) {
+    const m = String(headerText || '').match(/^Price\s*\((.+)\)$/i);
+    if (m) {
+      return `Price<br>(${m[1].toLowerCase()})`;
+    }
+    return null;
+  }
+
   // 1. Book Collection -> books.csv (no Author_ID, no Duration column, no 3 Days; price for every duration)
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
@@ -656,14 +685,39 @@
     const { label, filename, headers, rows } = builder();
     const safeKey = String(dataset || '').replace(/[^a-zA-Z0-9_-]/g, '');
 
+    const wideCols = new Set(['Book_Title', 'Author', 'Customer_Name', 'Book', 'Customer']);
+
+    const headHTML = headers
+      .map((h) => {
+        const tierHtml = formatPreviewHeaderLabel(h);
+        if (tierHtml) {
+          return `<th class="ov-col-tier">${tierHtml}</th>`;
+        }
+        const extraClass = wideCols.has(h) ? ' class="ov-col-wide"' : '';
+        return `<th${extraClass}>${escHTML(h)}</th>`;
+      })
+      .join('');
+
     const bodyHTML =
       rows.length === 0
         ? `<tr><td colspan="${headers.length}" style="text-align:center; padding:24px; color:var(--text-muted);">No records found in this dataset yet.</td></tr>`
         : rows
-            .map(
-              (row) =>
-                `<tr>${row.map((cell) => `<td>${escHTML(cell ?? '')}</td>`).join('')}</tr>`
-            )
+            .map((row) => {
+              const cells = row
+                .map((cell, idx) => {
+                  const colName = headers[idx] || '';
+                  const isTier = /^Price\s*\(.+\)$/i.test(colName);
+                  const isWide = wideCols.has(colName);
+                  const cls = isTier
+                    ? ' class="ov-col-tier"'
+                    : isWide
+                      ? ' class="ov-col-wide"'
+                      : '';
+                  return `<td${cls}>${escHTML(cell ?? '')}</td>`;
+                })
+                .join('');
+              return `<tr>${cells}</tr>`;
+            })
             .join('');
 
     window.openDevModal(`
@@ -677,9 +731,9 @@
         ${headers.length} column${headers.length === 1 ? '' : 's'}
       </div>
       <div class="ov-preview-table-wrap">
-        <table class="dev-table">
+        <table class="dev-table ov-preview-table">
           <thead>
-            <tr>${headers.map((h) => `<th>${escHTML(h)}</th>`).join('')}</tr>
+            <tr>${headHTML}</tr>
           </thead>
           <tbody>
             ${bodyHTML}
