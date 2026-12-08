@@ -26,14 +26,15 @@
       .upload-systems-stack {
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 18px;
+        width: 100%;
       }
       .upload-system-panel {
         width: 100%;
         background: rgba(13, 11, 10, 0.96);
         border: 1px solid var(--border-brown);
         border-radius: 12px;
-        padding: 22px 26px;
+        padding: 20px 24px;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
       }
       .upload-system-header {
@@ -52,6 +53,8 @@
         display: flex;
         flex-direction: column;
         gap: 5px;
+        flex: 1;
+        min-width: 240px;
       }
       .upload-system-title-row {
         display: flex;
@@ -133,6 +136,7 @@
         gap: 12px;
         flex-wrap: wrap;
         margin-bottom: 16px;
+        width: 100%;
       }
       .sub-queue-toolbar .dev-search-box {
         flex: 1;
@@ -177,14 +181,14 @@
     return div.innerHTML;
   }
 
- function escapeAttr(str) {
-  return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;');
-}
+  function escapeAttr(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&' + 'amp;')
+      .replace(/"/g, '&' + 'quot;')
+      .replace(/'/g, '&' + '#39;')
+      .replace(/</g, '&' + 'lt;')
+      .replace(/>/g, '&' + 'gt;');
+  }
 
   function formatTimestamp(ts) {
     if (!ts) return 'N/A';
@@ -300,11 +304,11 @@
         <div class="dev-modal-title">Review Customer Book Request (${safeSubIdHTML})</div>
         <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
       </div>
-      <div style="display:flex; gap:16px; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap;">
+      <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap;">
         <img src="${escapeAttr(sub.cover || FALLBACK_COVER)}" alt="${escapeAttr(sub.title)}"
-          style="width:96px; height:136px; object-fit:cover; border-radius:6px; border:1px solid var(--border-brown); flex-shrink:0;"
+          style="width:104px; height:144px; object-fit:cover; border-radius:6px; border:1px solid var(--border-brown); flex-shrink:0;"
           onerror="this.src='${FALLBACK_COVER}'">
-        <div style="flex:1; min-width:220px;">
+        <div style="flex:1; min-width:240px;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
             <span class="status-badge ${badgeClass}">${escapeHTML((sub.status || 'Pending').toUpperCase())}</span>
             <span class="status-badge ${sub.mature ? 'err' : 'ok'}">${sub.mature ? '18+ Mature' : 'All Ages'}</span>
@@ -338,7 +342,7 @@
         <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700; margin-bottom:8px;">
           Suggested Rental Tiers
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px;">
+        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px;">
           ${pricing
             .map(
               (p) => `
