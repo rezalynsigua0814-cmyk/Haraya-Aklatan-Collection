@@ -108,51 +108,128 @@ function normalizeCustomerId(val) {
   return String(val || '').trim().toUpperCase();
 }
 
+function calculateAgeFromDobServer(dobStr) {
+  const raw = String(dobStr || '').trim();
+  if (!raw || /^verified\s*dob$/i.test(raw) || /^n\/a$/i.test(raw)) return '';
+  const dt = new Date(raw);
+  if (isNaN(dt.getTime())) return '';
+  const today = new Date();
+  if (dt > today) return '';
+  let age = today.getFullYear() - dt.getFullYear();
+  if (
+    today.getMonth() < dt.getMonth() ||
+    (today.getMonth() === dt.getMonth() && today.getDate() < dt.getDate())
+  ) {
+    age--;
+  }
+  return age >= 0 && age <= 120 ? String(age) : '';
+}
+
+function extractDobValue(userObj) {
+  if (!userObj || typeof userObj !== 'object') return '';
+  const candidates = [
+    userObj.dob,
+    userObj.birthDate,
+    userObj.birthdate,
+    userObj.birthday,
+    userObj.dateOfBirth,
+    userObj.bday
+  ];
+  for (const val of candidates) {
+    const clean = String(val || '').trim();
+    if (clean && !/^verified\s*dob$/i.test(clean) && !/^n\/a$/i.test(clean)) {
+      return clean;
+    }
+  }
+  return '';
+}
+
 function mergeUserFieldsSafe(existingUser = {}, incomingUser = {}) {
   const cleanIncoming = Object.fromEntries(
     Object.entries(incomingUser || {}).filter(
-      ([, v]) => v !== undefined && v !== null && v !== ''
+      ([k, v]) => k !== '_recordKey' && v !== undefined && v !== null && v !== ''
     )
   );
+  const cleanExisting = Object.fromEntries(
+    Object.entries(existingUser || {}).filter(([k]) => k !== '_recordKey')
+  );
+
   const merged = {
-    ...existingUser,
+    ...cleanExisting,
     ...cleanIncoming
   };
 
-  const incDob = String((incomingUser && incomingUser.dob) || '').trim();
-  const extDob = String((existingUser && existingUser.dob) || '').trim();
-  if (!incDob || /^verified\s*dob$/i.test(incDob)) {
-    if (extDob && !/^verified\s*dob$/i.test(extDob)) {
-      merged.dob = extDob;
-    }
+  const incDob = extractDobValue(incomingUser);
+  const extDob = extractDobValue(existingUser);
+  if (incDob) {
+    merged.dob = incDob;
+  } else if (extDob) {
+    merged.dob = extDob;
   }
 
   const incAge = String((incomingUser && incomingUser.age) ?? '').trim();
   const extAge = String((existingUser && existingUser.age) ?? '').trim();
-  if (!incAge || /^n\/a$/i.test(incAge)) {
-    if (extAge && !/^n\/a$/i.test(extAge)) {
-      merged.age = extAge;
-    }
+  if (incAge && !/^n\/a$/i.test(incAge)) {
+    merged.age = incAge;
+  } else if (extAge && !/^n\/a$/i.test(extAge)) {
+    merged.age = extAge;
+  } else if (merged.dob) {
+    const computedAge = calculateAgeFromDobServer(merged.dob);
+    if (computedAge) merged.age = computedAge;
   }
 
   if (!merged.password && existingUser && existingUser.password) {
     merged.password = existingUser.password;
   }
+  if (!merged.guardianPin && existingUser && existingUser.guardianPin) {
+    merged.guardianPin = existingUser.guardianPin;
+  }
 
   if (existingUser.guardian || incomingUser.guardian) {
+    const cleanIncGuard = Object.fromEntries(
+      Object.entries(incomingUser.guardian || {}).filter(
+        ([, v]) => v !== undefined && v !== null && v !== ''
+      )
+    );
     merged.guardian = {
       ...(existingUser.guardian || {}),
-      ...(incomingUser.guardian || {})
+      ...cleanIncGuard
     };
   }
   if (existingUser.minor || incomingUser.minor) {
+    const cleanIncMinor = Object.fromEntries(
+      Object.entries(incomingUser.minor || {}).filter(
+        ([, v]) => v !== undefined && v !== null && v !== ''
+      )
+    );
     merged.minor = {
       ...(existingUser.minor || {}),
-      ...(incomingUser.minor || {})
+      ...cleanIncMinor
     };
   }
 
   return merged;
+}
+
+function deduplicateBooksServer(booksList) {
+  const map = new Map();
+  (Array.isArray(booksList) ? booksList : []).forEach((b, idx) => {
+    if (!b || typeof b !== 'object') return;
+    const rawId = String(b.bookId || '');
+    const m = rawId.match(/(\d+)/);
+    const num = m
+      ? parseInt(m[1], 10)
+      : parseInt(String(b.id || ''), 10) || idx + 1;
+    const cleanId = `BK-${String(num).padStart(3, '0')}`;
+    const prev = map.get(cleanId);
+    map.set(cleanId, {
+      ...(prev || {}),
+      ...b,
+      id: num,
+      bookId: cleanId
+    });
+  });
+  return Array.from(map.values()).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
 
 function getManilaYearMonth(dateObj = new Date()) {
@@ -203,6 +280,27 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
     if (targetId && uNorm && uNorm === targetId.toLowerCase()) return true;
     if (uNorm && candidates.includes(uNorm)) return true;
     return false;
+  });
+}
+
+function mergeUsersListSafe(existingUsers = [], incomingUsers = []) {
+  const existing = Array.isArray(existingUsers) ? existingUsers : [];
+  const incoming = Array.isArray(incomingUsers) ? incomingUsers : [];
+
+  return incoming.map((u, i) => {
+    if (!u || typeof u !== 'object') return u;
+    const matchIdx = findUserIndex(existing, {
+      customerId: u.customerId || u.userId,
+      username: u.username
+    });
+    const prevMatch = matchIdx > -1 ? existing[matchIdx] : {};
+    const merged = mergeUserFieldsSafe(prevMatch, u);
+    const cid = ensureCustomerId(merged, i);
+    return {
+      ...merged,
+      customerId: cid,
+      userId: cid
+    };
   });
 }
 
@@ -343,18 +441,7 @@ app.post('/api/login', (req, res) => {
 app.post('/api/users', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    const existingList = Array.isArray(db.users) ? db.users : [];
-    db.users = req.body.map((u, i) => {
-      if (!u || typeof u !== 'object') return u;
-      const cid = ensureCustomerId(u, i);
-      const prevMatch = existingList.find(
-        (ex) => ex && normalizeCustomerId(ex.customerId || ex.userId) === cid
-      );
-      return {
-        ...mergeUserFieldsSafe(prevMatch || {}, u),
-        customerId: cid
-      };
-    });
+    db.users = mergeUsersListSafe(db.users, req.body);
     writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
@@ -364,14 +451,16 @@ app.post('/api/users', (req, res) => {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
-  payload.customerId = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
+  const cid = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
+  payload.customerId = cid;
+  payload.userId = cid;
   if (idx > -1) {
     db.users[idx] = mergeUserFieldsSafe(db.users[idx], payload);
   } else {
     db.users.push(mergeUserFieldsSafe({}, payload));
   }
   writeDB(db);
-  res.status(200).json({ success: true, user: payload });
+  res.status(200).json({ success: true, user: idx > -1 ? db.users[idx] : db.users[db.users.length - 1] });
 });
 
 // Update user password / profile (used by Forgot Password & Settings)
@@ -391,6 +480,9 @@ function handleUserUpdate(req, res) {
   if (body.username) updated.username = String(body.username).replace(/^@+/, '').trim();
   if (body.password) updated.password = body.password;
   if (body.photo) updated.photo = body.photo;
+  if (body.dob) updated.dob = body.dob;
+  if (body.age) updated.age = body.age;
+  if (body.gender) updated.gender = body.gender;
   if (body.guardianPin !== undefined) updated.guardianPin = body.guardianPin;
   if (body.accountStatus !== undefined) updated.accountStatus = body.accountStatus;
   if (body.pendingDeletion !== undefined) updated.pendingDeletion = body.pendingDeletion;
@@ -507,9 +599,9 @@ app.get('/api/books', (req, res) => {
 app.post('/api/books', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    db.books = req.body;
+    db.books = deduplicateBooksServer(req.body);
   } else if (req.body && typeof req.body === 'object') {
-    db.books.push(req.body);
+    db.books = deduplicateBooksServer([...(db.books || []), req.body]);
   }
   writeDB(db);
   res.status(200).json({ success: true, count: db.books.length });
@@ -526,8 +618,8 @@ app.post('/api/catalog', (req, res) => {
   const merged = {
     ...db,
     ...incoming,
-    users: Array.isArray(incoming.users) ? incoming.users : db.users,
-    books: Array.isArray(incoming.books) ? incoming.books : db.books,
+    users: Array.isArray(incoming.users) ? mergeUsersListSafe(db.users, incoming.users) : db.users,
+    books: Array.isArray(incoming.books) ? deduplicateBooksServer(incoming.books) : db.books,
     orders: Array.isArray(incoming.orders) ? incoming.orders : db.orders,
     submissions: Array.isArray(incoming.submissions) ? incoming.submissions : db.submissions
   };
