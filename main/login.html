@@ -19,6 +19,52 @@
       padding: 36px 44px !important;
     }
 
+    /* PASSWORD SHOW / HIDE TOGGLE */
+    .password-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .password-field-wrap input {
+      width: 100%;
+      padding-right: 42px !important;
+    }
+
+    .password-field-wrap input::-ms-reveal,
+    .password-field-wrap input::-ms-clear {
+      display: none;
+    }
+
+    .toggle-password-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-muted, #bfa181);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .toggle-password-btn:hover {
+      color: var(--accent-primary, #f5f2eb);
+      background: rgba(140, 98, 57, 0.22);
+    }
+
+    .toggle-password-btn:focus-visible {
+      outline: 1.5px solid var(--accent-primary, #f5f2eb);
+    }
+
     .forgot-trigger-wrap {
       margin-top: 8px;
       margin-bottom: 4px;
@@ -304,7 +350,15 @@
       </div>
       <div class="input-group">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
+        <div class="password-field-wrap">
+          <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
+          <button type="button" class="toggle-password-btn" data-target="password" aria-label="Show password" aria-pressed="false" title="Show password">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="forgot-trigger-wrap">
         <button type="button" class="forgot-link-btn" id="open-forgot-password-btn">Forgot Password?</button>
@@ -406,7 +460,15 @@
         <p class="recovery-sub">Create a new password for your account.</p>
         <div class="input-group">
           <label for="rec-new-pass">New Password</label>
-          <input type="password" id="rec-new-pass" placeholder="Enter a strong password" autocomplete="new-password">
+          <div class="password-field-wrap">
+            <input type="password" id="rec-new-pass" placeholder="Enter a strong password" autocomplete="new-password">
+            <button type="button" class="toggle-password-btn" data-target="rec-new-pass" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
           <ul class="password-checklist">
             <li id="rec-req-length">At least 8 characters</li>
             <li id="rec-req-upper">Upper case letter</li>
@@ -417,7 +479,15 @@
         </div>
         <div class="input-group">
           <label for="rec-confirm-pass">Confirm New Password</label>
-          <input type="password" id="rec-confirm-pass" placeholder="Re-enter new password" autocomplete="new-password">
+          <div class="password-field-wrap">
+            <input type="password" id="rec-confirm-pass" placeholder="Re-enter new password" autocomplete="new-password">
+            <button type="button" class="toggle-password-btn" data-target="rec-confirm-pass" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="rec-reset-error" class="error-msg"></div>
         <div id="rec-reset-success" style="color: #9be894; font-size: 0.84rem; font-weight: 600; margin-top: 6px;"></div>
@@ -430,33 +500,73 @@
   </div>
 
   <script>
+    const EYE_OPEN_SVG =
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>' +
+        '<circle cx="12" cy="12" r="3"></circle>' +
+      '</svg>';
+
+    const EYE_OFF_SVG =
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>' +
+        '<line x1="1" y1="1" x2="23" y2="23"></line>' +
+      '</svg>';
+
+    function setPasswordVisibility(inputId, makeVisible) {
+      const inp = document.getElementById(inputId);
+      const btn = document.querySelector(`.toggle-password-btn[data-target="${inputId}"]`);
+      if (!inp) return;
+      const show = Boolean(makeVisible);
+      inp.type = show ? 'text' : 'password';
+      if (btn) {
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.setAttribute('aria-pressed', String(show));
+        btn.title = show ? 'Hide password' : 'Show password';
+      }
+    }
+
+    document.querySelectorAll('.toggle-password-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const inp = document.getElementById(targetId);
+        if (!inp) return;
+        setPasswordVisibility(targetId, inp.type === 'password');
+      });
+    });
+
     const DELETED_ACCOUNT_NOTICE =
       'Your account has already been deleted. You may sign up again using your information to create a new account.';
 
     function resolveApiBase() {
       if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
-      if (window.location.protocol && window.location.protocol.startsWith('http')) {
-        if (!window.location.port || window.location.port === '3000' || window.location.hostname.endsWith('.onrender.com')) {
-          return window.location.origin;
-        }
-        return `http://${window.location.hostname}:3000`;
+      const host = window.location.hostname;
+      const isLocal =
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        window.location.protocol === 'file:' ||
+        /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+      if (isLocal) {
+        return window.location.port === '3000'
+          ? window.location.origin
+          : `http://${host || 'localhost'}:3000`;
       }
-      return 'http://localhost:3000';
+      return 'https://haraya-aklatan-collection-1.onrender.com';
     }
 
     const DEV_BYPASS_ACCOUNTS = {
       backend: {
-        usernames: ['@dev admin', 'dev admin', 'dev_admin', '@dev_admin', 'dev-admin'],
+        usernames: ['@dev_admin', 'dev_admin', 'dev admin', '@dev admin', 'dev-admin'],
         password: 'password123',
-        displayUser: '@dev admin',
+        displayUser: '@dev_admin',
         customerId: 'DEV-ADMIN',
         role: 'developer',
         redirect: '../backend/developer.html'
       },
       adult: {
-        usernames: ['@dev adult', 'dev adult', 'dev_adult', '@dev_adult', 'dev-adult'],
+        usernames: ['@dev_adult', 'dev_adult', 'dev adult', '@dev adult', 'dev-adult'],
         password: 'password123',
-        displayUser: '@dev adult',
+        displayUser: '@dev_adult',
         customerId: 'DEV-ADULT',
         role: 'customer',
         firstName: 'Dev',
@@ -470,9 +580,9 @@
         redirect: '../frontend/collection.html'
       },
       minor: {
-        usernames: ['@dev minor', 'dev minor', 'dev_minor', '@dev_minor', 'dev-minor'],
+        usernames: ['@dev_minor', 'dev_minor', 'dev minor', '@dev minor', 'dev-minor'],
         password: 'password123',
-        displayUser: '@dev minor',
+        displayUser: '@dev_minor',
         customerId: 'DEV-MINOR',
         role: 'customer',
         firstName: 'Dev',
@@ -486,9 +596,9 @@
         redirect: '../frontend/collection.html'
       },
       minorGuardian: {
-        usernames: ['@dev minor_adult', 'dev minor_adult', '@dev minor adult', 'dev minor adult', 'dev-minor-adult'],
+        usernames: ['@dev_minor_adult', 'dev_minor_adult', '@dev minor adult', 'dev minor adult', 'dev-minor-adult'],
         password: 'password123',
-        displayUser: '@dev minor_adult',
+        displayUser: '@dev_minor_adult',
         customerId: 'DEV-MINOR-ADULT',
         role: 'customer',
         firstName: 'Dev',
@@ -521,7 +631,6 @@
           sessionStorage.setItem('loggedInUser', acct.displayUser);
           sessionStorage.setItem('loggedInRole', acct.role);
           sessionStorage.setItem('loggedInCustomerId', acct.customerId);
-
           if (acct.role === 'customer') {
             sessionStorage.setItem('loggedInFirstName', acct.firstName);
             sessionStorage.setItem('loggedInLastName', acct.lastName);
@@ -531,9 +640,8 @@
             sessionStorage.setItem('ageGroup', acct.ageGroup);
             sessionStorage.setItem('accountChoice', acct.accountChoice);
             sessionStorage.setItem('loggedInAccountType', acct.accountTypeLabel);
-            sessionStorage.setItem('loggedInIdType', acct.idType);
           }
-
+          sessionStorage.setItem('loggedInIdType', acct.idType);
           window.location.href = acct.redirect;
           return true;
         }
@@ -751,7 +859,6 @@
       if (!isNaN(schedMs) && Date.now() >= schedMs) return false;
       const targetId = getRecordCustomerId(merged);
       const normTargetUser = normalizeUsernameLookup(merged.username);
-
       const clearDeletion = (u) => {
         if (!u) return u;
         const uId = getRecordCustomerId(u);
@@ -767,14 +874,12 @@
           isActivated: true
         };
       };
-
       ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
         try {
           const list = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(list)) localStorage.setItem(key, JSON.stringify(list.map(clearDeletion)));
         } catch (e) {}
       });
-
       if (typeof window.getRegisteredUsers === 'function' && typeof window.saveRegisteredUsers === 'function') {
         try {
           const store = window.getRegisteredUsers();
@@ -811,8 +916,8 @@
         ageGroup === 'ADULT'
           ? 'ADULT'
           : choiceNorm === 'MINOR GUARDIAN' || String(merged.idType || '').toLowerCase().includes('guardian')
-          ? 'MINOR_GUARDIAN'
-          : 'MINOR_OWN';
+            ? 'MINOR_GUARDIAN'
+            : 'MINOR_OWN';
       const accountTypeLabel = resolveAccountTypeLabel(accountChoice, ageGroup, merged.idType);
       const earliestSignup = pickEarliestValidTimestamp(
         merged.signupDate,
@@ -836,7 +941,6 @@
         isActivated: true,
         ...(earliestSignup ? { signupDate: earliestSignup, createdAt: earliestSignup } : {})
       };
-
       syncUserRecordLocally(syncedUser);
 
       sessionStorage.setItem('loggedInUser', cleanUsername);
@@ -856,7 +960,6 @@
       sessionStorage.removeItem('temp_userid');
       sessionStorage.removeItem('temp_customerId');
       sessionStorage.removeItem('temp_customer_id');
-
       window.location.href = '../frontend/collection.html';
     }
 
@@ -904,7 +1007,6 @@
           })
         });
         const data = await response.json().catch(() => ({}));
-
         if (response.ok && (data.success || data.user || data.role)) {
           const userObj = data.user || data;
           const isDev =
@@ -924,7 +1026,6 @@
           );
           return;
         }
-
         if (localActive) {
           await completeLoginSession(localActive, localActive);
           return;
@@ -948,7 +1049,10 @@
         UMID: 'UMID (Unified Multi-Purpose ID)'
       };
       const MONTH_CORE = '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)';
-      const MONTH_IDX = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+      const MONTH_IDX = {
+        JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+        JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+      };
 
       let targetAccount = null;
       let isIdentityVerified = false;
@@ -1041,11 +1145,13 @@
         $r('rec-verify-error').innerText = '';
         $r('rec-reset-success').innerText = '';
         $r('rec-reset-error').innerText = '';
-        $r('rec-id-type').value = '';
         $r('rec-preview-wrap').style.display = 'none';
+        $r('rec-id-type').value = '';
         $r('rec-id-file').value = '';
         $r('rec-new-pass').value = '';
         $r('rec-confirm-pass').value = '';
+        setPasswordVisibility('rec-new-pass', false);
+        setPasswordVisibility('rec-confirm-pass', false);
         $r('rec-save-pass-btn').disabled = true;
         $r('rec-save-pass-btn').innerText = 'Save New Password';
         ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special'].forEach((id) => {
@@ -1229,7 +1335,7 @@
           .replace(/P<PHL/g, 'P PHL ')
           .replace(/</g, ' ')
           .replace(/0/g, 'O')
-          .replace(/[1!]/g, 'I')
+          .replace(/[1|!]/g, 'I')
           .replace(/5/g, 'S')
           .replace(/8/g, 'B')
           .replace(/[^A-Z\s]/g, ' ')
@@ -1314,8 +1420,8 @@
           ],
           "Driver's License": [
             [/DRIVER'?S?\s+LICENSE/, 55], [/LAND\s+TRANSPORTATION/, 50], [/DEPARTMENT\s+OF\s+TRANSPORTATION/, 45],
-            [/\bLTO\b/, 40], [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35],
-            [/RESTRICTIONS/, 30], [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
+            [/\bLTO\b/, 40], [/LICENSE\s+NO/, 40], [/AGENCY\s+CODE/, 35], [/RESTRICTIONS/, 30],
+            [/\b[A-Z]\d{2}\s*-\s*\d{2}\s*-\s*\d{6}\b/, 50]
           ],
           UMID: [
             [/UNIFIED\s+MULTI[-\s]?PURPOSE/, 60], [/\bUMID\b/, 50], [/\bCRN\b/, 45],
@@ -1334,7 +1440,7 @@
         if (!input) return null;
         const str = String(input).trim();
         if (!str || /verified/i.test(str)) return null;
-        const iso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        const iso = str.match(/^(\d{4})[-](\d{1,2})[-](\d{1,2})$/);
         if (iso) {
           const dt = new Date(+iso[1], +iso[2] - 1, +iso[3]);
           if (dt.getFullYear() === +iso[1] && dt.getMonth() === +iso[2] - 1 && dt.getDate() === +iso[3]) {
@@ -1348,10 +1454,9 @@
 
       function extractDobFromOcr(rawTexts, idType) {
         const upper = (Array.isArray(rawTexts) ? rawTexts.join('\n') : String(rawTexts || '')).toUpperCase();
-        const text = upper.replace(/[\t]+/g, ' ');
+        const text = upper.replace(/[ \t]+/g, ' ');
         const cands = [];
         let mt;
-
         function add(y, m, d, prio) {
           if (isNaN(y) || isNaN(m) || isNaN(d)) return;
           const dt = new Date(y, m, d);
@@ -1359,7 +1464,6 @@
           if (dt > new Date() || new Date().getFullYear() - y > 115) return;
           cands.push({ y, m, d, prio });
         }
-
         const mrz = upper.replace(/\s+/g, '').match(/P[HMN][L1I]([0-9O]{2})([0-9O]{2})([0-9O]{2})[0-9O][MFX<]/);
         if (mrz) {
           let yy = +mrz[1].replace(/O/g, '0');
@@ -1368,16 +1472,18 @@
           if (yy > cy) yy -= 100;
           add(yy, +mrz[2].replace(/O/g, '0') - 1, +mrz[3].replace(/O/g, '0'), 100);
         }
-
         const rMdy = new RegExp('(?:^|[^A-Z])' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/,]?\\s*(\\d{1,2})\\s*[,./\\-]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
-        while ((mt = rMdy.exec(text))) add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
-
+        while ((mt = rMdy.exec(text))) {
+          add(+mt[3], MONTH_IDX[mt[1].slice(0, 3)], +mt[2], idType === 'PhilSys National ID' ? 80 : 50);
+        }
         const rDmy = new RegExp('(?:^|[^\\d])(\\d{1,2})\\s*[-/.,]?\\s*' + MONTH_CORE + '(?![A-Z])\\.?\\s*[-/.,]?\\s*((?:19|20)\\d{2})(?!\\d)', 'g');
-        while ((mt = rDmy.exec(text))) add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
-
-        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:]\s*(\d{1,2})\s*[/\-.,:]\s*(\d{1,2})(?!\d)/g;
-        while ((mt = rYmd.exec(text))) add(+mt[1], +mt[2] - 1, +mt[3], idType === "Driver's License" || idType === 'UMID' ? 75 : 45);
-
+        while ((mt = rDmy.exec(text))) {
+          add(+mt[3], MONTH_IDX[mt[2].slice(0, 3)], +mt[1], idType === 'Philippine Passport' ? 80 : 50);
+        }
+        const rYmd = /(?:^|[^\d])((?:19|20)\d{2})\s*[/\-.,:|]\s*(\d{1,2})\s*[/\-.,:|]\s*(\d{1,2})(?!\d)/g;
+        while ((mt = rYmd.exec(text))) {
+          add(+mt[1], +mt[2] - 1, +mt[3], idType === "Driver's License" || idType === 'UMID' ? 75 : 45);
+        }
         if (!cands.length) return null;
         cands.sort((a, b) => b.prio - a.prio);
         return cands[0];
@@ -1402,6 +1508,7 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
         if (mode === 'original') return c;
+
         const data = ctx.getImageData(0, 0, w, h);
         const px = data.data;
         const gray = new Uint8ClampedArray(w * h);
@@ -1460,7 +1567,6 @@
           ];
           const texts = [];
           const expectedNames = getExpectedVerificationNames(targetAccount);
-
           for (let i = 0; i < passes.length; i++) {
             if (myToken !== scanToken) return;
             setStatus('', `Scanning ID (${i + 1} of ${passes.length})...`);
@@ -1472,8 +1578,8 @@
             const earlyName = verifyNameInOcr(texts, expectedNames.firstName, expectedNames.lastName);
             if (earlyType === selectedIdType && earlyName.matched) break;
           }
-
           if (myToken !== scanToken) return;
+
           const detectedType = detectIdTypeInOcr(texts);
           if (!detectedType || detectedType !== selectedIdType) {
             setStatus(
@@ -1496,7 +1602,6 @@
             : (targetAccount.dob || '');
           const recordedDobParsed = parseComparableDate(recordedDobRaw);
           const scannedDob = extractDobFromOcr(texts, selectedIdType);
-
           if (recordedDobParsed && scannedDob) {
             const sameDob =
               recordedDobParsed.y === scannedDob.y &&
@@ -1646,13 +1751,11 @@
         camFacing = camFacing === 'environment' ? 'user' : 'environment';
         if (camStream) startRecCamera();
       });
-
       $r('rec-cam-auto').addEventListener('click', () => {
         camAutoScan = !camAutoScan;
         $r('rec-cam-auto').innerText = camAutoScan ? 'Auto-Scan: ON' : 'Auto-Scan: OFF';
         $r('rec-cam-auto').classList.toggle('toggle-on', camAutoScan);
       });
-
       $r('rec-cam-capture').addEventListener('click', async () => {
         const vid = $r('rec-cam-video');
         if (!camStream || !vid.videoWidth) return;
@@ -1672,7 +1775,6 @@
         $r('rec-req-lower').classList.toggle('valid', /[a-z]/.test(val));
         $r('rec-req-number').classList.toggle('valid', /\d/.test(val));
         $r('rec-req-special').classList.toggle('valid', /[^A-Za-z0-9]/.test(val));
-
         const allRulesOk = ['rec-req-length', 'rec-req-upper', 'rec-req-lower', 'rec-req-number', 'rec-req-special']
           .every((id) => $r(id).classList.contains('valid'));
         const matchOk = val.length > 0 && val === $r('rec-confirm-pass').value;
@@ -1694,7 +1796,6 @@
           $r('rec-reset-error').innerText = 'Passwords do not match.';
           return;
         }
-
         const saveBtn = $r('rec-save-pass-btn');
         saveBtn.disabled = true;
         saveBtn.innerText = 'Saving...';
@@ -1720,7 +1821,6 @@
             if (changed) localStorage.setItem(storageKey, JSON.stringify(list));
           } catch (e) {}
         };
-
         updateList('haraya_registered_users');
         updateList('haraya_user_profiles');
 
@@ -1749,9 +1849,9 @@
         const loginIdentifier = targetCustId || String(targetAccount.username || '').replace(/^@+/, '');
         $r('customerId').value = loginIdentifier;
         $r('password').value = '';
+        setPasswordVisibility('password', false);
         $r('login-error').innerText = '';
         $r('rec-reset-success').innerText = 'Password updated! Returning to Log In...';
-
         setTimeout(() => {
           closeRecoveryModal();
           const successEl = $r('login-success');
