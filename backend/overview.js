@@ -1,6 +1,6 @@
 // backend/overview.js
 // Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
-// top-rented titles, and CSV preview + UTF-8 BOM export controls
+// top-rented titles, JSON backup/import, and CSV preview + UTF-8 BOM export controls
 // (Book Collection, Order, Book Feedback, Incident Report, Author Directory).
 (function () {
   const STANDARD_DURATIONS = [
@@ -158,6 +158,19 @@
   }
 
   injectOverviewStyles();
+
+  window.handleOverviewJSONImport = async function (event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file || !window.DEV_COMMON) return;
+    const res = await window.DEV_COMMON.importSystemJSONFile(file);
+    alert(res.message);
+    if (res.ok && typeof window.renderActiveDevTab === 'function') {
+      window.renderActiveDevTab();
+    }
+    if (event && event.target) {
+      event.target.value = '';
+    }
+  };
 
   function safeParseJSON(key, fallback) {
     try {
@@ -665,13 +678,15 @@
     return collected;
   }
 
-  // 3. Book Feedback -> reviews.csv
+  // 3. Book Feedback -> reviews.csv (with dedicated Username and Customer_ID columns)
   function buildReviewsCSVData() {
     const reviews = collectAllFeedbackRecords();
 
     const headers = [
       'Book',
       'Customer',
+      'Username',
+      'Customer_ID',
       'Rating',
       'Feedback_Comment',
       'Date',
@@ -684,12 +699,12 @@
         ? `${r.bookTitle} (${r.bookId})`
         : bookTitle;
 
-      const custParts = [
-        r.customerName || r.fullName || r.customer || '',
-        r.username ? `@${String(r.username).replace(/^@+/, '')}` : '',
-        r.customerId || r.userId || ''
-      ].filter((x) => x !== undefined && x !== null && String(x).trim() !== '');
-      const customerLabel = Array.from(new Set(custParts.map((x) => String(x).trim()))).join(' • ');
+      const customerName = r.customerName || r.fullName || r.customer || '';
+      const rawUsername = r.username || r.userName || r.handle || '';
+      const usernameLabel = rawUsername
+        ? `@${String(rawUsername).replace(/^@+/, '').trim()}`
+        : '';
+      const customerIdLabel = r.customerId || r.userId || r.custId || '';
 
       const rawRating = r.rating ?? r.stars ?? r.score ?? '';
       const ratingNum = parseNumericAmount(rawRating);
@@ -707,7 +722,9 @@
 
       return [
         bookSub,
-        customerLabel,
+        customerName,
+        usernameLabel,
+        customerIdLabel,
         ratingLabel,
         commentText,
         formatDateTimeShort(r.date || r.createdAt || r.submittedAt || r.timestamp || ''),
@@ -946,6 +963,11 @@
       <div class="dev-panel">
         <div class="dev-toolbar">
           <div class="dev-panel-title">Dashboard Overview</div>
+          <div class="dev-toolbar-actions">
+            <button type="button" class="dev-btn primary" onclick="DEV_COMMON.exportSystemJSON()">Export Backup (JSON)</button>
+            <button type="button" class="dev-btn" onclick="document.getElementById('ov-import-json-input').click()">Import JSON</button>
+            <input type="file" id="ov-import-json-input" accept="application/json,.json" style="display:none;" onchange="handleOverviewJSONImport(event)">
+          </div>
         </div>
 
         <div class="ov-kpi-grid">
