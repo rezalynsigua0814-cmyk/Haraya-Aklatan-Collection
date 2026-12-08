@@ -216,12 +216,17 @@ function escapeCustomerHTML(str) {
 }
 
 function escapeCustomerAttr(str) {
+  const AMP = String.fromCharCode(38);
+  const QUOT = String.fromCharCode(34);
+  const APOS = String.fromCharCode(39);
+  const LT = String.fromCharCode(60);
+  const GT = String.fromCharCode(62);
   return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&')
-    .replace(/"/g, '"')
-    .replace(/'/g, ''')
-    .replace(/</g, '<')
-    .replace(/>/g, '>');
+    .replace(/&/g, AMP + 'amp;')
+    .replace(/"/g, AMP + 'quot;')
+    .replace(/'/g, AMP + '#39;')
+    .replace(/</g, AMP + 'lt;')
+    .replace(/>/g, AMP + 'gt;');
 }
 
 function parseCustomerDateMs(rawVal) {
