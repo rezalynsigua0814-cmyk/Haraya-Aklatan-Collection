@@ -2536,6 +2536,16 @@
       modal.classList.add('open');
     };
 
+    function isUserActivelyEditingForm() {
+      if (currentView === 'upload') return true;
+      const activeEl = document.activeElement;
+      if (!activeEl || !activeEl.closest) return false;
+      return (
+        Boolean(activeEl.closest('#dynamic-content')) &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)
+      );
+    }
+
     /* ================= MAIN APP RENDER ================= */
     function renderApp() {
       ensureCatalogBooksLoaded();
@@ -3121,7 +3131,9 @@
 
     window.addEventListener('harayaDataSynced', () => {
       ensureCatalogBooksLoaded();
-      renderApp();
+      if (!isUserActivelyEditingForm()) {
+        renderApp();
+      }
     });
 
     window.addEventListener('storage', (e) => {
@@ -3134,7 +3146,9 @@
             if (typeof closeBookDisplay === 'function') closeBookDisplay();
           }
         }
-        renderApp();
+        if (!isUserActivelyEditingForm()) {
+          renderApp();
+        }
       }
     });
 
@@ -3167,11 +3181,12 @@
       const isTypingInSearch =
         document.activeElement && document.activeElement.id === 'expandable-search-input';
 
-      if (upgraded || ageStatusChanged) {
+      if ((upgraded || ageStatusChanged) && !isUserActivelyEditingForm()) {
         renderApp();
       } else if (
         !isAnyModalOpen &&
         !isTypingInSearch &&
+        !isUserActivelyEditingForm() &&
         (currentView === 'collection' || currentView === 'library' || currentView === 'transactions')
       ) {
         renderApp();
