@@ -3,6 +3,15 @@
 // top-rented titles, and CSV preview + UTF-8 BOM export controls
 // (Book Collection, Order, Book Feedback, Incident Report, Author Directory).
 (function () {
+  const STANDARD_DURATIONS = [
+    '3 Days',
+    '7 Days',
+    '15 Days',
+    '30 Days',
+    '60 Days',
+    '90 Days'
+  ];
+
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
     const style = document.createElement('style');
@@ -173,64 +182,125 @@
     return isFinite(num) ? num : null;
   }
 
-  function extractBookDurationAndPrice(book) {
-    const tiers = book && book.rentalTiers;
-    let duration = book.duration || book.rentalDuration || '7 Days';
-    let priceNum = null;
+  function normalizeDurationLabel(rawDur) {
+    if (rawDur === undefined || rawDur === null) return '';
+    const trimmed = String(rawDur).trim();
+    if (!trimmed) return '';
+    const numMatch = trimmed.match(/(\d+)\s*(?:days?|d)?/i);
+    if (numMatch) {
+      return `${parseInt(numMatch[1], 10)} Days`;
+    }
+    return trimmed;
+  }
 
-    const directCandidates = [
-      book.price,
-      book.rentalPrice,
-      book.rate,
-      book.amount
+  function extractPublishedYear(book) {
+    if (!book || typeof book !== 'object') return '';
+    const candidates = [
+      book.publishedYear,
+      book.published_year,
+      book.yearPublished,
+      book.year,
+      book.publicationYear,
+      book.pubYear,
+      book.releaseYear,
+      book.copyrightYear,
+      book.datePublished
     ];
-    for (const cand of directCandidates) {
-      const parsed = parseNumericAmount(cand);
-      if (parsed !== null) {
-        priceNum = parsed;
-        break;
+    for (const c of candidates) {
+      if (c === undefined || c === null) continue;
+      const str = String(c).trim();
+      if (!str) continue;
+      const yrMatch = str.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
+      if (yrMatch) return yrMatch[1];
+      return str;
+    }
+    return '';
+  }
+
+  function extractBookDurationPrices(book) {
+    const priceByDuration = new Map();
+    const discoveredDurations = [];
+
+    function setDurationPrice(durRaw, amtRaw) {
+      const durLabel = normalizeDurationLabel(durRaw);
+      const amtNum = parseNumericAmount(amtRaw);
+      if (!durLabel || amtNum === null) return;
+      if (!priceByDuration.has(durLabel)) {
+        discoveredDurations.push(durLabel);
       }
+      priceByDuration.set(durLabel, amtNum);
     }
 
-    if (Array.isArray(tiers) && tiers.length > 0) {
-      const first = tiers[0];
-      if (first && typeof first === 'object') {
-        duration = first.duration || first.label || first.days || duration;
-        if (priceNum === null) {
-          priceNum = parseNumericAmount(first.price ?? first.amount ?? first.rate);
+    if (book && typeof book === 'object') {
+      const containerKeys = [
+        'rentalTiers',
+        'tierPrices',
+        'prices',
+        'rentalPrices',
+        'durationPrices',
+        'durations',
+        'rates',
+        'rentalRates',
+        'pricing'
+      ];
+
+      containerKeys.forEach((key) => {
+        const container = book[key];
+        if (!container) return;
+
+        if (Array.isArray(container)) {
+          container.forEach((entry) => {
+            if (!entry) return;
+            if (typeof entry === 'object') {
+              const d = entry.duration ?? entry.label ?? entry.days ?? entry.tier ?? entry.name;
+              const p = entry.price ?? entry.amount ?? entry.rate ?? entry.cost ?? entry.value;
+              setDurationPrice(d, p);
+            }
+          });
+        } else if (typeof container === 'object') {
+          Object.entries(container).forEach(([k, v]) => {
+            if (v && typeof v === 'object') {
+              const d = v.duration ?? v.label ?? v.days ?? k;
+              const p = v.price ?? v.amount ?? v.rate ?? v.cost ?? v.value;
+              setDurationPrice(d, p);
+            } else {
+              setDurationPrice(k, v);
+            }
+          });
         }
-      } else if (priceNum === null) {
-        priceNum = parseNumericAmount(first);
-      }
-    } else if (tiers && typeof tiers === 'object') {
-      const entries = Object.entries(tiers);
-      if (entries.length > 0) {
-        const [tierKey, tierVal] = entries[0];
-        if (!book.duration) duration = tierKey;
-        if (priceNum === null) {
-          if (tierVal && typeof tierVal === 'object') {
-            priceNum = parseNumericAmount(tierVal.price ?? tierVal.amount ?? tierVal.rate);
-          } else {
-            priceNum = parseNumericAmount(tierVal);
-          }
+      });
+
+      Object.entries(book).forEach(([k, v]) => {
+        const m = k.match(/^(?:price|rate|amount|cost)[_\-\s]*(\d+)[_\-\s]*(?:days?|d)?$/i);
+        if (m) {
+          setDurationPrice(`${m[1]} Days`, v);
         }
-      }
+      });
     }
 
-    if (priceNum === null) priceNum = 0;
+    const baseAmount = parseNumericAmount(
+      book?.price ?? book?.rentalPrice ?? book?.rate ?? book?.amount
+    );
+    const activeDuration =
+      normalizeDurationLabel(book?.duration ?? book?.rentalDuration ?? book?.selectedDuration) ||
+      discoveredDurations[0] ||
+      '7 Days';
 
-    const formattedDuration =
-      /day/i.test(String(duration)) || !String(duration).trim()
-        ? String(duration || '7 Days').trim()
-        : `${String(duration).trim()} Days`;
+    if (baseAmount !== null && !priceByDuration.has(activeDuration)) {
+      priceByDuration.set(activeDuration, baseAmount);
+      if (!discoveredDurations.includes(activeDuration)) {
+        discoveredDurations.push(activeDuration);
+      }
+    }
 
     return {
-      duration: formattedDuration,
-      priceFormatted: `₱${priceNum.toFixed(2)}`
+      activeDuration,
+      priceByDuration,
+      discoveredDurations
     };
   }
 
-  // 1. Book Collection -> books.csv
+  // 1. Book Collection -> books.csv (no Author_ID; price for every duration)
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
@@ -241,29 +311,51 @@
           ? booksAlt
           : [];
 
+    const bookEntries = books.map((b) => ({
+      book: b,
+      pubYear: extractPublishedYear(b),
+      ...extractBookDurationPrices(b)
+    }));
+
+    const extraDurations = [];
+    bookEntries.forEach((entry) => {
+      entry.discoveredDurations.forEach((d) => {
+        if (!STANDARD_DURATIONS.includes(d) && !extraDurations.includes(d)) {
+          extraDurations.push(d);
+        }
+      });
+    });
+
+    const allDurationCols = [...STANDARD_DURATIONS, ...extraDurations];
+    const durationPriceHeaders = allDurationCols.map((d) => `Price (${d})`);
+
     const headers = [
       'Book_ID',
       'Book_Title',
       'Genre',
       'Author',
-      'Author_ID',
       'Published_Year',
       'Duration',
-      'Price',
+      ...durationPriceHeaders,
       'Target_Audience'
     ];
 
-    const rows = books.map((b) => {
-      const { duration, priceFormatted } = extractBookDurationAndPrice(b);
+    const rows = bookEntries.map(({ book: b, pubYear, activeDuration, priceByDuration }) => {
+      const perDurationCells = allDurationCols.map((dur) => {
+        if (priceByDuration.has(dur)) {
+          return `₱${priceByDuration.get(dur).toFixed(2)}`;
+        }
+        return '—';
+      });
+
       return [
         b.bookId || b.id || '',
         b.title || b.bookTitle || '',
         b.genre || b.category || '',
         b.author || b.authorName || '',
-        b.authorId || '',
-        b.publishedYear || b.year || b.publicationYear || '',
-        duration,
-        priceFormatted,
+        pubYear,
+        activeDuration,
+        ...perDurationCells,
         b.targetAudience || b.ageRating || 'ALL AGE'
       ];
     });
