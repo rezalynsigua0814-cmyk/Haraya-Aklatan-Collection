@@ -12,9 +12,11 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
   style.id = 'backend-customer-modal-styles';
   style.textContent = `
     .dev-modal-card {
-      width: min(960px, 94vw);
-      max-width: 960px;
-      max-height: 92vh;
+      width: min(1040px, 96vw);
+      max-width: 1040px;
+      max-height: 94vh;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-brown) rgba(18, 14, 11, 0.95);
     }
     .dev-modal-card:has(.cust-modal-hero) {
       width: min(1140px, 94vw);
@@ -217,6 +219,14 @@ function escapeCustomerAttr(str) {
     .replace(/>/g, AMP + 'gt;');
 }
 
+function stripSensitiveCredentials(rec) {
+  if (!rec || typeof rec !== 'object') return {};
+  const copy = Object.assign({}, rec);
+  delete copy.password;
+  delete copy.guardianPin;
+  return copy;
+}
+
 function parseCustomerDateMs(rawVal) {
   if (!rawVal) return NaN;
   if (typeof rawVal === 'number') return isNaN(rawVal) ? NaN : rawVal;
@@ -252,8 +262,8 @@ function extractCustomerIdNumber(rawId) {
 
 function formatExactSignUpDateTime(rawVal) {
   const ms = parseCustomerDateMs(rawVal);
-  if (isNaN(ms)) return 'N/A';
-  return new Date(ms).toLocaleString('en-PH', {
+  const targetDate = !isNaN(ms) ? new Date(ms) : new Date();
+  return targetDate.toLocaleString('en-PH', {
     timeZone: 'Asia/Manila',
     month: 'short',
     day: 'numeric',
@@ -387,8 +397,18 @@ function extractMinorDetails(c) {
 
 function persistPermanentUserRecord(record) {
   if (!record) return;
-  const normId = String(record.customerId || record.userId || '').trim().toUpperCase();
-  const normUser = String(record.username || '')
+  const safeRecord = stripSensitiveCredentials(record);
+  const realtimeIso = new Date().toISOString();
+  const resolvedSignupIso =
+    !isNaN(parseCustomerDateMs(safeRecord.signupDate || safeRecord.createdAt))
+      ? new Date(parseCustomerDateMs(safeRecord.signupDate || safeRecord.createdAt)).toISOString()
+      : realtimeIso;
+
+  safeRecord.signupDate = resolvedSignupIso;
+  safeRecord.createdAt = resolvedSignupIso;
+
+  const normId = String(safeRecord.customerId || safeRecord.userId || '').trim().toUpperCase();
+  const normUser = String(safeRecord.username || '')
     .replace(/^@+/, '')
     .replace(/_/g, ' ')
     .trim()
@@ -411,16 +431,16 @@ function persistPermanentUserRecord(record) {
       if (!Array.isArray(list)) return;
       let found = false;
       const next = list.map((u) => {
-        if (!matchesRec(u)) return u;
+        if (!matchesRec(u)) return stripSensitiveCredentials(u);
         found = true;
-        return {
+        return stripSensitiveCredentials({
           ...u,
-          ...record,
-          accountHistory: mergeAccountHistoryLists(u.accountHistory, record.accountHistory)
-        };
+          ...safeRecord,
+          accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
+        });
       });
       if (!found && (normId || normUser)) {
-        next.push(record);
+        next.push(safeRecord);
       }
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (e) {}
@@ -432,16 +452,16 @@ function persistPermanentUserRecord(record) {
       if (Array.isArray(store)) {
         let found = false;
         const nextStore = store.map((u) => {
-          if (!matchesRec(u)) return u;
+          if (!matchesRec(u)) return stripSensitiveCredentials(u);
           found = true;
-          return {
+          return stripSensitiveCredentials({
             ...u,
-            ...record,
-            accountHistory: mergeAccountHistoryLists(u.accountHistory, record.accountHistory)
-          };
+            ...safeRecord,
+            accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
+          });
         });
         if (!found && (normId || normUser)) {
-          nextStore.push(record);
+          nextStore.push(safeRecord);
         }
         saveRegisteredUsers(nextStore);
       }
@@ -453,10 +473,44 @@ function persistPermanentUserRecord(record) {
     fetch(`${apiBase}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(record)
+      body: JSON.stringify(safeRecord)
     }).catch(() => {});
   } catch (e) {}
 }
+
+window.saveSignUpToCustomerBackend = function (signUpPayload) {
+  if (!signUpPayload || typeof signUpPayload !== 'object') return null;
+  const nowIso = new Date().toISOString();
+  const cleanUser = String(signUpPayload.username || '').replace(/^@+/, '').trim();
+  const fn = String(signUpPayload.firstName || '').trim();
+  const ln = String(signUpPayload.lastName || '').trim();
+  const fullName = String(signUpPayload.fullName || `${fn} ${ln}`.trim() || cleanUser).trim();
+  const dob = String(signUpPayload.dob || signUpPayload.dateOfBirth || signUpPayload.birthDate || '').trim();
+  const computedAge = computeAgeYearsFromDOB(dob);
+  const ageVal =
+    computedAge !== null
+      ? String(computedAge)
+      : String(signUpPayload.age ?? '').trim();
+
+  const record = stripSensitiveCredentials({
+    ...signUpPayload,
+    customerId: String(signUpPayload.customerId || signUpPayload.userId || '').trim(),
+    username: cleanUser,
+    firstName: fn,
+    lastName: ln,
+    fullName: fullName,
+    customerName: fullName,
+    dob: dob,
+    age: ageVal,
+    signupDate: nowIso,
+    createdAt: nowIso,
+    isActivated: true,
+    accountStatus: 'ACTIVATED'
+  });
+
+  persistPermanentUserRecord(record);
+  return record;
+};
 
 function persistAutoUpgradedAdultRecord(upgradedRec) {
   persistPermanentUserRecord({
@@ -593,24 +647,25 @@ window.getAllRegisteredCustomers = function () {
 
   function upsertCustomerRecord(u, options = {}) {
     if (!u) return;
+    const cleanU = stripSensitiveCredentials(u);
     const fromActivity = Boolean(options.fromActivity);
     const fromDeactivatedArchive = Boolean(options.fromDeactivatedArchive);
     const archiveIndex = options.archiveIndex || 0;
 
-    const rawUser = String(u.username || '').trim();
-    const rawCustId = String(u.customerId || u.userId || '').trim();
+    const rawUser = String(cleanU.username || '').trim();
+    const rawCustId = String(cleanU.customerId || cleanU.userId || '').trim();
     if (!rawUser && !rawCustId) return;
-    if (rawUser.startsWith('@dev') || String(u.role || '').toLowerCase() === 'developer') return;
+    if (rawUser.startsWith('@dev') || String(cleanU.role || '').toLowerCase() === 'developer') return;
 
     const normUser = rawUser.replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
     const normId = rawCustId.toUpperCase();
     const incomingHasRealId = isRealCustomerId(normId);
-    const incomingIsInactive = fromDeactivatedArchive || isRecordMarkedInactive(u);
+    const incomingIsInactive = fromDeactivatedArchive || isRecordMarkedInactive(cleanU);
 
     let matchKey = incomingHasRealId
       ? `ID:${normId}`
       : fromDeactivatedArchive
-        ? `ARCHIVED:${normUser || 'USER'}:${u.deletedAt || u.deactivatedAt || archiveIndex}`
+        ? `ARCHIVED:${normUser || 'USER'}:${cleanU.deletedAt || cleanU.deactivatedAt || archiveIndex}`
         : normUser || normId;
 
     for (const [k, v] of mergedMap.entries()) {
@@ -632,10 +687,10 @@ window.getAllRegisteredCustomers = function () {
       }
     }
 
-    const existing = mergedMap.get(matchKey) || {};
-    let fn = u.firstName || existing.firstName || '';
-    let ln = u.lastName || existing.lastName || '';
-    const full = u.fullName || u.customerName || existing.fullName || existing.customerName || '';
+    const existing = stripSensitiveCredentials(mergedMap.get(matchKey) || {});
+    let fn = cleanU.firstName || existing.firstName || '';
+    let ln = cleanU.lastName || existing.lastName || '';
+    const full = cleanU.fullName || cleanU.customerName || existing.fullName || existing.customerName || '';
 
     if (!fn && !ln && full && full !== 'Verified Customer' && full !== 'Customer') {
       const parts = String(full).trim().split(/\s+/);
@@ -644,10 +699,10 @@ window.getAllRegisteredCustomers = function () {
     }
 
     const existingRawDate = existing.signupDate || existing.createdAt;
-    const incomingRawDate = u.signupDate || u.createdAt;
+    const incomingRawDate = cleanU.signupDate || cleanU.createdAt;
     const existingMs = parseCustomerDateMs(existingRawDate);
     const incomingMs = parseCustomerDateMs(incomingRawDate);
-    let resolvedIso = existingRawDate;
+    let resolvedIso = !isNaN(existingMs) ? new Date(existingMs).toISOString() : new Date().toISOString();
 
     if (!isNaN(incomingMs)) {
       if (isNaN(existingMs) || !fromActivity) {
@@ -655,8 +710,8 @@ window.getAllRegisteredCustomers = function () {
       }
     }
 
-    const incomingDob = String(u.dob || '').trim();
-    const existingDob = String(existing.dob || '').trim();
+    const incomingDob = String(cleanU.dob || cleanU.dateOfBirth || cleanU.birthDate || '').trim();
+    const existingDob = String(existing.dob || existing.dateOfBirth || existing.birthDate || '').trim();
     const resolvedDob =
       (incomingDob && !/^verified\s*dob$/i.test(incomingDob) ? incomingDob : '') ||
       (existingDob && !/^verified\s*dob$/i.test(existingDob) ? existingDob : '') ||
@@ -664,9 +719,11 @@ window.getAllRegisteredCustomers = function () {
       existingDob ||
       '';
 
-    const incomingAge = String(u.age ?? '').trim();
+    const incomingAge = String(cleanU.age ?? '').trim();
     const existingAge = String(existing.age ?? '').trim();
+    const computedAge = computeAgeYearsFromDOB(resolvedDob);
     const resolvedAge =
+      (computedAge !== null ? String(computedAge) : '') ||
       (incomingAge && !/^n\/a$/i.test(incomingAge) ? incomingAge : '') ||
       (existingAge && !/^n\/a$/i.test(existingAge) ? existingAge : '') ||
       incomingAge ||
@@ -674,40 +731,42 @@ window.getAllRegisteredCustomers = function () {
       '';
 
     const cleanIncoming = Object.fromEntries(
-      Object.entries(u).filter(([, val]) => val !== undefined && val !== '' && val !== null)
+      Object.entries(cleanU).filter(([, val]) => val !== undefined && val !== '' && val !== null)
     );
     const mergedGuardian =
-      existing.guardian || u.guardian
-        ? Object.assign({}, existing.guardian || {}, u.guardian || {})
+      existing.guardian || cleanU.guardian
+        ? stripSensitiveCredentials(Object.assign({}, existing.guardian || {}, cleanU.guardian || {}))
         : undefined;
     const mergedMinor =
-      existing.minor || u.minor
-        ? Object.assign({}, existing.minor || {}, u.minor || {})
+      existing.minor || cleanU.minor
+        ? stripSensitiveCredentials(Object.assign({}, existing.minor || {}, cleanU.minor || {}))
         : undefined;
-    const mergedHistory = mergeAccountHistoryLists(existing.accountHistory, u.accountHistory);
+    const mergedHistory = mergeAccountHistoryLists(existing.accountHistory, cleanU.accountHistory);
 
     const combinedName = `${fn} ${ln}`.trim() || full || rawUser;
     const finalInactive = isRecordMarkedInactive(existing) || incomingIsInactive;
 
-    const mergedRecord = Object.assign({}, existing, cleanIncoming, {
-      _recordKey: matchKey,
-      customerId: (incomingHasRealId ? rawCustId : '') || existing.customerId || existing.userId || rawCustId || 'CUST-001',
-      username: rawUser.replace(/^@+/, '') || existing.username || rawCustId,
-      firstName: fn,
-      lastName: ln,
-      fullName: combinedName,
-      customerName: combinedName,
-      dob: resolvedDob,
-      age: resolvedAge,
-      signupDate: resolvedIso,
-      createdAt: resolvedIso,
-      isActivated: finalInactive ? false : true,
-      accountStatus: finalInactive ? 'NOT_ACTIVATED' : 'ACTIVATED',
-      deactivatedAt: finalInactive
-        ? (u.deactivatedAt || u.deletedAt || existing.deactivatedAt || existing.deletedAt || '')
-        : '',
-      accountHistory: mergedHistory
-    });
+    const mergedRecord = stripSensitiveCredentials(
+      Object.assign({}, existing, cleanIncoming, {
+        _recordKey: matchKey,
+        customerId: (incomingHasRealId ? rawCustId : '') || existing.customerId || existing.userId || rawCustId || 'CUST-001',
+        username: rawUser.replace(/^@+/, '') || existing.username || rawCustId,
+        firstName: fn,
+        lastName: ln,
+        fullName: combinedName,
+        customerName: combinedName,
+        dob: resolvedDob,
+        age: resolvedAge,
+        signupDate: resolvedIso,
+        createdAt: resolvedIso,
+        isActivated: finalInactive ? false : true,
+        accountStatus: finalInactive ? 'NOT_ACTIVATED' : 'ACTIVATED',
+        deactivatedAt: finalInactive
+          ? (cleanU.deactivatedAt || cleanU.deletedAt || existing.deactivatedAt || existing.deletedAt || '')
+          : '',
+        accountHistory: mergedHistory
+      })
+    );
 
     if (mergedGuardian) mergedRecord.guardian = mergedGuardian;
     if (mergedMinor) mergedRecord.minor = mergedMinor;
