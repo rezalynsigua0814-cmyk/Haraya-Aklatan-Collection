@@ -217,10 +217,6 @@ function escapeCustomerHTML(str) {
 
 function escapeCustomerAttr(str) {
   const AMP = String.fromCharCode(38);
-  const QUOT = String.fromCharCode(34);
-  const APOS = String.fromCharCode(39);
-  const LT = String.fromCharCode(60);
-  const GT = String.fromCharCode(62);
   return String(str === undefined || str === null ? '' : str)
     .replace(/&/g, AMP + 'amp;')
     .replace(/"/g, AMP + 'quot;')
@@ -511,6 +507,7 @@ window.resolveCustomerActivationStatus = function (c) {
   }
 
   let nextAnniversaryDate = null;
+  let diffDays = null;
   let expiredPastGrace = false;
   let inGracePeriod = false;
 
@@ -523,7 +520,7 @@ window.resolveCustomerActivationStatus = function (c) {
       59,
       59
     );
-    const diffDays = Math.ceil((nextAnniversaryDate.getTime() - Date.now()) / DAY_MS);
+    diffDays = Math.ceil((nextAnniversaryDate.getTime() - Date.now()) / DAY_MS);
     expiredPastGrace = diffDays < -3;
     inGracePeriod = diffDays < 0 && diffDays >= -3;
   }
@@ -619,7 +616,7 @@ window.getAllRegisteredCustomers = function () {
       if (incomingHasRealId && existingHasRealId && normId !== existingNormId) continue;
       if (fromDeactivatedArchive && !existingIsInactive) continue;
       if (!fromActivity && !incomingIsInactive && existingIsInactive) continue;
-      if (normUser && existingNormUser === normUser) {
+      if (!incomingHasRealId && !existingHasRealId && normUser && existingNormUser === normUser) {
         matchKey = k;
         break;
       }
@@ -643,11 +640,28 @@ window.getAllRegisteredCustomers = function () {
     let resolvedIso = existingRawDate;
 
     if (!isNaN(incomingMs)) {
-      if (isNaN(existingMs)) resolvedIso = new Date(incomingMs).toISOString();
-      else if (!fromActivity || incomingMs < existingMs) {
-        resolvedIso = new Date(Math.min(existingMs, incomingMs)).toISOString();
+      if (isNaN(existingMs) || !fromActivity) {
+        resolvedIso = new Date(incomingMs).toISOString();
       }
     }
+
+    const incomingDob = String(u.dob || '').trim();
+    const existingDob = String(existing.dob || '').trim();
+    const resolvedDob =
+      (incomingDob && !/^verified\s*dob$/i.test(incomingDob) ? incomingDob : '') ||
+      (existingDob && !/^verified\s*dob$/i.test(existingDob) ? existingDob : '') ||
+      incomingDob ||
+      existingDob ||
+      '';
+
+    const incomingAge = String(u.age ?? '').trim();
+    const existingAge = String(existing.age ?? '').trim();
+    const resolvedAge =
+      (incomingAge && !/^n\/a$/i.test(incomingAge) ? incomingAge : '') ||
+      (existingAge && !/^n\/a$/i.test(existingAge) ? existingAge : '') ||
+      incomingAge ||
+      existingAge ||
+      '';
 
     const cleanIncoming = Object.fromEntries(
       Object.entries(u).filter(([, val]) => val !== undefined && val !== '' && val !== null)
@@ -673,6 +687,8 @@ window.getAllRegisteredCustomers = function () {
       lastName: ln,
       fullName: combinedName,
       customerName: combinedName,
+      dob: resolvedDob,
+      age: resolvedAge,
       signupDate: resolvedIso,
       createdAt: resolvedIso,
       isActivated: finalInactive ? false : true,
