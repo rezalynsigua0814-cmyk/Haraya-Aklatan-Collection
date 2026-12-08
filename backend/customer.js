@@ -2,8 +2,6 @@
 // Permanent Customer Database (No Manual Deletion)
 // Preserves all Activated and Not Activated customer records, including
 // separate rows when a customer re-registers with a new Customer ID.
-// Separates fixed registration columns (left) from mutable Account Type,
-// Account Status, and View Actions (right) with a balanced vertical divider.
 
 let customerSearchQuery = '';
 let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
@@ -87,7 +85,6 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
     .dev-table td.cust-mutable-col { background: rgba(28, 21, 16, 0.28); }
     .dev-table tr:hover td.cust-mutable-col { background: rgba(48, 36, 28, 0.55); }
 
-    /* CUSTOMER PROFILE MODAL — WIDE 2-COLUMN DASHBOARD LAYOUT */
     .cust-modal-hero {
       display: flex;
       justify-content: space-between;
@@ -100,12 +97,7 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       padding: 14px 18px;
       margin-bottom: 14px;
     }
-    .cust-hero-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
+    .cust-hero-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .cust-hero-avatar {
       width: 50px;
       height: 50px;
@@ -119,12 +111,7 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       overflow: hidden;
       flex-shrink: 0;
     }
-    .cust-hero-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .cust-hero-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cust-hero-identity { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .cust-hero-name { font-size: 1.2rem; font-weight: 700; color: var(--text-cream); line-height: 1.2; }
     .cust-hero-sub {
@@ -144,9 +131,6 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       flex-wrap: wrap;
       gap: 8px;
     }
-    @media (max-width: 680px) {
-      .cust-hero-badges { justify-content: flex-start; }
-    }
 
     .cust-sections-grid {
       display: grid;
@@ -155,14 +139,8 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       margin-bottom: 14px;
       align-items: stretch;
     }
-    .cust-sections-grid .cust-info-section {
-      margin-bottom: 0;
-    }
-    @media (max-width: 820px) {
-      .cust-sections-grid {
-        grid-template-columns: 1fr;
-      }
-    }
+    .cust-sections-grid .cust-info-section { margin-bottom: 0; }
+    @media (max-width: 820px) { .cust-sections-grid { grid-template-columns: 1fr; } }
 
     .cust-info-section {
       background: rgba(20, 16, 13, 0.95);
@@ -197,9 +175,7 @@ let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px 10px;
     }
-    @media (max-width: 520px) {
-      .cust-info-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 520px) { .cust-info-grid { grid-template-columns: 1fr; } }
 
     .cust-info-item {
       background: rgba(13, 10, 9, 0.85);
@@ -272,9 +248,7 @@ function computeAgeYearsFromDOB(dobStr) {
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-    age--;
-  }
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
   return age;
 }
 
@@ -317,7 +291,7 @@ function mergeAccountHistoryLists(existingHist, incomingHist) {
   const unique = [];
   combined.forEach((h) => {
     if (!h || typeof h !== 'object') return;
-    const sig = `${h.timestamp || ''}|${h.from || ''}|${h.to || ''}|${h.reason || ''}`;
+    const sig = [h.timestamp || '', h.from || '', h.to || '', h.reason || ''].join('|');
     if (seen.has(sig)) return;
     seen.add(sig);
     unique.push(h);
@@ -338,19 +312,10 @@ function formatBackendAccountType(c) {
     c.ageGroup || (!isNaN(ageNum) && ageNum < 18 ? 'MINOR' : 'ADULT')
   ).toUpperCase();
 
-  if (
-    choice === 'MINOR GUARDIAN' ||
-    explicitType.toLowerCase().includes('guardian') ||
-    idType.includes('guardian')
-  ) {
+  if (choice === 'MINOR GUARDIAN' || explicitType.toLowerCase().includes('guardian') || idType.includes('guardian')) {
     return "MINOR + Guardian's Credentials";
   }
-  if (
-    choice === 'MINOR OWN' ||
-    choice === 'MINOR' ||
-    ageGroup === 'MINOR' ||
-    (!isNaN(ageNum) && ageNum < 18)
-  ) {
+  if (choice === 'MINOR OWN' || choice === 'MINOR' || ageGroup === 'MINOR' || (!isNaN(ageNum) && ageNum < 18)) {
     return 'MINOR';
   }
   if (choice === 'ADULT' || explicitUpper === 'ADULT') {
@@ -366,9 +331,7 @@ function extractGuardianDetails(c) {
   let lastName = String(gObj.lastName || c.guardianLastName || '').trim();
   let fullName = String(gObj.fullName || c.guardianFullName || '').trim();
 
-  if (!fullName && (firstName || lastName)) {
-    fullName = `${firstName} ${lastName}`.trim();
-  }
+  if (!fullName && (firstName || lastName)) fullName = `${firstName} ${lastName}`.trim();
   if ((!firstName || !lastName) && fullName) {
     const parts = fullName.split(/\s+/);
     if (!firstName) firstName = parts[0] || '';
@@ -384,10 +347,7 @@ function extractGuardianDetails(c) {
     idType = String(c.idType).replace(/^guardian'?s\s+/i, '').trim() || String(c.idType);
   }
 
-  const hasAnyGuardianField = Boolean(
-    firstName || lastName || fullName || gender || dob || age || idType
-  );
-  if (!hasAnyGuardianField) return null;
+  if (!firstName && !lastName && !fullName && !gender && !dob && !age && !idType) return null;
 
   return {
     firstName: firstName || 'N/A',
@@ -407,9 +367,7 @@ function extractMinorDetails(c) {
   let lastName = String(mObj.lastName || c.minorLastName || '').trim();
   let fullName = String(mObj.fullName || c.minorFullName || '').trim();
 
-  if (!fullName && (firstName || lastName)) {
-    fullName = `${firstName} ${lastName}`.trim();
-  }
+  if (!fullName && (firstName || lastName)) fullName = `${firstName} ${lastName}`.trim();
   if ((!firstName || !lastName) && fullName) {
     const parts = fullName.split(/\s+/);
     if (!firstName) firstName = parts[0] || '';
@@ -421,8 +379,7 @@ function extractMinorDetails(c) {
   const liveAge = computeAgeYearsFromDOB(dob);
   const rawAge = liveAge !== null ? String(liveAge) : String(mObj.age || c.minorAge || '').trim();
 
-  const hasAnyMinorField = Boolean(firstName || lastName || fullName || gender || dob || rawAge);
-  if (!hasAnyMinorField) return null;
+  if (!firstName && !lastName && !fullName && !gender && !dob && !rawAge) return null;
 
   return {
     firstName: firstName || 'N/A',
@@ -437,13 +394,21 @@ function extractMinorDetails(c) {
 
 function persistAutoUpgradedAdultRecord(upgradedRec) {
   const normId = String(upgradedRec.customerId || upgradedRec.userId || '').trim().toUpperCase();
-  const normUser = String(upgradedRec.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
+  const normUser = String(upgradedRec.username || '')
+    .replace(/^@+/, '')
+    .replace(/_/g, ' ')
+    .trim()
+    .toLowerCase();
 
   const matchesRec = (u) => {
     if (!u) return false;
     const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
-    const uUser = String(u.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
-    return (normId && uId === normId) || (normUser && uUser === normUser);
+    const uUser = String(u.username || '')
+      .replace(/^@+/, '')
+      .replace(/_/g, ' ')
+      .trim()
+      .toLowerCase();
+    return Boolean((normId && uId === normId) || (normUser && uUser === normUser));
   };
 
   ['haraya_registered_users', 'haraya_user_profiles'].forEach((storageKey) => {
@@ -541,7 +506,6 @@ window.resolveCustomerActivationStatus = function (c) {
   }
 
   let nextAnniversaryDate = null;
-  let diffDays = null;
   let expiredPastGrace = false;
   let inGracePeriod = false;
 
@@ -554,7 +518,7 @@ window.resolveCustomerActivationStatus = function (c) {
       59,
       59
     );
-    diffDays = Math.ceil((nextAnniversaryDate.getTime() - Date.now()) / DAY_MS);
+    const diffDays = Math.ceil((nextAnniversaryDate.getTime() - Date.now()) / DAY_MS);
     expiredPastGrace = diffDays < -3;
     inGracePeriod = diffDays < 0 && diffDays >= -3;
   }
@@ -647,9 +611,7 @@ window.getAllRegisteredCustomers = function () {
         matchKey = k;
         break;
       }
-      if (incomingHasRealId && existingHasRealId && normId !== existingNormId) {
-        continue;
-      }
+      if (incomingHasRealId && existingHasRealId && normId !== existingNormId) continue;
       if (fromDeactivatedArchive && !existingIsInactive) continue;
       if (!fromActivity && !incomingIsInactive && existingIsInactive) continue;
       if (normUser && existingNormUser === normUser) {
@@ -676,9 +638,8 @@ window.getAllRegisteredCustomers = function () {
     let resolvedIso = existingRawDate;
 
     if (!isNaN(incomingMs)) {
-      if (isNaN(existingMs)) {
-        resolvedIso = new Date(incomingMs).toISOString();
-      } else if (!fromActivity || incomingMs < existingMs) {
+      if (isNaN(existingMs)) resolvedIso = new Date(incomingMs).toISOString();
+      else if (!fromActivity || incomingMs < existingMs) {
         resolvedIso = new Date(Math.min(existingMs, incomingMs)).toISOString();
       }
     }
@@ -722,9 +683,7 @@ window.getAllRegisteredCustomers = function () {
     mergedMap.set(matchKey, mergedRecord);
   }
 
-  if (Array.isArray(storeUsers)) {
-    storeUsers.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
-  }
+  if (Array.isArray(storeUsers)) storeUsers.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
   localReg.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
   localProf.forEach((u) => upsertCustomerRecord(u, { fromActivity: false }));
 
