@@ -1,5 +1,7 @@
 // backend/authors.js
 // Authors Directory with Clickable Book Count per Author
+// Rule: Only authors with at least 1 book in Book Collection appear here;
+// 0-book authors are removed, and Author IDs (AUTH-###) follow addition order.
 
 let authorSearchQuery = '';
 
@@ -19,18 +21,66 @@ function escapeAuthorAttr(str) {
     .replace(/>/g, AMP + 'gt;');
 }
 
+function parseAuthorNumericId(rawId) {
+  const m = String(rawId || '').match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function parseAuthorBookNumericId(book, fallbackIdx = 0) {
+  if (!book) return fallbackIdx + 1;
+  const m = String(book.bookId || '').match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) return n;
+  }
+  const idNum = parseInt(String(book.id || ''), 10);
+  if (!isNaN(idNum) && idNum > 0) return idNum;
+  return fallbackIdx + 1;
+}
+
+function formatAuthorBookId(book, fallbackIdx = 0) {
+  const num = parseAuthorBookNumericId(book, fallbackIdx);
+  return `BK-${String(num).padStart(3, '0')}`;
+}
+
+function formatAuthorBookGenres(book) {
+  if (!book) return 'General';
+  if (Array.isArray(book.genres) && book.genres.length > 0) {
+    return book.genres.filter(Boolean).join(', ');
+  }
+  return String(book.genre || book.category || 'General');
+}
+
 function getAllCatalogBooksForAuthors() {
-  if (typeof getCatalog === 'function') {
-    const list = getCatalog();
-    if (Array.isArray(list) && list.length) return list;
+  if (typeof window.getAllBackendBooks === 'function') {
+    const list = window.getAllBackendBooks();
+    if (Array.isArray(list)) return list;
   }
   try {
-    const raw = localStorage.getItem('haraya_catalog_data') || localStorage.getItem('haraya_books') || '[]';
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
+    const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  if (typeof getCatalog === 'function') {
+    const list = getCatalog();
+    if (Array.isArray(list)) return list;
   }
+  return [];
+}
+
+function getStoredAuthorsRaw() {
+  const fromStore = typeof getAuthors === 'function' ? getAuthors() : [];
+  let fromLocal = [];
+  try {
+    const raw = localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]';
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) fromLocal = parsed;
+  } catch (e) {}
+
+  if (Array.isArray(fromLocal) && fromLocal.length > 0) return fromLocal;
+  return Array.isArray(fromStore) ? fromStore : [];
 }
 
 function getAuthorProfilesMap() {
@@ -52,70 +102,188 @@ function saveAuthorProfilesMap(mapObj) {
 function getBooksForAuthorName(authorName) {
   const target = String(authorName || '').trim().toLowerCase();
   if (!target) return [];
-  return getAllCatalogBooksForAuthors().filter(
-    (b) => b && String(b.author || '').trim().toLowerCase() === target
+  return getAllCatalogBooksForAuthors()
+    .filter((b) => b && String(b.author || '').trim().toLowerCase() === target)
+    .sort((a, b) => parseAuthorBookNumericId(b) - parseAuthorBookNumericId(a));
+}
+
+function persistPrunedAuthorsIfChanged(prunedStoredRecords) {
+  const normalizedNext = JSON.stringify(
+    prunedStoredRecords.map((a) => ({
+      authorId: a.authorId,
+      fullName: a.fullName,
+      books: a.books
+    }))
   );
+  const currentLocal = getStoredAuthorsRaw();
+  const normalizedCurrent = JSON.stringify(
+    currentLocal.map((a) => ({
+      authorId: String((a && a.authorId) || ''),
+      fullName: String((a && (a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`)) || '').trim(),
+      books: Array.isArray(a && a.books) ? a.books : []
+    }))
+  );
+
+  if (normalizedNext === normalizedCurrent) return;
+
+  try {
+    localStorage.setItem('haraya_authors_data', JSON.stringify(prunedStoredRecords));
+    localStorage.setItem('haraya_authors', JSON.stringify(prunedStoredRecords));
+  } catch (e) {}
+
+  if (typeof saveAuthors === 'function') {
+    Promise.resolve(saveAuthors(prunedStoredRecords)).catch(() => {});
+  }
 }
 
 function buildAuthorsDirectoryList() {
   const books = getAllCatalogBooksForAuthors();
-  const dbAuthors = typeof getAuthors === 'function' ? getAuthors() : [];
+  const dbAuthors = getStoredAuthorsRaw();
   const profiles = getAuthorProfilesMap();
-  const byName = new Map();
-  let seq = 1;
 
-  const ensureEntry = (rawName, extra = {}) => {
-    const cleanName = String(rawName || '').trim();
-    if (!cleanName) return null;
+  // Sort books in ascending upload order so newly discovered authors get IDs in order added
+  const sortedBooksAsc = [...books].sort(
+    (a, b) => parseAuthorBookNumericId(a) - parseAuthorBookNumericId(b)
+  );
+
+  const booksByAuthorKey = new Map();
+  sortedBooksAsc.forEach((b) => {
+    if (!b || !b.author) return;
+    const cleanName = String(b.author).trim();
+    if (!cleanName) return;
     const key = cleanName.toLowerCase();
-    if (!byName.has(key)) {
-      const prof = profiles[key] || {};
-      const authorId =
-        String(extra.authorId || extra.id || prof.authorId || '').trim() ||
-        `AUTH-${String(seq).padStart(3, '0')}`;
-      seq++;
-      byName.set(key, {
-        authorId,
-        name: cleanName,
-        era: String(prof.era || extra.era || '').trim(),
-        genreHint: String(extra.genre || extra.category || '').trim(),
-        bio: String(prof.bio || extra.bio || '').trim(),
-        featured: Boolean(prof.featured ?? extra.featured),
-        books: []
-      });
+    if (!booksByAuthorKey.has(key)) {
+      booksByAuthorKey.set(key, { displayName: cleanName, books: [] });
     }
-    return byName.get(key);
-  };
+    booksByAuthorKey.get(key).books.push(b);
+  });
 
-  if (Array.isArray(dbAuthors)) {
-    dbAuthors.forEach((a) => {
-      if (!a) return;
-      const full = `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.name || a.authorName || '';
-      ensureEntry(full, a);
-    });
+  // Track the highest existing AUTH-### number to preserve addition order
+  let maxAuthorNum = 0;
+  dbAuthors.forEach((a) => {
+    const num = parseAuthorNumericId(a && (a.authorId || a.id));
+    if (num > maxAuthorNum) maxAuthorNum = num;
+  });
+
+  // If the entire catalog is empty, clear stored authors so next author starts at AUTH-001
+  if (booksByAuthorKey.size === 0) {
+    persistPrunedAuthorsIfChanged([]);
+    return [];
   }
 
-  books.forEach((b) => {
-    if (!b || !b.author) return;
-    const entry = ensureEntry(b.author, b);
-    if (entry) {
-      entry.books.push(b);
-      if (!entry.genreHint && (b.genre || b.category)) {
-        entry.genreHint = b.genre || b.category;
-      }
+  const directoryEntries = [];
+  const storedRecords = [];
+  const handledKeys = new Set();
+
+  // 1. Keep existing authors in their original order ONLY if they still have >= 1 book
+  dbAuthors.forEach((a) => {
+    if (!a) return;
+    const rawName = String(a.fullName || a.name || a.authorName || `${a.firstName || ''} ${a.lastName || ''}`).trim();
+    if (!rawName) return;
+    const key = rawName.toLowerCase();
+    if (handledKeys.has(key)) return;
+
+    const bookGroup = booksByAuthorKey.get(key);
+    if (!bookGroup || bookGroup.books.length === 0) return; // Remove 0-book authors
+
+    handledKeys.add(key);
+    let authorId = String(a.authorId || a.id || '').trim();
+    if (!/^AUTH-\d+$/i.test(authorId)) {
+      maxAuthorNum += 1;
+      authorId = `AUTH-${String(maxAuthorNum).padStart(3, '0')}`;
     }
+
+    const prof = profiles[key] || {};
+    const displayName = bookGroup.displayName;
+    const parts = displayName.split(/\s+/);
+    const firstName = a.firstName || parts[0] || displayName;
+    const lastName = a.lastName !== undefined ? a.lastName : parts.slice(1).join(' ');
+    const genreSet = Array.from(
+      new Set(bookGroup.books.map((bk) => formatAuthorBookGenres(bk)).filter(Boolean))
+    );
+    const bookIds = bookGroup.books.map((bk, i) => formatAuthorBookId(bk, i));
+
+    storedRecords.push({
+      ...a,
+      authorId,
+      firstName,
+      lastName,
+      fullName: displayName,
+      name: displayName,
+      books: bookIds
+    });
+
+    directoryEntries.push({
+      authorId,
+      name: displayName,
+      fullName: displayName,
+      firstName,
+      lastName,
+      era: String(prof.era || a.era || '').trim(),
+      genreHint: genreSet.join(', '),
+      bio: String(prof.bio || a.bio || '').trim(),
+      featured: Boolean(prof.featured ?? a.featured),
+      books: bookGroup.books
+    });
   });
 
-  Object.entries(profiles).forEach(([key, prof]) => {
-    if (!prof || !prof.name) return;
-    const entry = ensureEntry(prof.name, prof);
-    if (entry && entry.books.length === 0) {
-      entry.books = getBooksForAuthorName(entry.name || key);
-    }
+  // 2. Append any newly added authors from Book Collection in ascending addition order
+  booksByAuthorKey.forEach((bookGroup, key) => {
+    if (handledKeys.has(key) || bookGroup.books.length === 0) return;
+    handledKeys.add(key);
+
+    maxAuthorNum += 1;
+    const authorId = `AUTH-${String(maxAuthorNum).padStart(3, '0')}`;
+    const prof = profiles[key] || {};
+    const displayName = bookGroup.displayName;
+    const parts = displayName.split(/\s+/);
+    const firstName = parts[0] || displayName;
+    const lastName = parts.slice(1).join(' ');
+    const genreSet = Array.from(
+      new Set(bookGroup.books.map((bk) => formatAuthorBookGenres(bk)).filter(Boolean))
+    );
+    const bookIds = bookGroup.books.map((bk, i) => formatAuthorBookId(bk, i));
+
+    storedRecords.push({
+      authorId,
+      firstName,
+      lastName,
+      fullName: displayName,
+      name: displayName,
+      books: bookIds,
+      createdAt: new Date().toISOString()
+    });
+
+    directoryEntries.push({
+      authorId,
+      name: displayName,
+      fullName: displayName,
+      firstName,
+      lastName,
+      era: String(prof.era || '').trim(),
+      genreHint: genreSet.join(', '),
+      bio: String(prof.bio || '').trim(),
+      featured: Boolean(prof.featured),
+      books: bookGroup.books
+    });
   });
 
-  return Array.from(byName.values()).sort((a, b) => a.authorId.localeCompare(b.authorId));
+  // Sort strictly by addition order (AUTH-001, AUTH-002, ...)
+  storedRecords.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
+  directoryEntries.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
+
+  persistPrunedAuthorsIfChanged(storedRecords);
+  return directoryEntries;
 }
+
+window.getAllSystemAuthors = buildAuthorsDirectoryList;
+
+window.syncAuthorFromBook = function (authorName) {
+  const cleanName = String(authorName || '').trim();
+  if (!cleanName) return null;
+  const list = buildAuthorsDirectoryList();
+  return list.find((a) => a.name.toLowerCase() === cleanName.toLowerCase()) || null;
+};
 
 window.openAuthorBooksModal = function (authorName) {
   const cleanName = String(authorName || '').trim();
@@ -145,14 +313,14 @@ window.openAuthorBooksModal = function (authorName) {
               </thead>
               <tbody>
                 ${matchingBooks
-                  .map((bk) => {
+                  .map((bk, idx) => {
                     const isAvail = bk.available !== false;
                     return `
                       <tr>
-                        <td><span class="id-code-pill">${escapeAuthorHTML(bk.bookId || bk.id || 'N/A')}</span></td>
+                        <td><span class="id-code-pill">${escapeAuthorHTML(formatAuthorBookId(bk, idx))}</span></td>
                         <td><strong>${escapeAuthorHTML(bk.title || 'Untitled')}</strong></td>
-                        <td>${escapeAuthorHTML(bk.genre || bk.category || 'General')}</td>
-                        <td>${escapeAuthorHTML(bk.published || 'N/A')}</td>
+                        <td>${escapeAuthorHTML(formatAuthorBookGenres(bk))}</td>
+                        <td>${escapeAuthorHTML(bk.published || bk.publishedYear || 'N/A')}</td>
                         <td><span class="status-badge ${isAvail ? 'ok' : 'neutral'}">${isAvail ? 'Available' : 'Unavailable'}</span></td>
                       </tr>
                     `;
