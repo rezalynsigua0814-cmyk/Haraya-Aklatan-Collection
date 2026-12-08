@@ -121,7 +121,7 @@
       headers.map(escapeCSVCell).join(','),
       ...rows.map((r) => r.map(escapeCSVCell).join(','))
     ];
-    // Prepend UTF-8 BOM (\uFEFF) so Excel preserves ₱ and accented letters properly
+    // Prepend UTF-8 BOM (\uFEFF) so Excel preserves ₱ and accented characters
     const csvWithBOM = '\uFEFF' + csvLines.join('\r\n');
     const blob = new Blob([csvWithBOM], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -211,15 +211,15 @@
           : [];
 
     const headers = [
-      'BOOK ID',
-      'TITLE BOOK',
-      'GENRE',
-      'AUTHOR',
-      'AUTHOR ID',
-      'PUBLISHED YEAR',
-      'DURATION',
-      'PRICE',
-      'TARGET AUDIENCE'
+      'Book_ID',
+      'Book title',
+      'Genre',
+      'Author',
+      'Author_ID',
+      'Published_Year',
+      'Duration',
+      'Price',
+      'Target_Audience'
     ];
 
     const rows = books.map((b) => {
@@ -255,17 +255,17 @@
     const totalRevenue = devBookRev + custBookDevShare;
 
     const headers = [
-      'ORDER ID',
-      'CUSTOMER ID',
-      'CUSTOMER NAME',
-      'BOOK ID',
-      'BOOK TITLE',
-      'DURATION',
-      'START DATE & TIME',
-      'DUE DATE & TIME',
-      'AMOUNT',
-      'STATUS',
-      'TOTAL REVENUE'
+      'Order_ID',
+      'Customer_ID',
+      'Customer_Name',
+      'Book_ID',
+      'Book title',
+      'Duration',
+      'Start_Date_Time',
+      'Due_Date_Time',
+      'Amount',
+      'Status',
+      'Total_Revenue'
     ];
 
     const rows = orders.map((o) => {
@@ -305,12 +305,12 @@
           : [];
 
     const headers = [
-      'BOOK',
-      'CUSTOMER',
-      'RATING',
-      'FEEDBACK / COMMENT',
-      'DATE',
-      'MODERATION'
+      'Book',
+      'Customer',
+      'Rating',
+      'Feedback_Comment',
+      'Date',
+      'Moderation'
     ];
 
     const rows = reviews.map((r) => [
@@ -332,15 +332,15 @@
         : safeParseJSON('haraya_incident_reports', []);
 
     const headers = [
-      'REPORT ID',
-      'REPORTED BY NAME',
-      'REPORTED BY USERNAME',
-      'REPORTED BY CUSTOMER ID',
-      'CATEGORY',
-      'SUBJECT',
-      'DESCRIPTION',
-      'DATE',
-      'STATUS'
+      'Report_ID',
+      'Reported_By_Name',
+      'Reported_By_Username',
+      'Reported_By_Customer_ID',
+      'Category',
+      'Subject',
+      'Description',
+      'Date',
+      'Status'
     ];
 
     const rows = incidents.map((inc) => [
@@ -379,13 +379,10 @@
           : [];
 
     const headers = [
-      'AUTHOR ID',
-      'AUTHOR NAME',
-      'ERA',
-      'GENRE / CATEGORY',
-      'BIOGRAPHY',
-      'BOOKS IN COLLECTION',
-      'STATUS'
+      'Author_ID',
+      'Author_Name',
+      'Number of Books',
+      'Status'
     ];
 
     const rows = list.map((a) => {
@@ -401,10 +398,7 @@
       return [
         aid,
         name,
-        a.era || prof.era || 'Era not specified',
-        a.genre || a.category || prof.genre || '',
-        a.bio || a.biography || prof.bio || 'No biography added yet.',
-        `${count} ${count === 1 ? 'book' : 'books'}`,
+        count,
         String(a.status || prof.status || 'STANDARD').toUpperCase()
       ];
     });
