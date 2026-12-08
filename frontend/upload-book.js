@@ -94,6 +94,7 @@
   let uploadedParsedChapters = [];
   let lastSubmissionStatusMsg = '';
   let lastSubmissionStatusType = 'ok';
+  let keepStatusBannerOnce = false;
   let isSubmittedBooksModalOpen = false;
 
   function getUploadDraftStorageKey() {
@@ -161,6 +162,8 @@
     uploadedTxtFileSize = '';
     uploadedTxtContent = '';
     uploadedParsedChapters = [];
+    lastSubmissionStatusMsg = '';
+    keepStatusBannerOnce = false;
     try {
       sessionStorage.removeItem(getUploadDraftStorageKey());
     } catch (e) {}
@@ -791,6 +794,7 @@
       writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg = 'Please fill in all required fields (Title, Author, and Description).';
+      keepStatusBannerOnce = true;
       window.renderUploadBookPortal();
       return;
     }
@@ -799,6 +803,7 @@
       writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg = 'Book file must be a .txt file so each line becomes a chapter row.';
+      keepStatusBannerOnce = true;
       window.renderUploadBookPortal();
       return;
     }
@@ -888,6 +893,7 @@
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg =
         'Could not save submission because browser storage is full. Try clearing old browser data and submitting again.';
+      keepStatusBannerOnce = true;
       window.renderUploadBookPortal();
       return;
     }
@@ -906,12 +912,18 @@
     clearUploadDraft();
     lastSubmissionStatusType = 'ok';
     lastSubmissionStatusMsg = `"${title}" (${nextSubId}) was sent to the developer for review!`;
+    keepStatusBannerOnce = true;
     window.renderUploadBookPortal();
   };
 
   window.renderUploadBookPortal = function () {
     const container = document.getElementById('dynamic-content');
     if (!container) return;
+
+    const statusToShow = keepStatusBannerOnce ? lastSubmissionStatusMsg : '';
+    const statusTypeToShow = lastSubmissionStatusType;
+    lastSubmissionStatusMsg = '';
+    keepStatusBannerOnce = false;
 
     const draft = readUploadDraft();
     if (draft.coverDataUrl && !uploadedCoverDataUrl) uploadedCoverDataUrl = draft.coverDataUrl;
@@ -1018,8 +1030,8 @@
           </div>
 
           ${
-            lastSubmissionStatusMsg
-              ? `<div class="upload-feedback-banner ${lastSubmissionStatusType}">${escapeUploadHTML(lastSubmissionStatusMsg)}</div>`
+            statusToShow
+              ? `<div class="upload-feedback-banner ${statusTypeToShow}">${escapeUploadHTML(statusToShow)}</div>`
               : ''
           }
 
