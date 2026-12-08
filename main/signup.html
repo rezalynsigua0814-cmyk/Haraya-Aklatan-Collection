@@ -126,6 +126,52 @@
       box-shadow: 0 0 6px rgba(217, 83, 79, 0.45) !important;
     }
 
+    /* PASSWORD SHOW / HIDE TOGGLE */
+    .password-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .password-field-wrap input {
+      width: 100%;
+      padding-right: 42px !important;
+    }
+
+    .password-field-wrap input::-ms-reveal,
+    .password-field-wrap input::-ms-clear {
+      display: none;
+    }
+
+    .toggle-password-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-muted, #bfa181);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .toggle-password-btn:hover {
+      color: var(--accent-primary, #f5f2eb);
+      background: rgba(140, 98, 57, 0.22);
+    }
+
+    .toggle-password-btn:focus-visible {
+      outline: 1.5px solid var(--accent-primary, #f5f2eb);
+    }
+
     /* UPLOAD VS LIVE SCAN MODE TABS */
     .id-mode-tabs {
       display: grid;
@@ -1093,7 +1139,15 @@
 
         <div class="input-group">
           <label for="new_acct_pass">Create Password</label>
-          <input type="password" id="new_acct_pass" placeholder="Enter a strong password" autocomplete="new-password">
+          <div class="password-field-wrap">
+            <input type="password" id="new_acct_pass" placeholder="Enter a strong password" autocomplete="new-password">
+            <button type="button" class="toggle-password-btn" data-target="new_acct_pass" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
           <ul class="password-checklist">
             <li id="req-length">At least 8 characters</li>
             <li id="req-upper">Upper case letter</li>
@@ -1105,7 +1159,15 @@
 
         <div class="input-group">
           <label for="new_acct_confirm">Confirm Password</label>
-          <input type="password" id="new_acct_confirm" placeholder="Re-enter your password" autocomplete="new-password">
+          <div class="password-field-wrap">
+            <input type="password" id="new_acct_confirm" placeholder="Re-enter your password" autocomplete="new-password">
+            <button type="button" class="toggle-password-btn" data-target="new_acct_confirm" aria-label="Show password" aria-pressed="false" title="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <span id="pw-error" class="error-msg"></span>
@@ -1241,6 +1303,41 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
+
+    const EYE_OPEN_SVG =
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>' +
+        '<circle cx="12" cy="12" r="3"></circle>' +
+      '</svg>';
+
+    const EYE_OFF_SVG =
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>' +
+        '<line x1="1" y1="1" x2="23" y2="23"></line>' +
+      '</svg>';
+
+    function setSignupPasswordVisibility(inputId, makeVisible) {
+      const inp = $(inputId);
+      const btn = document.querySelector(`.toggle-password-btn[data-target="${inputId}"]`);
+      if (!inp) return;
+      const show = Boolean(makeVisible);
+      inp.type = show ? "text" : "password";
+      if (btn) {
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.setAttribute("aria-pressed", String(show));
+        btn.title = show ? "Hide password" : "Show password";
+      }
+    }
+
+    document.querySelectorAll(".toggle-password-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-target");
+        const inp = $(targetId);
+        if (!inp) return;
+        setSignupPasswordVisibility(targetId, inp.type === "password");
+      });
+    });
 
     function resolveSignupApiBase() {
       if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
@@ -3994,6 +4091,9 @@
       } else {
         $("summary-guardian-block").style.display = "none";
       }
+
+      setSignupPasswordVisibility("new_acct_pass", false);
+      setSignupPasswordVisibility("new_acct_confirm", false);
 
       $("step-indicator").style.display = "none";
       $("main-heading").innerText = "Registration Complete";
