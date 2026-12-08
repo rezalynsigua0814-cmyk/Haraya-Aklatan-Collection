@@ -1,5 +1,6 @@
 // backend/overview.js
-// Summary KPIs, top-rented titles, and JSON/CSV export/import controls.
+// Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
+// top-rented titles, and JSON/CSV export/import controls.
 (function () {
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
@@ -36,6 +37,7 @@
         font-size: 0.75rem;
         color: var(--text-muted);
         margin-top: 6px;
+        line-height: 1.45;
       }
       .ov-split-grid {
         display: grid;
@@ -118,7 +120,13 @@
     const expiredRentals = orders.filter((o) => String(o.status || '').toUpperCase() === 'EXPIRED').length;
 
     const grossRentals = orders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
-    const platformShare = orders.reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+    const devBookRevenue = orders
+      .filter((o) => !o.isCustomerUploaded)
+      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+    const custBookDevShare = orders
+      .filter((o) => o.isCustomerUploaded)
+      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+    const totalRevenue = devBookRevenue + custBookDevShare;
     const uploaderPayouts = orders.reduce((s, o) => s + (Number(o.uploaderPayout) || 0), 0);
 
     const pendingSubs = typeof window.getPendingBookSubmissionsCount === 'function'
@@ -166,9 +174,20 @@
           </div>
 
           <div class="ov-kpi-card">
-            <div class="ov-kpi-label">Gross Rentals</div>
+            <div class="ov-kpi-label">Total Revenue (Developer)</div>
+            <div class="ov-kpi-value" style="color:#7ee276;">₱${totalRevenue.toFixed(2)}</div>
+            <div class="ov-kpi-sub">
+              Dev Books (100%): <strong style="color:var(--text-cream);">₱${devBookRevenue.toFixed(2)}</strong> •
+              Cust Share (10%): <strong style="color:#7ee276;">₱${custBookDevShare.toFixed(2)}</strong>
+            </div>
+          </div>
+
+          <div class="ov-kpi-card">
+            <div class="ov-kpi-label">Gross Rentals & Payouts</div>
             <div class="ov-kpi-value">₱${grossRentals.toFixed(2)}</div>
-            <div class="ov-kpi-sub">10% Platform: <strong style="color:#7ee276;">₱${platformShare.toFixed(2)}</strong> • 90% Uploaders: <strong style="color:#f3b169;">₱${uploaderPayouts.toFixed(2)}</strong></div>
+            <div class="ov-kpi-sub">
+              Uploader Payouts (90%): <strong style="color:#f3b169;">₱${uploaderPayouts.toFixed(2)}</strong>
+            </div>
           </div>
 
           <div class="ov-kpi-card">
