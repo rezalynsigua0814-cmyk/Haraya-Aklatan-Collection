@@ -91,6 +91,26 @@ const DEFAULT_BACKEND_BOOKS = [
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .book-edit-icon-btn:hover { background: var(--btn-brown-hover); border-color: var(--text-cream); }
+    .book-media-split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+    .book-media-split-grid .dev-field {
+      width: 100%;
+      min-width: 0;
+    }
+    .book-media-split-grid input[type="file"] {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    @media (max-width: 680px) {
+      .book-media-split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   `;
   document.head.appendChild(style);
 })();
@@ -647,7 +667,6 @@ window.openEditBookModal = function (cleanId) {
     const found = tiers.find((t) => Number(t.days) === d);
     return found ? Number(found.price) : fallback;
   };
-  const currentCover = b.cover || FALLBACK_BOOK_COVER;
   const isAvailable = b.available !== false;
   const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
   const existingTxtLabel = b.bookFileName
@@ -695,20 +714,17 @@ window.openEditBookModal = function (cleanId) {
           </select>
         </div>
       </div>
-      <div class="dev-form-grid">
+      <div class="book-media-split-grid">
         <div class="dev-field">
           <label>Book File (.txt)</label>
           <input type="file" id="edit-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
           <div id="edit-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${escapeBookHTML(existingTxtLabel)}</div>
         </div>
         <div class="dev-field">
-          <label>Cover Image URL (or upload file on right)</label>
-          <input type="text" id="edit-book-cover-url" value="${escapeBookAttr(currentCover.startsWith('data:') ? '' : currentCover)}" placeholder="https://... (leave blank to keep current)">
+          <label>Upload Cover Photo File</label>
+          <input type="file" id="edit-book-cover-file" accept="image/*">
+          <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Leave empty to keep the current cover image.</div>
         </div>
-      </div>
-      <div class="dev-field">
-        <label>Or Upload New Cover Photo</label>
-        <input type="file" id="edit-book-cover-file" accept="image/*">
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
@@ -749,7 +765,6 @@ window.submitEditedBook = async function (event, cleanId) {
   const mature = document.getElementById('edit-book-mature').value === 'true';
   const available = document.getElementById('edit-book-available').value === 'true';
   const desc = document.getElementById('edit-book-desc').value.trim();
-  const urlInput = document.getElementById('edit-book-cover-url').value.trim();
   const fileInput = document.getElementById('edit-book-cover-file');
   const txtInput = document.getElementById('edit-book-txt-file');
 
@@ -761,8 +776,6 @@ window.submitEditedBook = async function (event, cleanId) {
       reader.onerror = () => resolve(finalCover);
       reader.readAsDataURL(fileInput.files[0]);
     });
-  } else if (urlInput) {
-    finalCover = urlInput;
   }
 
   let bookFileName = existing.bookFileName || '';
@@ -859,20 +872,17 @@ window.openUploadBookModal = function () {
           <input type="text" id="new-book-published" placeholder="e.g., 1972">
         </div>
       </div>
-      <div class="dev-form-grid">
+      <div class="book-media-split-grid">
         <div class="dev-field">
           <label>Book File (.txt)</label>
           <input type="file" id="new-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'new-book-title', 'new-book-txt-status')">
           <div id="new-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Select a .txt file to parse chapters.</div>
         </div>
         <div class="dev-field">
-          <label>Cover Image URL (or upload file on right)</label>
-          <input type="text" id="new-book-cover-url" placeholder="https://...">
+          <label>Upload Cover Photo File</label>
+          <input type="file" id="new-book-cover-file" accept="image/*">
+          <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Optional cover image file (defaults if none selected).</div>
         </div>
-      </div>
-      <div class="dev-field">
-        <label>Upload Cover Photo File</label>
-        <input type="file" id="new-book-cover-file" accept="image/*">
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
@@ -912,11 +922,10 @@ window.submitNewUploadedBook = async function (event) {
   const published = document.getElementById('new-book-published').value.trim() || 'N/A';
   const mature = document.getElementById('new-book-mature').value === 'true';
   const desc = document.getElementById('new-book-desc').value.trim();
-  const urlInput = document.getElementById('new-book-cover-url').value.trim();
   const fileInput = document.getElementById('new-book-cover-file');
   const txtInput = document.getElementById('new-book-txt-file');
 
-  let finalCover = urlInput || FALLBACK_BOOK_COVER;
+  let finalCover = FALLBACK_BOOK_COVER;
   if (fileInput && fileInput.files && fileInput.files[0]) {
     finalCover = await new Promise((resolve) => {
       const reader = new FileReader();
