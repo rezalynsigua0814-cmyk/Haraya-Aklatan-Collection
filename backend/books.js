@@ -1,7 +1,7 @@
 // backend/books.js
 // Manages the Book Collection section: displays Author ID below each Author Name,
 // balanced column spacing, filters, centered headers, inline dropdowns,
-// and Edit/Upload modals with inline + Category creation.
+// and Edit/Upload modals with multi-genre checkboxes and inline + Category creation.
 
 let bookSearchQuery = '';
 let selectedGenreFilter = 'ALL';
@@ -22,16 +22,16 @@ const DEFAULT_TIERS_LIST = [
 ];
 
 const DEFAULT_BACKEND_BOOKS = [
-  { id: 1, bookId: 'BK-001', title: 'Noli Me Tángere', author: 'José Rizal', genre: 'Classic', category: 'Classic', published: '1887', mature: false, available: true, cover: FALLBACK_BOOK_COVER, desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines.", pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 2, bookId: 'BK-002', title: 'El Filibusterismo', author: 'José Rizal', genre: 'Classic', category: 'Classic', published: '1891', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400', desc: 'The darker, revolutionary sequel to Noli Me Tángere following the mysterious jeweler Simoun.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 3, bookId: 'BK-003', title: 'Florante at Laura', author: 'Francisco Balagtas', genre: 'Poetry', category: 'Poetry', published: '1838', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400', desc: 'A masterwork of Tagalog metrical romance chronicling love, betrayal, and justice.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 4, bookId: 'BK-004', title: 'Ibong Adarna', author: 'José de la Cruz', genre: 'Folklore', category: 'Folklore', published: '1850', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400', desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 5, bookId: 'BK-005', title: 'Mga Ibong Mandaragit', author: 'Amado V. Hernandez', genre: 'Historical Fiction', category: 'Historical Fiction', published: '1969', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400', desc: 'A socio-political novel set after World War II exploring agrarian reform and national awakening.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 6, bookId: 'BK-006', title: "Dekada '70", author: 'Lualhati Bautista', genre: 'History', category: 'History', published: '1983', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400', desc: 'The story of Amanda Bartolome and her family navigating the Martial Law era in the 1970s.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 7, bookId: 'BK-007', title: 'Banaag at Sikat', author: 'Lope K. Santos', genre: 'Classic', category: 'Classic', published: '1906', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400', desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 8, bookId: 'BK-008', title: 'Po-on (Dusk)', author: 'F. Sionil José', genre: 'Historical Fiction', category: 'Historical Fiction', published: '1984', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1481627834876-67833e8f5570?auto=format&fit=crop&q=80&w=400', desc: 'The opening novel of the Rosales Saga following Istak Samson and his family across Luzon.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 9, bookId: 'BK-009', title: 'Smaller and Smaller Circles', author: 'F.H. Batacan', genre: 'Mystery', category: 'Mystery', published: '2002', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400', desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
-  { id: 10, bookId: 'BK-010', title: 'Ilustrado', author: 'Miguel Syjuco', genre: 'Contemporary', category: 'Contemporary', published: '2008', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400', desc: 'A literary mystery spanning 150 years of Philippine history.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) }
+  { id: 1, bookId: 'BK-001', title: 'Noli Me Tángere', author: 'José Rizal', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1887', mature: false, available: true, cover: FALLBACK_BOOK_COVER, desc: "José Rizal's foundational 1887 novel exposing the inequities of Spanish colonial rule in the Philippines.", pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 2, bookId: 'BK-002', title: 'El Filibusterismo', author: 'José Rizal', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1891', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400', desc: 'The darker, revolutionary sequel to Noli Me Tángere following the mysterious jeweler Simoun.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 3, bookId: 'BK-003', title: 'Florante at Laura', author: 'Francisco Balagtas', genre: 'Poetry', genres: ['Poetry'], category: 'Poetry', published: '1838', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&q=80&w=400', desc: 'A masterwork of Tagalog metrical romance chronicling love, betrayal, and justice.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 4, bookId: 'BK-004', title: 'Ibong Adarna', author: 'José de la Cruz', genre: 'Folklore', genres: ['Folklore'], category: 'Folklore', published: '1850', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=400', desc: 'The beloved corrido about three princes of Berbania on a quest to capture the mythical singing bird.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 5, bookId: 'BK-005', title: 'Mga Ibong Mandaragit', author: 'Amado V. Hernandez', genre: 'Historical Fiction', genres: ['Historical Fiction'], category: 'Historical Fiction', published: '1969', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&q=80&w=400', desc: 'A socio-political novel set after World War II exploring agrarian reform and national awakening.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 6, bookId: 'BK-006', title: "Dekada '70", author: 'Lualhati Bautista', genre: 'History', genres: ['History'], category: 'History', published: '1983', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400', desc: 'The story of Amanda Bartolome and her family navigating the Martial Law era in the 1970s.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 7, bookId: 'BK-007', title: 'Banaag at Sikat', author: 'Lope K. Santos', genre: 'Classic', genres: ['Classic'], category: 'Classic', published: '1906', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=400', desc: 'A landmark Tagalog novel weaving romance with early 20th-century labor movements.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 8, bookId: 'BK-008', title: 'Po-on (Dusk)', author: 'F. Sionil José', genre: 'Historical Fiction', genres: ['Historical Fiction'], category: 'Historical Fiction', published: '1984', mature: false, available: true, cover: 'https://images.unsplash.com/photo-1481627834876-67833e8f5570?auto=format&fit=crop&q=80&w=400', desc: 'The opening novel of the Rosales Saga following Istak Samson and his family across Luzon.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 9, bookId: 'BK-009', title: 'Smaller and Smaller Circles', author: 'F.H. Batacan', genre: 'Mystery', genres: ['Mystery'], category: 'Mystery', published: '2002', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1507842229356-51c61504d3ab?auto=format&fit=crop&q=80&w=400', desc: 'Two Jesuit priests use forensic science to track down a serial killer in Payatas, Manila.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) },
+  { id: 10, bookId: 'BK-010', title: 'Ilustrado', author: 'Miguel Syjuco', genre: 'Contemporary', genres: ['Contemporary'], category: 'Contemporary', published: '2008', mature: true, available: true, cover: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=400', desc: 'A literary mystery spanning 150 years of Philippine history.', pricing: DEFAULT_TIERS_LIST.map((t) => ({ ...t })) }
 ];
 
 (function injectBackendBooksTableStyles() {
@@ -125,9 +125,38 @@ const DEFAULT_BACKEND_BOOKS = [
       max-width: 100%;
       box-sizing: border-box;
     }
+    .genre-checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      background: rgba(24, 20, 17, 0.96);
+      border: 1px solid var(--border-brown);
+      border-radius: 6px;
+      padding: 10px 12px;
+      max-height: 168px;
+      overflow-y: auto;
+    }
+    .genre-checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-cream);
+      cursor: pointer;
+      user-select: none;
+    }
+    .genre-checkbox-item input[type="checkbox"] {
+      width: 15px !important;
+      height: 15px;
+      accent-color: var(--border-brown);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     @media (max-width: 680px) {
       .book-modal-wide-form .dev-form-grid,
-      .book-media-split-grid {
+      .book-media-split-grid,
+      .genre-checkbox-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -254,6 +283,34 @@ function getNextUploadSequenceNumber(books) {
     }
   });
   return maxSeq + 1;
+}
+
+function getBookGenreList(book) {
+  if (!book) return ['General'];
+  const rawList = [];
+  if (Array.isArray(book.genres)) rawList.push(...book.genres);
+  if (Array.isArray(book.genre)) rawList.push(...book.genre);
+  if (typeof book.genre === 'string') {
+    rawList.push(...book.genre.split(',').map((s) => s.trim()));
+  }
+  if (typeof book.category === 'string') {
+    rawList.push(...book.category.split(',').map((s) => s.trim()));
+  }
+  const cleaned = Array.from(
+    new Set(rawList.map((g) => String(g || '').trim()).filter(Boolean))
+  );
+  return cleaned.length > 0 ? cleaned : ['General'];
+}
+
+function getSelectedGenresFromGroup(groupId, fallbackGenre = 'Classic') {
+  const groupEl = document.getElementById(groupId);
+  if (!groupEl) return [fallbackGenre];
+  const checked = Array.from(
+    groupEl.querySelectorAll('input[type="checkbox"]:checked')
+  )
+    .map((cb) => String(cb.value || '').trim())
+    .filter(Boolean);
+  return Array.from(new Set(checked));
 }
 
 function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
@@ -383,9 +440,7 @@ function getBookTiers(book) {
 
 function getAllAvailableGenres(allBooks) {
   const dbCategories = typeof getCategories === 'function' ? getCategories() : [];
-  const bookGenres = (allBooks || [])
-    .map((b) => b.genre || b.category)
-    .filter(Boolean);
+  const bookGenres = (allBooks || []).flatMap((b) => getBookGenreList(b));
   return Array.from(
     new Set([
       ...dbCategories,
@@ -499,13 +554,15 @@ window.renderBooksSection = function () {
     const isAvailable = b.available !== false;
     const authorName = String(b.author || 'Unknown').trim();
     const authorId = b.authorId || authorIdMap.get(authorName.toLowerCase()) || 'AUTH-000';
+    const genreList = getBookGenreList(b);
     return {
       book: b,
       cleanId,
       pubYear,
       author: authorName,
       authorId,
-      genre: String(b.genre || b.category || 'General'),
+      genreList,
+      genre: genreList.join(', '),
       isAvailable
     };
   });
@@ -525,7 +582,12 @@ window.renderBooksSection = function () {
   const q = bookSearchQuery.trim().toLowerCase();
   const filtered = preparedBooks.filter((item) => {
     const b = item.book;
-    if (selectedGenreFilter !== 'ALL' && item.genre.toLowerCase() !== selectedGenreFilter.toLowerCase()) return false;
+    if (
+      selectedGenreFilter !== 'ALL' &&
+      !item.genreList.some((g) => g.toLowerCase() === selectedGenreFilter.toLowerCase())
+    ) {
+      return false;
+    }
     if (selectedAuthorFilter !== 'ALL' && item.author.toLowerCase() !== selectedAuthorFilter.toLowerCase()) return false;
     if (selectedYearFilter !== 'ALL' && item.pubYear !== selectedYearFilter) return false;
     if (selectedAgeFilter === 'GENERAL' && b.mature) return false;
@@ -700,7 +762,7 @@ window.setBookTargetAudience = async function (cleanId, isMatureVal) {
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) b.mature = isMature;
   });
-  await persistBackendBooks(books);
+  persistBackendBooks(books);
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
@@ -709,42 +771,59 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) b.available = isAvailable;
   });
-  await persistBackendBooks(books);
+  persistBackendBooks(books);
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.deleteBackendBook = async function (cleanId) {
   if (!confirm(`Are you sure you want to delete book ${cleanId}?`)) return;
   const books = getAllBackendBooks().filter((b, idx) => formatBookIdBadge(b, idx) !== cleanId);
-  await persistBackendBooks(books);
+  persistBackendBooks(books);
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 
-function buildGenreFieldWithInlineCategory(selectId, genres, selectedGenre = '') {
-  const safeSelectId = escapeBookAttr(selectId);
+function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = []) {
+  const safeGroupId = escapeBookAttr(groupId);
+  const selectedLower = Array.isArray(selectedGenres)
+    ? selectedGenres.map((g) => String(g || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  const defaultChecked = selectedLower.length === 0 && genres.length > 0 ? [String(genres[0]).toLowerCase()] : selectedLower;
+
   return `
     <div class="dev-field">
-      <label for="${safeSelectId}">Genre / Category</label>
-      <div style="display: flex; gap:8px; align-items:center; width:100%;">
-        <select id="${safeSelectId}" required style="flex:1; min-width:0;">
-          ${genres.map((g) => `<option value="${escapeBookAttr(g)}" ${selectedGenre && g.toLowerCase() === selectedGenre.toLowerCase() ? 'selected' : ''}>${escapeBookHTML(g)}</option>`).join('')}
-        </select>
-        <button type="button" class="dev-btn" onclick="toggleInlineCategoryInput('${safeSelectId}')">+ Category</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <label style="margin:0;">Genre / Category (Select one or more)</label>
+        <button type="button" class="dev-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="toggleInlineCategoryInput('${safeGroupId}')">+ Category</button>
       </div>
-      <div id="inline-cat-wrap-${safeSelectId}" style="display:none; margin-top:8px; gap:8px; align-items:center;">
-        <input type="text" id="inline-cat-input-${safeSelectId}" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex:1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addInlineCategory('${safeSelectId}'); }">
-        <button type="button" class="dev-btn primary" onclick="addInlineCategory('${safeSelectId}')">Add</button>
-        <button type="button" class="dev-btn" onclick="toggleInlineCategoryInput('${safeSelectId}', false)">Cancel</button>
+      <div id="${safeGroupId}" class="genre-checkbox-grid">
+        ${genres
+          .map((g, i) => {
+            const gLower = String(g).toLowerCase();
+            const isChecked = defaultChecked.includes(gLower);
+            const cbId = `${safeGroupId}-cb-${i}`;
+            return `
+              <label class="genre-checkbox-item" for="${escapeBookAttr(cbId)}">
+                <input type="checkbox" id="${escapeBookAttr(cbId)}" name="${safeGroupId}-genre" value="${escapeBookAttr(g)}" ${isChecked ? 'checked' : ''}>
+                <span>${escapeBookHTML(g)}</span>
+              </label>
+            `;
+          })
+          .join('')}
       </div>
-      <div id="inline-cat-msg-${safeSelectId}" style="font-size:0.74rem; margin-top:4px; min-height:14px;"></div>
+      <div id="inline-cat-wrap-${safeGroupId}" style="display:none; margin-top:8px; gap:8px; align-items:center;">
+        <input type="text" id="inline-cat-input-${safeGroupId}" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex:1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addInlineCategory('${safeGroupId}'); }">
+        <button type="button" class="dev-btn primary" onclick="addInlineCategory('${safeGroupId}')">Add</button>
+        <button type="button" class="dev-btn" onclick="toggleInlineCategoryInput('${safeGroupId}', false)">Cancel</button>
+      </div>
+      <div id="inline-cat-msg-${safeGroupId}" style="font-size:0.74rem; margin-top:4px; min-height:14px;"></div>
     </div>
   `;
 }
 
-window.toggleInlineCategoryInput = function (selectId, forceState) {
-  const wrap = document.getElementById(`inline-cat-wrap-${selectId}`);
-  const inp = document.getElementById(`inline-cat-input-${selectId}`);
-  const msg = document.getElementById(`inline-cat-msg-${selectId}`);
+window.toggleInlineCategoryInput = function (groupId, forceState) {
+  const wrap = document.getElementById(`inline-cat-wrap-${groupId}`);
+  const inp = document.getElementById(`inline-cat-input-${groupId}`);
+  const msg = document.getElementById(`inline-cat-msg-${groupId}`);
   if (!wrap) return;
   const isVisible = wrap.style.display === 'flex';
   const nextVisible = typeof forceState === 'boolean' ? forceState : !isVisible;
@@ -756,11 +835,11 @@ window.toggleInlineCategoryInput = function (selectId, forceState) {
   }
 };
 
-window.addInlineCategory = async function (selectId) {
-  const selectEl = document.getElementById(selectId);
-  const inp = document.getElementById(`inline-cat-input-${selectId}`);
-  const msg = document.getElementById(`inline-cat-msg-${selectId}`);
-  if (!selectEl || !inp) return;
+window.addInlineCategory = async function (groupId) {
+  const groupEl = document.getElementById(groupId);
+  const inp = document.getElementById(`inline-cat-input-${groupId}`);
+  const msg = document.getElementById(`inline-cat-msg-${groupId}`);
+  if (!groupEl || !inp) return;
   const val = inp.value.trim();
   if (!val) {
     if (msg) { msg.style.color = 'var(--status-err)'; msg.innerText = 'Please enter a category name.'; }
@@ -770,18 +849,37 @@ window.addInlineCategory = async function (selectId) {
   const current = typeof getCategories === 'function' ? getCategories() : [];
   if (!current.some((c) => c.toLowerCase() === val.toLowerCase())) {
     current.push(val);
-    if (typeof saveCategories === 'function') await saveCategories(current);
+    if (typeof saveCategories === 'function') Promise.resolve(saveCategories(current)).catch(() => {});
   }
-  let matchedOpt = Array.from(selectEl.options).find((opt) => opt.value.toLowerCase() === val.toLowerCase());
-  if (!matchedOpt) {
-    matchedOpt = document.createElement('option');
-    matchedOpt.value = val;
-    matchedOpt.textContent = val;
-    selectEl.appendChild(matchedOpt);
+  let matchedCb = Array.from(groupEl.querySelectorAll('input[type="checkbox"]')).find(
+    (cb) => String(cb.value).toLowerCase() === val.toLowerCase()
+  );
+  if (!matchedCb) {
+    const idx = groupEl.querySelectorAll('input[type="checkbox"]').length;
+    const cbId = `${groupId}-cb-${idx}`;
+    const labelEl = document.createElement('label');
+    labelEl.className = 'genre-checkbox-item';
+    labelEl.setAttribute('for', cbId);
+
+    const cbEl = document.createElement('input');
+    cbEl.type = 'checkbox';
+    cbEl.id = cbId;
+    cbEl.name = `${groupId}-genre`;
+    cbEl.value = val;
+    cbEl.checked = true;
+
+    const spanEl = document.createElement('span');
+    spanEl.textContent = val;
+
+    labelEl.appendChild(cbEl);
+    labelEl.appendChild(spanEl);
+    groupEl.appendChild(labelEl);
+    matchedCb = cbEl;
+  } else {
+    matchedCb.checked = true;
   }
-  selectEl.value = matchedOpt.value;
-  window.toggleInlineCategoryInput(selectId, false);
-  if (msg) { msg.style.color = '#7ee276'; msg.innerText = `Category "${matchedOpt.value}" selected.`; }
+  window.toggleInlineCategoryInput(groupId, false);
+  if (msg) { msg.style.color = '#7ee276'; msg.innerText = `Category "${matchedCb.value}" added and checked.`; }
 };
 
 window.openEditBookModal = function (cleanId) {
@@ -791,7 +889,7 @@ window.openEditBookModal = function (cleanId) {
   if (bookIndex === -1) return;
   const b = allBooks[bookIndex];
   const genres = getAllAvailableGenres(allBooks);
-  const currentGenre = String(b.genre || b.category || 'Classic');
+  const currentGenres = getBookGenreList(b);
   const currentYear = resolveBackendPublishedYear(b);
   const tiers = getBookTiers(b);
   const getTierPrice = (d, fallback) => {
@@ -823,7 +921,7 @@ window.openEditBookModal = function (cleanId) {
         </div>
       </div>
       <div class="dev-form-grid">
-        ${buildGenreFieldWithInlineCategory('edit-book-genre', genres, currentGenre)}
+        ${buildGenreFieldWithInlineCategory('edit-book-genre-group', genres, currentGenres)}
         <div class="dev-field">
           <label>Published Year</label>
           <input type="text" id="edit-book-published" value="${escapeBookAttr(currentYear === 'N/A' ? '' : currentYear)}" placeholder="e.g., 1972">
@@ -891,7 +989,9 @@ window.submitEditedBook = async function (event, cleanId) {
 
   const title = document.getElementById('edit-book-title').value.trim();
   const author = document.getElementById('edit-book-author').value.trim();
-  const genre = document.getElementById('edit-book-genre').value;
+  const chosenGenres = getSelectedGenresFromGroup('edit-book-genre-group');
+  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Classic'];
+  const genre = genreList.join(', ');
   const published = document.getElementById('edit-book-published').value.trim() || 'N/A';
   const mature = document.getElementById('edit-book-mature').value === 'true';
   const available = document.getElementById('edit-book-available').value === 'true';
@@ -950,13 +1050,20 @@ window.submitEditedBook = async function (event, cleanId) {
     bookId: existing.bookId || cleanId,
     title,
     genre,
+    genres: genreList,
     published
   });
 
-  if (genre && typeof getCategories === 'function' && typeof saveCategories === 'function') {
+  if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
     const cats = getCategories();
-    if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
-      cats.push(genre);
+    let catChanged = false;
+    genreList.forEach((g) => {
+      if (!cats.some((c) => String(c).toLowerCase() === g.toLowerCase())) {
+        cats.push(g);
+        catChanged = true;
+      }
+    });
+    if (catChanged) {
       Promise.resolve(saveCategories(cats)).catch(() => {});
     }
   }
@@ -967,6 +1074,7 @@ window.submitEditedBook = async function (event, cleanId) {
     author,
     authorId: resolvedAuthorId,
     genre,
+    genres: genreList,
     category: genre,
     published,
     publishedYear: published,
@@ -1012,7 +1120,7 @@ window.openUploadBookModal = function () {
         </div>
       </div>
       <div class="dev-form-grid">
-        ${buildGenreFieldWithInlineCategory('new-book-genre', genres)}
+        ${buildGenreFieldWithInlineCategory('new-book-genre-group', genres)}
         <div class="dev-field">
           <label>Published Year</label>
           <input type="text" id="new-book-published" placeholder="e.g., 1972">
@@ -1064,7 +1172,9 @@ window.submitNewUploadedBook = async function (event) {
   const books = getAllBackendBooks();
   const title = document.getElementById('new-book-title').value.trim();
   const author = document.getElementById('new-book-author').value.trim();
-  const genre = document.getElementById('new-book-genre').value;
+  const chosenGenres = getSelectedGenresFromGroup('new-book-genre-group');
+  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Classic'];
+  const genre = genreList.join(', ');
   const published = document.getElementById('new-book-published').value.trim() || 'N/A';
   const mature = document.getElementById('new-book-mature').value === 'true';
   const desc = document.getElementById('new-book-desc').value.trim();
@@ -1125,13 +1235,20 @@ window.submitNewUploadedBook = async function (event) {
     bookId: nextBookId,
     title,
     genre,
+    genres: genreList,
     published
   });
 
-  if (genre && typeof getCategories === 'function' && typeof saveCategories === 'function') {
+  if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
     const cats = getCategories();
-    if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
-      cats.push(genre);
+    let catChanged = false;
+    genreList.forEach((g) => {
+      if (!cats.some((c) => String(c).toLowerCase() === g.toLowerCase())) {
+        cats.push(g);
+        catChanged = true;
+      }
+    });
+    if (catChanged) {
       Promise.resolve(saveCategories(cats)).catch(() => {});
     }
   }
@@ -1143,6 +1260,7 @@ window.submitNewUploadedBook = async function (event) {
     author,
     authorId: resolvedAuthorId,
     genre,
+    genres: genreList,
     category: genre,
     published,
     publishedYear: published,
