@@ -516,7 +516,7 @@ body:has(.form-container) {
   font-weight: 700;
 }
 
-/* Remove semi-glass organizer panel behind Library rental cards while keeping cards intact */
+/* Remove semi-glass organizer panel behind Library rental items while keeping cards intact */
 [class*="library"] > div:not([class*="card"]):not([class*="tab"]):not([class*="header"]):not([class*="grid"]),
 [class*="rental"] > div:not([class*="card"]):not([class*="tab"]):not([class*="header"]):not([class*="grid"]),
 .rentals-container,
