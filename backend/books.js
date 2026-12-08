@@ -456,6 +456,19 @@ function getAllAvailableGenres(allBooks) {
   );
 }
 
+function mergeBooksById(existingList, incomingList) {
+  const map = new Map();
+  const addBook = (b, idx) => {
+    if (!b || typeof b !== 'object') return;
+    const key = String(b.bookId || b.id || `IDX-${idx}`).trim().toUpperCase();
+    const prev = map.get(key);
+    map.set(key, prev ? Object.assign({}, prev, b) : Object.assign({}, b));
+  };
+  (Array.isArray(existingList) ? existingList : []).forEach(addBook);
+  (Array.isArray(incomingList) ? incomingList : []).forEach(addBook);
+  return Array.from(map.values());
+}
+
 window.getAllBackendBooks = function () {
   let list = [];
   try {
@@ -496,22 +509,32 @@ window.getAllBackendBooks = function () {
   return enriched;
 };
 
-function persistBackendBooks(booksArray) {
+function persistBackendBooks(booksArray, options = {}) {
+  const replaceMode = Boolean(options.replaceMode);
+  const currentStored = replaceMode ? [] : getAllBackendBooks();
+  const mergedArray = replaceMode
+    ? Array.isArray(booksArray)
+      ? booksArray
+      : []
+    : mergeBooksById(currentStored, booksArray);
+
   try {
-    localStorage.setItem('haraya_catalog_data', JSON.stringify(booksArray));
-    localStorage.setItem('haraya_books', JSON.stringify(booksArray));
+    localStorage.setItem('haraya_catalog_data', JSON.stringify(mergedArray));
+    localStorage.setItem('haraya_books', JSON.stringify(mergedArray));
   } catch (e) {}
 
   if (typeof saveCatalog === 'function') {
-    Promise.resolve(saveCatalog(booksArray)).catch(() => {});
+    Promise.resolve(saveCatalog(mergedArray)).catch(() => {});
   }
 
   const apiBase = window.HARAYA_API_BASE || '';
   fetch(`${apiBase}/api/books`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(booksArray)
+    body: JSON.stringify(mergedArray)
   }).catch(() => {});
+
+  return mergedArray;
 }
 
 function showUploadNotice(message) {
@@ -762,7 +785,7 @@ window.setBookTargetAudience = async function (cleanId, isMatureVal) {
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) b.mature = isMature;
   });
-  persistBackendBooks(books);
+  persistBackendBooks(books, { replaceMode: true });
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
@@ -771,13 +794,13 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) b.available = isAvailable;
   });
-  persistBackendBooks(books);
+  persistBackendBooks(books, { replaceMode: true });
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.deleteBackendBook = async function (cleanId) {
   if (!confirm(`Are you sure you want to delete book ${cleanId}?`)) return;
   const books = getAllBackendBooks().filter((b, idx) => formatBookIdBadge(b, idx) !== cleanId);
-  persistBackendBooks(books);
+  persistBackendBooks(books, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
@@ -1090,7 +1113,7 @@ window.submitEditedBook = async function (event, cleanId) {
   };
   window.devPendingBookTxtData = null;
 
-  persistBackendBooks(books);
+  persistBackendBooks(books, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
   showUploadNotice(`Saved changes for "${title}" (${cleanId}).`);
@@ -1253,32 +1276,38 @@ window.submitNewUploadedBook = async function (event) {
     }
   }
 
-  books.push({
-    id: nextIdNum,
-    bookId: nextBookId,
-    title,
-    author,
-    authorId: resolvedAuthorId,
-    genre,
-    genres: genreList,
-    category: genre,
-    published,
-    publishedYear: published,
-    mature,
-    available: true,
-    cover: finalCover,
-    desc,
-    pricing,
-    bookFileName,
-    txtContent,
-    fullText: txtContent,
-    chapters,
-    uploadedAt: new Date().toISOString()
-  });
+  const nextBooksList = mergeBooksById(books, [
+    {
+      id: nextIdNum,
+      bookId: nextBookId,
+      title,
+      author,
+      authorId: resolvedAuthorId,
+      genre,
+      genres: genreList,
+      category: genre,
+      published,
+      publishedYear: published,
+      mature,
+      available: true,
+      cover: finalCover,
+      desc,
+      pricing,
+      bookFileName,
+      txtContent,
+      fullText: txtContent,
+      chapters,
+      uploadedAt: new Date().toISOString()
+    }
+  ]);
   window.devPendingBookTxtData = null;
 
-  persistBackendBooks(books);
+  persistBackendBooks(nextBooksList, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
-  if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
+  if (typeof renderBooksSection === 'function') {
+    renderBooksSection();
+  } else if (typeof renderActiveDevTab === 'function') {
+    renderActiveDevTab();
+  }
   showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
 };
