@@ -4,7 +4,6 @@
 // (Book Collection, Order, Book Feedback, Incident Report, Author Directory).
 (function () {
   const STANDARD_DURATIONS = [
-    '3 Days',
     '7 Days',
     '15 Days',
     '30 Days',
@@ -315,7 +314,7 @@
     };
   }
 
-  // 1. Book Collection -> books.csv (no Author_ID, no Duration column; price for every duration)
+  // 1. Book Collection -> books.csv (no Author_ID, no Duration column, no 3 Days; price for every duration)
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
@@ -335,7 +334,7 @@
     const extraDurations = [];
     bookEntries.forEach((entry) => {
       entry.discoveredDurations.forEach((d) => {
-        if (!STANDARD_DURATIONS.includes(d) && !extraDurations.includes(d)) {
+        if (d !== '3 Days' && !STANDARD_DURATIONS.includes(d) && !extraDurations.includes(d)) {
           extraDurations.push(d);
         }
       });
