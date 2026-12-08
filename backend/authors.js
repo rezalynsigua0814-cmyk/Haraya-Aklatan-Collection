@@ -1,163 +1,254 @@
 // backend/authors.js
-// Syncs and displays all authors from the Book Collection and Author registry,
-// with Biography, Era/Movement, and Featured Author management.
+// Authors Directory with Clickable Book Count per Author
+
 let authorSearchQuery = '';
 
-window.getAllSystemAuthors = function () {
-  const books = typeof getAllBackendBooks === 'function' ? getAllBackendBooks() : [];
-  const storedAuthors = typeof getAuthors === 'function' ? getAuthors() : [];
-  const profilesMap =
-    window.DEV_COMMON && typeof window.DEV_COMMON.getAuthorProfilesMap === 'function'
-      ? window.DEV_COMMON.getAuthorProfilesMap()
-      : {};
-  const authorMap = new Map();
+function escapeAuthorHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = String(str === undefined || str === null ? '' : str);
+  return div.innerHTML;
+}
 
-  storedAuthors.forEach((a, idx) => {
-    const fullName = `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.name || '';
-    if (!fullName) return;
-    const key = fullName.toLowerCase();
-    const prof = profilesMap[key] || {};
-    authorMap.set(key, {
-      authorId: a.authorId || `AUTH-${String(idx + 1).padStart(3, '0')}`,
-      fullName,
-      bio: prof.bio || a.bio || '',
-      era: prof.era || a.era || '',
-      featured: Boolean(prof.featured ?? a.featured),
-      books: [],
-      genres: new Set()
-    });
-  });
+function escapeAuthorAttr(str) {
+  const AMP = String.fromCharCode(38);
+  return String(str === undefined || str === null ? '' : str)
+    .replace(/&/g, AMP + 'amp;')
+    .replace(/"/g, AMP + 'quot;')
+    .replace(/'/g, AMP + '#39;')
+    .replace(/</g, AMP + 'lt;')
+    .replace(/>/g, AMP + 'gt;');
+}
 
-  books.forEach((b) => {
-    const name = String(b.author || '').trim();
-    if (!name) return;
-    const key = name.toLowerCase();
-    if (!authorMap.has(key)) {
-      const prof = profilesMap[key] || {};
-      authorMap.set(key, {
-        authorId: `AUTH-${String(authorMap.size + 1).padStart(3, '0')}`,
-        fullName: name,
-        bio: prof.bio || '',
-        era: prof.era || '',
-        featured: Boolean(prof.featured),
-        books: [],
-        genres: new Set()
+function getAllCatalogBooksForAuthors() {
+  if (typeof getCatalog === 'function') {
+    const list = getCatalog();
+    if (Array.isArray(list) && list.length) return list;
+  }
+  try {
+    const raw = localStorage.getItem('haraya_catalog_data') || localStorage.getItem('haraya_books') || '[]';
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function getAuthorProfilesMap() {
+  try {
+    const raw = localStorage.getItem('haraya_author_profiles_v1') || '{}';
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveAuthorProfilesMap(mapObj) {
+  try {
+    localStorage.setItem('haraya_author_profiles_v1', JSON.stringify(mapObj || {}));
+  } catch (e) {}
+}
+
+function getBooksForAuthorName(authorName) {
+  const target = String(authorName || '').trim().toLowerCase();
+  if (!target) return [];
+  return getAllCatalogBooksForAuthors().filter(
+    (b) => b && String(b.author || '').trim().toLowerCase() === target
+  );
+}
+
+function buildAuthorsDirectoryList() {
+  const books = getAllCatalogBooksForAuthors();
+  const dbAuthors = typeof getAuthors === 'function' ? getAuthors() : [];
+  const profiles = getAuthorProfilesMap();
+  const byName = new Map();
+  let seq = 1;
+
+  const ensureEntry = (rawName, extra = {}) => {
+    const cleanName = String(rawName || '').trim();
+    if (!cleanName) return null;
+    const key = cleanName.toLowerCase();
+    if (!byName.has(key)) {
+      const prof = profiles[key] || {};
+      const authorId =
+        String(extra.authorId || extra.id || prof.authorId || '').trim() ||
+        `AUTH-${String(seq).padStart(3, '0')}`;
+      seq++;
+      byName.set(key, {
+        authorId,
+        name: cleanName,
+        era: String(prof.era || extra.era || '').trim(),
+        genreHint: String(extra.genre || extra.category || '').trim(),
+        bio: String(prof.bio || extra.bio || '').trim(),
+        featured: Boolean(prof.featured ?? extra.featured),
+        books: []
       });
     }
-    const entry = authorMap.get(key);
-    if (!entry.books.includes(b.title)) {
-      entry.books.push(b.title);
-    }
-    if (b.genre || b.category) {
-      entry.genres.add(b.genre || b.category);
+    return byName.get(key);
+  };
+
+  if (Array.isArray(dbAuthors)) {
+    dbAuthors.forEach((a) => {
+      if (!a) return;
+      const full = `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.name || a.authorName || '';
+      ensureEntry(full, a);
+    });
+  }
+
+  books.forEach((b) => {
+    if (!b || !b.author) return;
+    const entry = ensureEntry(b.author, b);
+    if (entry) {
+      entry.books.push(b);
+      if (!entry.genreHint && (b.genre || b.category)) {
+        entry.genreHint = b.genre || b.category;
+      }
     }
   });
 
-  return Array.from(authorMap.values());
-};
+  Object.entries(profiles).forEach(([key, prof]) => {
+    if (!prof || !prof.name) return;
+    const entry = ensureEntry(prof.name, prof);
+    if (entry && entry.books.length === 0) {
+      entry.books = getBooksForAuthorName(entry.name || key);
+    }
+  });
 
-window.getAuthorProfileByName = function (authorName) {
-  const clean = String(authorName || '').trim();
-  if (!clean) return null;
-  const hit = window
-    .getAllSystemAuthors()
-    .find((a) => a.fullName.toLowerCase() === clean.toLowerCase());
-  if (hit) {
-    return {
-      ...hit,
-      genres: Array.from(hit.genres || [])
-    };
-  }
-  return {
-    authorId: 'AUTH-000',
-    fullName: clean,
-    bio: '',
-    era: '',
-    featured: false,
-    books: [],
-    genres: []
-  };
-};
+  return Array.from(byName.values()).sort((a, b) => a.authorId.localeCompare(b.authorId));
+}
 
-window.syncAuthorFromBook = async function (authorFullName) {
-  if (!authorFullName || typeof getAuthors !== 'function' || typeof saveAuthors !== 'function') return;
-  const parts = authorFullName.trim().split(/\s+/);
-  const firstName = parts[0] || authorFullName;
-  const lastName = parts.slice(1).join(' ') || '';
-  const current = getAuthors();
-  const exists = current.some(
-    (a) => `${a.firstName || ''} ${a.lastName || ''}`.trim().toLowerCase() === authorFullName.trim().toLowerCase()
-  );
-  if (!exists) {
-    current.push({
-      authorId: `AUTH-${String(current.length + 1).padStart(3, '0')}`,
-      firstName,
-      lastName
-    });
-    await saveAuthors(current);
-  }
-};
+window.openAuthorBooksModal = function (authorName) {
+  const cleanName = String(authorName || '').trim();
+  if (!cleanName || typeof openDevModal !== 'function') return;
 
-window.openEditAuthorProfileModal = function (authorFullName) {
-  if (typeof openDevModal !== 'function' || !window.DEV_COMMON) return;
-  const { escHTML, escAttr } = window.DEV_COMMON;
-  const profile = window.getAuthorProfileByName(authorFullName);
-  if (!profile) return;
+  const matchingBooks = getBooksForAuthorName(cleanName);
 
   openDevModal(`
     <div class="dev-modal-header">
-      <div class="dev-modal-title">Edit Author Profile — ${escHTML(profile.fullName)}</div>
-      <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
+      <div class="dev-modal-title">Books by ${escapeAuthorHTML(cleanName)} (${matchingBooks.length})</div>
+      <button type="button" class="close-nav-btn" onclick="closeDevModal()" title="Close">×</button>
     </div>
-    <form onsubmit="saveAuthorProfileModal(event, '${escAttr(profile.fullName)}')">
+    ${
+      matchingBooks.length === 0
+        ? `<p style="color: var(--text-muted); font-size: 0.88rem; padding: 12px 0;">No books currently listed for ${escapeAuthorHTML(cleanName)} on the website.</p>`
+        : `
+          <div class="dev-table-wrap">
+            <table class="dev-table">
+              <thead>
+                <tr>
+                  <th>Book ID</th>
+                  <th>Title</th>
+                  <th>Genre</th>
+                  <th>Year</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${matchingBooks
+                  .map((bk) => {
+                    const isAvail = bk.available !== false;
+                    return `
+                      <tr>
+                        <td><span class="id-code-pill">${escapeAuthorHTML(bk.bookId || bk.id || 'N/A')}</span></td>
+                        <td><strong>${escapeAuthorHTML(bk.title || 'Untitled')}</strong></td>
+                        <td>${escapeAuthorHTML(bk.genre || bk.category || 'General')}</td>
+                        <td>${escapeAuthorHTML(bk.published || 'N/A')}</td>
+                        <td><span class="status-badge ${isAvail ? 'ok' : 'neutral'}">${isAvail ? 'Available' : 'Unavailable'}</span></td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `
+    }
+    <div style="margin-top: 16px; text-align: right;">
+      <button type="button" class="dev-btn primary" onclick="closeDevModal()">Close</button>
+    </div>
+  `);
+};
+
+window.openEditAuthorBioModal = function (authorName) {
+  const cleanName = String(authorName || '').trim();
+  if (!cleanName || typeof openDevModal !== 'function') return;
+
+  const list = buildAuthorsDirectoryList();
+  const entry = list.find((a) => a.name.toLowerCase() === cleanName.toLowerCase()) || {
+    authorId: 'AUTH-000',
+    name: cleanName,
+    era: '',
+    bio: '',
+    featured: false
+  };
+
+  openDevModal(`
+    <div class="dev-modal-header">
+      <div class="dev-modal-title">Edit Author — ${escapeAuthorHTML(entry.name)}</div>
+      <button type="button" class="close-nav-btn" onclick="closeDevModal()" title="Close">×</button>
+    </div>
+    <form onsubmit="saveAuthorProfileEdit(event, '${escapeAuthorAttr(entry.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')">
       <div class="dev-field">
-        <label for="auth-prof-era">Era / Literary Movement</label>
-        <input type="text" id="auth-prof-era" value="${escAttr(profile.era || '')}" placeholder="e.g., Propaganda Movement, Martial Law Era, Contemporary">
+        <label for="dev-author-era">Era / Period</label>
+        <input type="text" id="dev-author-era" value="${escapeAuthorAttr(entry.era)}" placeholder="e.g., 19th Century, Contemporary">
       </div>
       <div class="dev-field">
-        <label for="auth-prof-bio">Author Biography</label>
-        <textarea id="auth-prof-bio" rows="4" placeholder="Enter author background and literary significance...">${escHTML(profile.bio || '')}</textarea>
+        <label for="dev-author-bio">Biography</label>
+        <textarea id="dev-author-bio" rows="4" placeholder="Write author biography...">${escapeAuthorHTML(entry.bio)}</textarea>
       </div>
-      <div class="dev-field">
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-cream);">
-          <input type="checkbox" id="auth-prof-featured" ${profile.featured ? 'checked' : ''}>
-          <span>Featured Author (highlighted in reader author profile modal)</span>
-        </label>
+      <div class="dev-field" style="flex-direction: row; align-items: center; gap: 8px;">
+        <input type="checkbox" id="dev-author-featured" ${entry.featured ? 'checked' : ''} style="width: auto;">
+        <label for="dev-author-featured" style="margin: 0;">Featured Author</label>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
         <button type="button" class="dev-btn" onclick="closeDevModal()">Cancel</button>
-        <button type="submit" class="dev-btn primary">Save Profile</button>
+        <button type="submit" class="dev-btn primary">Save Author</button>
       </div>
     </form>
   `);
 };
 
-window.saveAuthorProfileModal = function (event, authorFullName) {
+window.saveAuthorProfileEdit = function (event, authorName) {
   if (event) event.preventDefault();
-  if (!window.DEV_COMMON) return;
-  const era = (document.getElementById('auth-prof-era')?.value || '').trim();
-  const bio = (document.getElementById('auth-prof-bio')?.value || '').trim();
-  const featured = Boolean(document.getElementById('auth-prof-featured')?.checked);
-  window.DEV_COMMON.saveAuthorProfile(authorFullName, { era, bio, featured });
-  if (typeof closeDevModal === 'function') closeDevModal();
+  const cleanName = String(authorName || '').trim();
+  if (!cleanName) return;
+
+  const key = cleanName.toLowerCase();
+  const profiles = getAuthorProfilesMap();
+  const existing = profiles[key] || {};
+
+  profiles[key] = {
+    ...existing,
+    name: cleanName,
+    era: (document.getElementById('dev-author-era')?.value || '').trim(),
+    bio: (document.getElementById('dev-author-bio')?.value || '').trim(),
+    featured: Boolean(document.getElementById('dev-author-featured')?.checked)
+  };
+
+  saveAuthorProfilesMap(profiles);
+  closeDevModal();
   window.renderAuthorsSection();
 };
 
 window.renderAuthorsSection = function () {
   const view = document.getElementById('dev-main-view');
-  if (!view || !window.DEV_COMMON) return;
-  const { escHTML, escAttr } = window.DEV_COMMON;
+  if (!view) return;
 
-  const authors = window.getAllSystemAuthors();
+  const allAuthors = buildAuthorsDirectoryList();
   const q = authorSearchQuery.trim().toLowerCase();
-  const filtered = authors.filter((a) => {
+
+  const filtered = allAuthors.filter((a) => {
     if (!q) return true;
+    const countLabel = `${a.books.length} ${a.books.length === 1 ? 'book' : 'books'}`.toLowerCase();
+    const bookTitles = a.books.map((b) => String(b.title || '').toLowerCase()).join(' ');
     return (
-      a.authorId.toLowerCase().includes(q) ||
-      a.fullName.toLowerCase().includes(q) ||
-      (a.era || '').toLowerCase().includes(q) ||
-      (a.bio || '').toLowerCase().includes(q) ||
-      a.books.some((t) => t.toLowerCase().includes(q))
+      String(a.authorId || '').toLowerCase().includes(q) ||
+      String(a.name || '').toLowerCase().includes(q) ||
+      String(a.era || '').toLowerCase().includes(q) ||
+      String(a.genreHint || '').toLowerCase().includes(q) ||
+      String(a.bio || '').toLowerCase().includes(q) ||
+      countLabel.includes(q) ||
+      bookTitles.includes(q)
     );
   });
 
@@ -165,12 +256,12 @@ window.renderAuthorsSection = function () {
     <div class="dev-panel">
       <div class="dev-search-box">
         <input type="text" id="dev-author-search" class="dev-search-input"
-          placeholder="Search by Author ID, Author Name, Era, Biography, or Book Title..."
-          value="${escAttr(authorSearchQuery)}">
+               placeholder="Search by Author ID, Author Name, Era, Biography, Book Count, or Book Title..."
+               value="${escapeAuthorAttr(authorSearchQuery)}">
         <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
       </div>
       <div class="dev-toolbar">
-        <div class="dev-panel-title">Authors Directory (${filtered.length})</div>
+        <div class="dev-panel-title">Authors Directory (${allAuthors.length})</div>
       </div>
       <div class="dev-table-wrap">
         <table class="dev-table">
@@ -179,7 +270,7 @@ window.renderAuthorsSection = function () {
               <th>Author ID</th>
               <th>Author Name & Era</th>
               <th>Biography</th>
-              <th>Published Titles</th>
+              <th>Books in Collection</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -190,29 +281,31 @@ window.renderAuthorsSection = function () {
                 ? `<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">No authors found.</td></tr>`
                 : filtered
                     .map((a) => {
-                      const genresText = Array.from(a.genres).join(', ') || 'General';
+                      const bookCount = a.books.length;
+                      const countText = `${bookCount} ${bookCount === 1 ? 'book' : 'books'}`;
+                      const safeNameArg = escapeAuthorAttr(
+                        String(a.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+                      );
+                      const subMeta = [a.era || 'Era not specified', a.genreHint].filter(Boolean).join(' • ');
+
                       return `
                         <tr>
-                          <td><span class="id-code-pill">${escHTML(a.authorId)}</span></td>
+                          <td><span class="id-code-pill">${escapeAuthorHTML(a.authorId)}</span></td>
                           <td>
-                            <strong>${escHTML(a.fullName)}</strong>
-                            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-                              ${escHTML(a.era || 'Era not specified')} • ${escHTML(genresText)}
+                            <div style="font-weight:700; color:var(--text-cream);">${escapeAuthorHTML(a.name)}</div>
+                            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeAuthorHTML(subMeta)}</div>
+                          </td>
+                          <td style="color: var(--text-muted); max-width: 280px;">${escapeAuthorHTML(a.bio || 'No biography added yet.')}</td>
+                          <td>
+                            <button type="button" class="tbl-btn" onclick="openAuthorBooksModal('${safeNameArg}')" title="View all books by ${escapeAuthorAttr(a.name)}">
+                              ${escapeAuthorHTML(countText)}
+                            </button>
+                          </td>
+                          <td><span class="status-badge ${a.featured ? 'ok' : 'neutral'}">${a.featured ? 'FEATURED' : 'STANDARD'}</span></td>
+                          <td>
+                            <div class="table-action-group">
+                              <button type="button" class="tbl-btn" onclick="openEditAuthorBioModal('${safeNameArg}')">Edit Bio</button>
                             </div>
-                          </td>
-                          <td style="max-width:300px; font-size:0.8rem; color:#cfc6ba; line-height:1.45;">
-                            ${escHTML(a.bio || 'No biography added yet.')}
-                          </td>
-                          <td>${escHTML(a.books.join(', ') || 'None')}</td>
-                          <td style="white-space:nowrap;">
-                            ${
-                              a.featured
-                                ? '<span class="status-badge ok">Featured</span>'
-                                : '<span class="status-badge neutral">Standard</span>'
-                            }
-                          </td>
-                          <td style="white-space:nowrap;">
-                            <button type="button" class="tbl-btn" onclick="openEditAuthorProfileModal('${escAttr(a.fullName)}')">Edit Bio</button>
                           </td>
                         </tr>
                       `;
