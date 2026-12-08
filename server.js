@@ -60,6 +60,7 @@ const DEFAULT_DB = {
   categories: [],
   authors: [],
   incidents: [],
+  reviews: {},
   notifications: [],
   wishlists: {}
 };
@@ -68,22 +69,27 @@ function readDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
-      return { ...DEFAULT_DB, wishlists: {} };
+      return { ...DEFAULT_DB, reviews: {}, wishlists: {} };
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = raw ? JSON.parse(raw) : {};
     return {
       ...DEFAULT_DB,
       ...parsed,
+      incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
+      reviews:
+        parsed.reviews && typeof parsed.reviews === 'object' && !Array.isArray(parsed.reviews)
+          ? parsed.reviews
+          : {},
       notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
       wishlists:
-        parsed.wishlists && typeof parsed.wishlists === 'object'
+        parsed.wishlists && typeof parsed.wishlists === 'object' && !Array.isArray(parsed.wishlists)
           ? parsed.wishlists
           : {}
     };
   } catch (err) {
     console.error('Error reading database.json:', err.message);
-    return { ...DEFAULT_DB, wishlists: {} };
+    return { ...DEFAULT_DB, reviews: {}, wishlists: {} };
   }
 }
 
@@ -325,6 +331,7 @@ app.post('/api/reset-all', (req, res) => {
     categories: [],
     authors: [],
     incidents: [],
+    reviews: {},
     notifications: [],
     wishlists: {}
   };
@@ -660,6 +667,10 @@ app.post('/api/catalog', (req, res) => {
     categories: Array.isArray(incoming.categories) ? incoming.categories : db.categories,
     authors: Array.isArray(incoming.authors) ? incoming.authors : db.authors,
     incidents: Array.isArray(incoming.incidents) ? incoming.incidents : db.incidents,
+    reviews:
+      incoming.reviews && typeof incoming.reviews === 'object' && !Array.isArray(incoming.reviews)
+        ? incoming.reviews
+        : db.reviews,
     notifications: Array.isArray(incoming.notifications) ? incoming.notifications : db.notifications,
     wishlists:
       incoming.wishlists && typeof incoming.wishlists === 'object'
@@ -714,6 +725,68 @@ app.post('/api/notifications', (req, res) => {
   db.notifications = list;
   writeDB(db);
   res.status(200).json({ success: true, count: db.notifications.length, notification: payload });
+});
+
+// ================= INCIDENTS & REVIEWS ROUTES =================
+app.get('/api/incidents', (req, res) => {
+  const db = readDB();
+  res.status(200).json(Array.isArray(db.incidents) ? db.incidents : []);
+});
+
+app.post('/api/incidents', (req, res) => {
+  const db = readDB();
+  if (Array.isArray(req.body)) {
+    db.incidents = req.body;
+    writeDB(db);
+    return res.status(200).json({ success: true, count: db.incidents.length });
+  }
+  const payload = req.body && typeof req.body === 'object' ? req.body : {};
+  if (payload.forceWipe === true) {
+    db.incidents = [];
+    writeDB(db);
+    return res.status(200).json({ success: true, count: 0 });
+  }
+  const list = Array.isArray(db.incidents) ? db.incidents : [];
+  const idx = payload.reportId
+    ? list.findIndex((r) => r && String(r.reportId) === String(payload.reportId))
+    : -1;
+  if (idx > -1) {
+    list[idx] = { ...list[idx], ...payload };
+  } else {
+    list.unshift(payload);
+  }
+  db.incidents = list;
+  writeDB(db);
+  res.status(200).json({ success: true, count: db.incidents.length, incident: payload });
+});
+
+app.get('/api/reviews', (req, res) => {
+  const db = readDB();
+  res.status(200).json(
+    db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)
+      ? db.reviews
+      : {}
+  );
+});
+
+app.post('/api/reviews', (req, res) => {
+  const db = readDB();
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    if (req.body.forceWipe === true) {
+      db.reviews = {};
+      writeDB(db);
+      return res.status(200).json({ success: true, wiped: true });
+    }
+    if (req.body.reviews && typeof req.body.reviews === 'object' && !Array.isArray(req.body.reviews)) {
+      db.reviews = req.body.reviews;
+      writeDB(db);
+      return res.status(200).json({ success: true });
+    }
+    db.reviews = req.body;
+    writeDB(db);
+    return res.status(200).json({ success: true });
+  }
+  res.status(400).json({ error: 'Invalid reviews payload.' });
 });
 
 // ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
