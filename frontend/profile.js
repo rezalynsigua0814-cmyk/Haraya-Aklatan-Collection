@@ -288,11 +288,12 @@ function escapeProfileHTML(str) {
 }
 
 function escapeProfileAttr(str) {
+  const AMP = String.fromCharCode(38);
   return String(str === undefined || str === null ? '' : str)
-    .replace(/&/g, '&')
-    .replace(/"/g, '"')
-    .replace(/</g, '<')
-    .replace(/>/g, '>');
+    .replace(/&/g, AMP + 'amp;')
+    .replace(/"/g, AMP + 'quot;')
+    .replace(/</g, AMP + 'lt;')
+    .replace(/>/g, AMP + 'gt;');
 }
 
 function formatProfileSignupDateTime(rawVal) {
@@ -458,12 +459,19 @@ function getCurrentUserRecord() {
 
   const cleanUsername = (username || (found && found.username) || 'Reader').replace(/^@/, '');
 
-  const photo =
+  // Keep profile photo empty ("") at sign-up unless the user explicitly picked/uploaded one
+  const explicitAvatar =
     localStorage.getItem(`haraya_avatar_${username}`) ||
     localStorage.getItem(`haraya_avatar_${cleanUsername}`) ||
     localStorage.getItem(`haraya_avatar_@${cleanUsername}`) ||
-    (found && found.photo) ||
     '';
+  const hasExplicitPhoto =
+    Boolean(explicitAvatar) ||
+    Boolean(found && found.hasCustomPhoto) ||
+    Boolean(found && found.photo && String(found.photo).trim());
+  const photo = hasExplicitPhoto
+    ? (explicitAvatar || (found && found.photo) || '')
+    : '';
 
   return {
     customerId:
@@ -642,6 +650,7 @@ async function saveSelectedProfilePhoto(photoSrc) {
         const uClean = String(u.username).replace(/^@/, '').replace(/_/g, ' ').trim().toLowerCase();
         if (uClean === normUser) {
           u.photo = photoSrc;
+          u.hasCustomPhoto = true;
           changed = true;
         }
       });
@@ -658,6 +667,7 @@ async function saveSelectedProfilePhoto(photoSrc) {
         const uClean = String(u.username).replace(/^@/, '').replace(/_/g, ' ').trim().toLowerCase();
         if (uClean === normUser) {
           u.photo = photoSrc;
+          u.hasCustomPhoto = true;
           changed = true;
         }
       });
