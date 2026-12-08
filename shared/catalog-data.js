@@ -460,6 +460,62 @@ window.saveBookSubmissions = async function (submissionsArray) {
   } catch (e) {}
 };
 
+// ================= INCIDENTS & REVIEWS HELPERS =================
+window.getIncidents = function () {
+  try {
+    const raw = localStorage.getItem('haraya_incident_reports_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+};
+
+window.saveIncidents = async function (incidentsArray) {
+  const list = Array.isArray(incidentsArray) ? incidentsArray : [];
+  try {
+    localStorage.setItem('haraya_incident_reports_v1', JSON.stringify(list));
+  } catch (e) {}
+  try {
+    await fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(list)
+    });
+  } catch (e) {}
+  window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+};
+
+window.getReviews = function () {
+  try {
+    const raw = localStorage.getItem('haraya_book_reviews_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return {};
+};
+
+window.saveReviews = async function (reviewsMap) {
+  const mapObj =
+    reviewsMap && typeof reviewsMap === 'object' && !Array.isArray(reviewsMap)
+      ? reviewsMap
+      : {};
+  try {
+    localStorage.setItem('haraya_book_reviews_v1', JSON.stringify(mapObj));
+  } catch (e) {}
+  try {
+    await fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mapObj)
+    });
+  } catch (e) {}
+  window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+};
+
 // ================= BOOK ID, PRICING & CHAPTER HELPERS =================
 window.booksMatchId = function (book, key) {
   if (!book || key === undefined || key === null) return false;
@@ -743,6 +799,12 @@ window.syncDatabaseFromServer = async function () {
     if (Array.isArray(db.authors)) {
       localStorage.setItem('haraya_authors', JSON.stringify(db.authors));
       localStorage.setItem('haraya_authors_data', JSON.stringify(db.authors));
+    }
+    if (Array.isArray(db.incidents)) {
+      localStorage.setItem('haraya_incident_reports_v1', JSON.stringify(db.incidents));
+    }
+    if (db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)) {
+      localStorage.setItem('haraya_book_reviews_v1', JSON.stringify(db.reviews));
     }
 
     window.dispatchEvent(new CustomEvent('harayaDataSynced'));
