@@ -75,6 +75,7 @@ function readDB() {
     return {
       ...DEFAULT_DB,
       ...parsed,
+      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
       wishlists:
         parsed.wishlists && typeof parsed.wishlists === 'object'
           ? parsed.wishlists
@@ -304,7 +305,7 @@ function mergeUsersListSafe(existingUsers = [], incomingUsers = []) {
   });
 }
 
-// ================= FULL DATABASE ROUTE (CROSS-DEVICE SYNC) =================
+// ================= FULL DATABASE ROUTE (CROSS-DEVICE SYNC & FORCE WIPE) =================
 app.get('/api/database', (req, res) => {
   const db = readDB();
   const now = Date.now();
@@ -313,6 +314,23 @@ app.get('/api/database', (req, res) => {
     serverTime: now,
     serverIso: new Date(now).toISOString()
   });
+});
+
+app.post('/api/reset-all', (req, res) => {
+  const freshDb = {
+    users: [],
+    books: [],
+    orders: [],
+    submissions: [],
+    categories: [],
+    authors: [],
+    incidents: [],
+    notifications: [],
+    wishlists: {}
+  };
+  paymentSessions.clear();
+  writeDB(freshDb);
+  res.status(200).json({ success: true, wiped: true, db: freshDb });
 });
 
 // ================= AUTH & USERS ROUTES =================
@@ -339,7 +357,6 @@ app.post('/api/signup', (req, res) => {
 
   let savedUser;
   if (idx > -1) {
-    // Preserve original server-verified sign-up timestamp and Customer ID on re-save
     const originalSignup = users[idx].signupDate || users[idx].createdAt || serverIso;
     const resolvedCid = ensureCustomerId({ ...users[idx], ...payload }, idx);
     savedUser = {
@@ -351,7 +368,6 @@ app.post('/api/signup', (req, res) => {
     };
     users[idx] = savedUser;
   } else {
-    // New registration: enforce authoritative real-time server timestamp & unique Customer ID
     const proposedId = normalizeCustomerId(payload.customerId || payload.userId);
     const idAlreadyTaken =
       proposedId &&
@@ -441,12 +457,18 @@ app.post('/api/login', (req, res) => {
 app.post('/api/users', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    db.users = mergeUsersListSafe(db.users, req.body);
+    db.users = req.body.length === 0 ? [] : mergeUsersListSafe(db.users, req.body);
     writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
 
   const payload = { ...(req.body || {}) };
+  if (payload.forceWipe === true) {
+    db.users = [];
+    writeDB(db);
+    return res.status(200).json({ success: true, count: 0 });
+  }
+
   const idx = findUserIndex(db.users, {
     customerId: payload.customerId || payload.userId,
     username: payload.username
@@ -543,17 +565,21 @@ app.get('/api/orders', (req, res) => {
 app.post('/api/orders', (req, res) => {
   const db = readDB();
 
-  // Handle full array sync from catalog-data.js
   if (Array.isArray(req.body)) {
     db.orders = req.body;
     writeDB(db);
     return res.status(200).json({ success: true, count: db.orders.length });
   }
 
-  // Handle single order creation
   const order = req.body;
   if (!order || typeof order !== 'object') {
     return res.status(400).json({ error: 'Invalid order payload.' });
+  }
+
+  if (order.forceWipe === true) {
+    db.orders = [];
+    writeDB(db);
+    return res.status(200).json({ success: true, count: 0 });
   }
 
   const orders = Array.isArray(db.orders) ? db.orders : [];
@@ -568,7 +594,6 @@ app.post('/api/orders', (req, res) => {
     orders.push(order);
   }
 
-  // Automatically remove rented book(s) from the customer's wishlist
   const cid = normalizeCustomerId(order.customerId || order.userId);
   if (cid && db.wishlists && Array.isArray(db.wishlists[cid])) {
     const rentedIds = new Set();
@@ -599,9 +624,13 @@ app.get('/api/books', (req, res) => {
 app.post('/api/books', (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    db.books = deduplicateBooksServer(req.body);
+    db.books = req.body.length === 0 ? [] : deduplicateBooksServer(req.body);
   } else if (req.body && typeof req.body === 'object') {
-    db.books = deduplicateBooksServer([...(db.books || []), req.body]);
+    if (req.body.forceWipe === true) {
+      db.books = [];
+    } else {
+      db.books = deduplicateBooksServer([...(db.books || []), req.body]);
+    }
   }
   writeDB(db);
   res.status(200).json({ success: true, count: db.books.length });
@@ -615,13 +644,27 @@ app.get('/api/catalog', (req, res) => {
 app.post('/api/catalog', (req, res) => {
   const db = readDB();
   const incoming = req.body && typeof req.body === 'object' ? req.body : {};
+  const isWipe = incoming.forceWipe === true;
+
   const merged = {
     ...db,
     ...incoming,
-    users: Array.isArray(incoming.users) ? mergeUsersListSafe(db.users, incoming.users) : db.users,
-    books: Array.isArray(incoming.books) ? deduplicateBooksServer(incoming.books) : db.books,
+    users: Array.isArray(incoming.users)
+      ? (incoming.users.length === 0 && isWipe ? [] : mergeUsersListSafe(db.users, incoming.users))
+      : db.users,
+    books: Array.isArray(incoming.books)
+      ? (incoming.books.length === 0 ? [] : deduplicateBooksServer(incoming.books))
+      : db.books,
     orders: Array.isArray(incoming.orders) ? incoming.orders : db.orders,
-    submissions: Array.isArray(incoming.submissions) ? incoming.submissions : db.submissions
+    submissions: Array.isArray(incoming.submissions) ? incoming.submissions : db.submissions,
+    categories: Array.isArray(incoming.categories) ? incoming.categories : db.categories,
+    authors: Array.isArray(incoming.authors) ? incoming.authors : db.authors,
+    incidents: Array.isArray(incoming.incidents) ? incoming.incidents : db.incidents,
+    notifications: Array.isArray(incoming.notifications) ? incoming.notifications : db.notifications,
+    wishlists:
+      incoming.wishlists && typeof incoming.wishlists === 'object'
+        ? incoming.wishlists
+        : db.wishlists
   };
   writeDB(merged);
   res.status(200).json({ success: true });
@@ -637,10 +680,40 @@ app.post('/api/submissions', (req, res) => {
   if (Array.isArray(req.body)) {
     db.submissions = req.body;
   } else if (req.body && typeof req.body === 'object') {
-    db.submissions.push(req.body);
+    if (req.body.forceWipe === true) {
+      db.submissions = [];
+    } else {
+      db.submissions = Array.isArray(db.submissions) ? [...db.submissions, req.body] : [req.body];
+    }
   }
   writeDB(db);
   res.status(200).json({ success: true, count: db.submissions.length });
+});
+
+// ================= NOTIFICATIONS ROUTES =================
+app.get('/api/notifications', (req, res) => {
+  const db = readDB();
+  res.status(200).json(Array.isArray(db.notifications) ? db.notifications : []);
+});
+
+app.post('/api/notifications', (req, res) => {
+  const db = readDB();
+  if (Array.isArray(req.body)) {
+    db.notifications = req.body;
+    writeDB(db);
+    return res.status(200).json({ success: true, count: db.notifications.length });
+  }
+  const payload = req.body && typeof req.body === 'object' ? req.body : {};
+  if (payload.forceWipe === true) {
+    db.notifications = [];
+    writeDB(db);
+    return res.status(200).json({ success: true, count: 0 });
+  }
+  const list = Array.isArray(db.notifications) ? db.notifications : [];
+  list.push(payload);
+  db.notifications = list;
+  writeDB(db);
+  res.status(200).json({ success: true, count: db.notifications.length, notification: payload });
 });
 
 // ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
