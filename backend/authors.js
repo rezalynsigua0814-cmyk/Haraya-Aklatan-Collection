@@ -141,7 +141,6 @@ function buildAuthorsDirectoryList() {
   const dbAuthors = getStoredAuthorsRaw();
   const profiles = getAuthorProfilesMap();
 
-  // Sort books in ascending upload order so newly discovered authors get IDs in order added
   const sortedBooksAsc = [...books].sort(
     (a, b) => parseAuthorBookNumericId(a) - parseAuthorBookNumericId(b)
   );
@@ -158,14 +157,12 @@ function buildAuthorsDirectoryList() {
     booksByAuthorKey.get(key).books.push(b);
   });
 
-  // Track the highest existing AUTH-### number to preserve addition order
   let maxAuthorNum = 0;
   dbAuthors.forEach((a) => {
     const num = parseAuthorNumericId(a && (a.authorId || a.id));
     if (num > maxAuthorNum) maxAuthorNum = num;
   });
 
-  // If the entire catalog is empty, clear stored authors so next author starts at AUTH-001
   if (booksByAuthorKey.size === 0) {
     persistPrunedAuthorsIfChanged([]);
     return [];
@@ -175,7 +172,6 @@ function buildAuthorsDirectoryList() {
   const storedRecords = [];
   const handledKeys = new Set();
 
-  // 1. Keep existing authors in their original order ONLY if they still have >= 1 book
   dbAuthors.forEach((a) => {
     if (!a) return;
     const rawName = String(a.fullName || a.name || a.authorName || `${a.firstName || ''} ${a.lastName || ''}`).trim();
@@ -184,7 +180,7 @@ function buildAuthorsDirectoryList() {
     if (handledKeys.has(key)) return;
 
     const bookGroup = booksByAuthorKey.get(key);
-    if (!bookGroup || bookGroup.books.length === 0) return; // Remove 0-book authors
+    if (!bookGroup || bookGroup.books.length === 0) return;
 
     handledKeys.add(key);
     let authorId = String(a.authorId || a.id || '').trim();
@@ -227,7 +223,6 @@ function buildAuthorsDirectoryList() {
     });
   });
 
-  // 2. Append any newly added authors from Book Collection in ascending addition order
   booksByAuthorKey.forEach((bookGroup, key) => {
     if (handledKeys.has(key) || bookGroup.books.length === 0) return;
     handledKeys.add(key);
@@ -268,7 +263,6 @@ function buildAuthorsDirectoryList() {
     });
   });
 
-  // Sort strictly by addition order (AUTH-001, AUTH-002, ...)
   storedRecords.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
   directoryEntries.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
 
