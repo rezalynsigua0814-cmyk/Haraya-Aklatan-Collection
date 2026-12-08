@@ -3870,6 +3870,18 @@
       const prev = previousUsername || "";
       const apiBase = resolveSignupApiBase();
 
+      // Re-verify DOB and Age from active dropdowns if somehow blank
+      if (!payload.dob || !payload.age) {
+        const isGuard = regState.accountChoice === "MINOR_GUARDIAN";
+        const fallbackRes = isGuard
+          ? computeAgeFromSelects("minor-dob-month", "minor-dob-day", "minor-dob-year")
+          : computeAgeFromSelects("dob-month", "dob-day", "dob-year");
+        if (fallbackRes && fallbackRes.status === "valid") {
+          if (!payload.dob) payload.dob = fallbackRes.formattedDOB;
+          if (!payload.age) payload.age = String(fallbackRes.age);
+        }
+      }
+
       try {
         let res = await fetch(`${apiBase}/api/signup`, {
           method: "POST",
@@ -3886,8 +3898,18 @@
         }
         if (res.ok) {
           const data = await res.json();
-          if (data && data.user) {
-            Object.assign(payload, data.user);
+          if (data && data.user && typeof data.user === "object") {
+            // Only merge non-empty server values so blank fields never wipe valid DOB/Age/Profile data
+            Object.keys(data.user).forEach((key) => {
+              const serverVal = data.user[key];
+              if (
+                serverVal !== undefined &&
+                serverVal !== null &&
+                serverVal !== ""
+              ) {
+                payload[key] = serverVal;
+              }
+            });
           }
         }
       } catch (err) {
