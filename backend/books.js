@@ -256,16 +256,9 @@ function getNextUploadSequenceNumber(books) {
   return maxSeq + 1;
 }
 
-async function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
+function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
   const cleanName = String(authorName || '').trim();
   if (!cleanName) return 'AUTH-000';
-
-  if (typeof window.syncAuthorFromBook === 'function') {
-    try {
-      const synced = await window.syncAuthorFromBook(cleanName, bookMeta);
-      if (synced && synced.authorId) return String(synced.authorId);
-    } catch (e) {}
-  }
 
   let existingAuthors = [];
   if (typeof getAuthors === 'function') {
@@ -287,48 +280,49 @@ async function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
     return full.toLowerCase() === normTarget;
   });
 
+  let nextAuthors;
+  let resolvedId;
+
   if (matched) {
-    const matchedId = String(matched.authorId || matched.id || 'AUTH-001');
-    const updatedList = existingAuthors.map((a) => {
+    resolvedId = String(matched.authorId || matched.id || 'AUTH-001');
+    nextAuthors = existingAuthors.map((a) => {
       if (a !== matched) return a;
       const booksArr = Array.isArray(a.books) ? [...a.books] : [];
       if (bookMeta && bookMeta.bookId && !booksArr.includes(bookMeta.bookId)) {
         booksArr.push(bookMeta.bookId);
       }
-      return { ...a, authorId: matchedId, books: booksArr };
+      return { ...a, authorId: resolvedId, books: booksArr };
     });
-    try {
-      localStorage.setItem('haraya_authors_data', JSON.stringify(updatedList));
-    } catch (e) {}
-    if (typeof saveAuthors === 'function') {
-      try { await saveAuthors(updatedList); } catch (e) {}
-    }
-    return matchedId;
+  } else {
+    resolvedId = `AUTH-${String(existingAuthors.length + 1).padStart(3, '0')}`;
+    const parts = cleanName.split(/\s+/);
+    nextAuthors = [
+      ...existingAuthors,
+      {
+        authorId: resolvedId,
+        firstName: parts[0] || cleanName,
+        lastName: parts.slice(1).join(' '),
+        fullName: cleanName,
+        name: cleanName,
+        books: bookMeta && bookMeta.bookId ? [bookMeta.bookId] : [],
+        createdAt: new Date().toISOString()
+      }
+    ];
   }
 
-  const nextNum = existingAuthors.length + 1;
-  const newAuthorId = `AUTH-${String(nextNum).padStart(3, '0')}`;
-  const parts = cleanName.split(/\s+/);
-  const firstName = parts[0] || cleanName;
-  const lastName = parts.slice(1).join(' ');
-  const newAuthorRecord = {
-    authorId: newAuthorId,
-    firstName,
-    lastName,
-    fullName: cleanName,
-    name: cleanName,
-    books: bookMeta && bookMeta.bookId ? [bookMeta.bookId] : [],
-    createdAt: new Date().toISOString()
-  };
-
-  const nextAuthors = [...existingAuthors, newAuthorRecord];
   try {
     localStorage.setItem('haraya_authors_data', JSON.stringify(nextAuthors));
+    localStorage.setItem('haraya_authors', JSON.stringify(nextAuthors));
   } catch (e) {}
+
   if (typeof saveAuthors === 'function') {
-    try { await saveAuthors(nextAuthors); } catch (e) {}
+    Promise.resolve(saveAuthors(nextAuthors)).catch(() => {});
   }
-  return newAuthorId;
+  if (typeof window.syncAuthorFromBook === 'function') {
+    Promise.resolve(window.syncAuthorFromBook(cleanName, bookMeta)).catch(() => {});
+  }
+
+  return resolvedId;
 }
 
 function buildAuthorIdLookup(allBooks) {
@@ -408,22 +402,21 @@ function getAllAvailableGenres(allBooks) {
 }
 
 window.getAllBackendBooks = function () {
-  let hasStoredKey = false;
-  let list = typeof getCatalog === 'function' ? getCatalog() : [];
+  let list = [];
   try {
     const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
     if (raw !== null) {
-      hasStoredKey = true;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) list = parsed;
     }
   } catch (e) {}
 
-  if (!Array.isArray(list)) {
-    list = [];
-  }
-  if (list.length === 0 && !hasStoredKey) {
-    return [];
+  if (!Array.isArray(list) || list.length === 0) {
+    list = DEFAULT_BACKEND_BOOKS.map((b) => ({ ...b }));
+    try {
+      localStorage.setItem('haraya_catalog_data', JSON.stringify(list));
+      localStorage.setItem('haraya_books', JSON.stringify(list));
+    } catch (e) {}
   }
 
   let patched = false;
@@ -448,22 +441,49 @@ window.getAllBackendBooks = function () {
   return enriched;
 };
 
-async function persistBackendBooks(booksArray) {
+function persistBackendBooks(booksArray) {
   try {
     localStorage.setItem('haraya_catalog_data', JSON.stringify(booksArray));
     localStorage.setItem('haraya_books', JSON.stringify(booksArray));
   } catch (e) {}
+
   if (typeof saveCatalog === 'function') {
-    await saveCatalog(booksArray);
+    Promise.resolve(saveCatalog(booksArray)).catch(() => {});
   }
+
   const apiBase = window.HARAYA_API_BASE || '';
-  try {
-    await fetch(`${apiBase}/api/books`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(booksArray)
-    });
-  } catch (e) {}
+  fetch(`${apiBase}/api/books`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(booksArray)
+  }).catch(() => {});
+}
+
+function showUploadNotice(message) {
+  const existing = document.getElementById('dev-upload-toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.id = 'dev-upload-toast';
+  toast.textContent = message;
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 4000;
+    background: rgba(24, 46, 22, 0.96);
+    border: 1.5px solid #4bb543;
+    color: #f5f2eb;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    if (toast && toast.parentNode) toast.remove();
+  }, 4000);
 }
 
 window.renderBooksSection = function () {
@@ -926,7 +946,7 @@ window.submitEditedBook = async function (event, cleanId) {
     { duration: '90 Days', days: 90, price: parseFloat(document.getElementById('edit-price-90d').value) || 600 }
   ];
 
-  const resolvedAuthorId = await linkOrCreateAuthorInDirectory(author, {
+  const resolvedAuthorId = linkOrCreateAuthorInDirectory(author, {
     bookId: existing.bookId || cleanId,
     title,
     genre,
@@ -937,7 +957,7 @@ window.submitEditedBook = async function (event, cleanId) {
     const cats = getCategories();
     if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
       cats.push(genre);
-      try { await saveCategories(cats); } catch (e) {}
+      Promise.resolve(saveCategories(cats)).catch(() => {});
     }
   }
 
@@ -962,9 +982,10 @@ window.submitEditedBook = async function (event, cleanId) {
   };
   window.devPendingBookTxtData = null;
 
-  await persistBackendBooks(books);
+  persistBackendBooks(books);
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
+  showUploadNotice(`Saved changes for "${title}" (${cleanId}).`);
 };
 
 window.openUploadBookModal = function () {
@@ -1100,7 +1121,7 @@ window.submitNewUploadedBook = async function (event) {
     { duration: '90 Days', days: 90, price: parseFloat(document.getElementById('price-90d').value) || 600 }
   ];
 
-  const resolvedAuthorId = await linkOrCreateAuthorInDirectory(author, {
+  const resolvedAuthorId = linkOrCreateAuthorInDirectory(author, {
     bookId: nextBookId,
     title,
     genre,
@@ -1111,7 +1132,7 @@ window.submitNewUploadedBook = async function (event) {
     const cats = getCategories();
     if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
       cats.push(genre);
-      try { await saveCategories(cats); } catch (e) {}
+      Promise.resolve(saveCategories(cats)).catch(() => {});
     }
   }
 
@@ -1138,7 +1159,8 @@ window.submitNewUploadedBook = async function (event) {
   });
   window.devPendingBookTxtData = null;
 
-  await persistBackendBooks(books);
+  persistBackendBooks(books);
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
+  showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
 };
