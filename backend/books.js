@@ -91,22 +91,42 @@ const DEFAULT_BACKEND_BOOKS = [
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .book-edit-icon-btn:hover { background: var(--btn-brown-hover); border-color: var(--text-cream); }
+
+    .book-modal-wide-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .book-modal-wide-form .dev-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
     .book-media-split-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
+      gap: 16px;
       width: 100%;
     }
+    .book-modal-wide-form .dev-field,
     .book-media-split-grid .dev-field {
       width: 100%;
       min-width: 0;
+      margin-bottom: 0;
     }
-    .book-media-split-grid input[type="file"] {
+    .book-modal-wide-form input[type="text"],
+    .book-modal-wide-form input[type="number"],
+    .book-modal-wide-form input[type="file"],
+    .book-modal-wide-form select,
+    .book-modal-wide-form textarea {
       width: 100%;
       max-width: 100%;
       box-sizing: border-box;
     }
     @media (max-width: 680px) {
+      .book-modal-wide-form .dev-form-grid,
       .book-media-split-grid {
         grid-template-columns: 1fr;
       }
@@ -594,8 +614,8 @@ function buildGenreFieldWithInlineCategory(selectId, genres, selectedGenre = '')
   return `
     <div class="dev-field">
       <label for="${safeSelectId}">Genre / Category</label>
-      <div style="display: flex; gap:8px; align-items:center;">
-        <select id="${safeSelectId}" required style="flex:1;">
+      <div style="display: flex; gap:8px; align-items:center; width:100%;">
+        <select id="${safeSelectId}" required style="flex:1; min-width:0;">
           ${genres.map((g) => `<option value="${escapeBookAttr(g)}" ${selectedGenre && g.toLowerCase() === selectedGenre.toLowerCase() ? 'selected' : ''}>${escapeBookHTML(g)}</option>`).join('')}
         </select>
         <button type="button" class="dev-btn" onclick="toggleInlineCategoryInput('${safeSelectId}')">+ Category</button>
@@ -680,7 +700,7 @@ window.openEditBookModal = function (cleanId) {
       <div class="dev-modal-title">Edit Book Information (${escapeBookHTML(cleanId)})</div>
       <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
     </div>
-    <form onsubmit="submitEditedBook(event, '${escapeBookAttr(cleanId)}')">
+    <form class="book-modal-wide-form" onsubmit="submitEditedBook(event, '${escapeBookAttr(cleanId)}')">
       <div class="dev-form-grid">
         <div class="dev-field">
           <label>Title Book</label>
@@ -728,7 +748,7 @@ window.openEditBookModal = function (cleanId) {
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap:10px;">
+        <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
           <div><label style="font-size:0.7rem;">7 Days</label><input type="number" id="edit-price-7d" value="${getTierPrice(7, 85)}" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">15 Days</label><input type="number" id="edit-price-15d" value="${getTierPrice(15, 150)}" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">30 Days</label><input type="number" id="edit-price-30d" value="${getTierPrice(30, 250)}" min="1" step="0.01" required style="width:100%;"></div>
@@ -740,7 +760,7 @@ window.openEditBookModal = function (cleanId) {
         <label>Book Description</label>
         <textarea id="edit-book-desc" rows="3" required placeholder="Brief summary of the book...">${escapeBookHTML(b.desc || '')}</textarea>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items:center; gap:10px; margin-top: 18px; flex-wrap:wrap;">
+      <div style="display: flex; justify-content: space-between; align-items:center; gap:10px; margin-top: 6px; flex-wrap:wrap;">
         <button type="button" class="tbl-btn danger" style="padding: 8px 14px; font-size:0.8rem;" onclick="deleteBackendBook('${escapeBookAttr(cleanId)}')">Delete Book</button>
         <div style="display: flex; gap:10px;">
           <button type="button" class="dev-btn" onclick="closeDevModal()">Cancel</button>
@@ -854,7 +874,7 @@ window.openUploadBookModal = function () {
       <div class="dev-modal-title">Upload New Book (${nextBookId})</div>
       <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
     </div>
-    <form onsubmit="submitNewUploadedBook(event)">
+    <form class="book-modal-wide-form" onsubmit="submitNewUploadedBook(event)">
       <div class="dev-form-grid">
         <div class="dev-field">
           <label>Title Book</label>
@@ -886,7 +906,7 @@ window.openUploadBookModal = function () {
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap:10px;">
+        <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
           <div><label style="font-size:0.7rem;">7 Days</label><input type="number" id="price-7d" value="85" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">15 Days</label><input type="number" id="price-15d" value="150" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">30 Days</label><input type="number" id="price-30d" value="250" min="1" step="0.01" required style="width:100%;"></div>
@@ -905,7 +925,7 @@ window.openUploadBookModal = function () {
         <label>Book Description</label>
         <textarea id="new-book-desc" rows="3" required placeholder="Brief summary of the book..."></textarea>
       </div>
-      <div style="display: flex; justify-content: flex-end; gap:10px; margin-top:16px;">
+      <div style="display: flex; justify-content: flex-end; gap:10px; margin-top:6px;">
         <button type="button" class="dev-btn" onclick="closeDevModal()">Cancel</button>
         <button type="submit" class="dev-btn primary">Upload & Save Book</button>
       </div>
