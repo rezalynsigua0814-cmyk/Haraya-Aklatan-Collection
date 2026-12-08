@@ -727,62 +727,12 @@
 
     async function initBackendData() {
       renderActiveDevTab();
-      const apiBase = window.HARAYA_API_BASE || '';
-      try {
-        const res = await fetch(`${apiBase}/api/database`);
-        if (res.ok) {
-          const db = await res.json();
-          if (Array.isArray(db.books) && db.books.length) {
-            localStorage.setItem('haraya_catalog_data', JSON.stringify(db.books));
-            localStorage.setItem('haraya_books', JSON.stringify(db.books));
-          }
-          if (Array.isArray(db.users) && db.users.length) {
-            let existingUsers = [];
-            try {
-              existingUsers = JSON.parse(localStorage.getItem('haraya_registered_users') || '[]');
-              if (!Array.isArray(existingUsers)) existingUsers = [];
-            } catch (e) { existingUsers = []; }
-
-            const byId = new Map();
-            existingUsers.forEach((u) => {
-              if (!u) return;
-              const k = String(u.customerId || u.userId || u.username || '').trim().toUpperCase();
-              if (k) byId.set(k, u);
-            });
-            db.users.forEach((su) => {
-              if (!su) return;
-              const k = String(su.customerId || su.userId || su.username || '').trim().toUpperCase();
-              if (!k) return;
-              const prev = byId.get(k) || {};
-              const merged = Object.assign({}, prev, su);
-              if ((!merged.dob || /^verified\s*dob$/i.test(String(merged.dob))) && prev.dob) {
-                merged.dob = prev.dob;
-              }
-              if ((!merged.age || /^n\/a$/i.test(String(merged.age))) && prev.age) {
-                merged.age = prev.age;
-              }
-              if (!merged.password && prev.password) {
-                merged.password = prev.password;
-              }
-              if (!merged.signupDate && prev.signupDate) {
-                merged.signupDate = prev.signupDate;
-              }
-              byId.set(k, merged);
-            });
-            localStorage.setItem('haraya_registered_users', JSON.stringify(Array.from(byId.values())));
-          }
-          if (Array.isArray(db.orders) && db.orders.length) {
-            localStorage.setItem('haraya_orders_data', JSON.stringify(db.orders));
-            localStorage.setItem('haraya_orders', JSON.stringify(db.orders));
-          }
-          if (Array.isArray(db.submissions) && db.submissions.length) {
-            localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(db.submissions));
-          }
-          renderActiveDevTab();
-        }
-      } catch (e) {
-        console.warn('Could not sync /api/database:', e);
+      if (typeof window.syncDatabaseFromServer === 'function') {
+        try {
+          await window.syncDatabaseFromServer();
+        } catch (e) {}
       }
+      renderActiveDevTab();
     }
 
     window.addEventListener('harayaDataSynced', () => {
