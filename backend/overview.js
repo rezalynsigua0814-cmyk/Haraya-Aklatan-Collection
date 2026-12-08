@@ -1,6 +1,7 @@
 // backend/overview.js
 // Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
-// top-rented titles, and UTF-8 BOM CSV export controls (Books, Orders, Reviews, Reports, Authors).
+// top-rented titles, and CSV preview + UTF-8 BOM export controls
+// (Books, Orders, Reviews, Reports, Authors).
 (function () {
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
@@ -89,10 +90,39 @@
         flex-direction: column;
         gap: 10px;
       }
-      .ov-export-row {
+      .ov-export-item {
         display: flex;
-        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        background: rgba(24, 19, 16, 0.92);
+        border: 1px solid rgba(140, 98, 57, 0.4);
+        border-radius: 8px;
         flex-wrap: wrap;
+      }
+      .ov-export-label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text-cream);
+      }
+      .ov-export-btns {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ov-preview-meta {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+      }
+      .ov-preview-table-wrap {
+        width: 100%;
+        max-height: 55vh;
+        overflow: auto;
+        border: 1px solid rgba(140, 98, 57, 0.45);
+        border-radius: 8px;
+        margin-bottom: 14px;
       }
     `;
     document.head.appendChild(style);
@@ -237,7 +267,7 @@
       ];
     });
 
-    return { filename: 'books.csv', headers, rows };
+    return { label: 'Books CSV', filename: 'books.csv', headers, rows };
   }
 
   function buildOrdersCSVData() {
@@ -291,7 +321,7 @@
       rows.push(['', '', '', '', '', '', '', '', '₱0.00', '', `₱${grossRentals.toFixed(2)}`]);
     }
 
-    return { filename: 'orders.csv', headers, rows };
+    return { label: 'Orders CSV', filename: 'orders.csv', headers, rows };
   }
 
   function buildReviewsCSVData() {
@@ -322,7 +352,7 @@
       r.moderation || r.status || 'Visible'
     ]);
 
-    return { filename: 'reviews.csv', headers, rows };
+    return { label: 'Reviews CSV', filename: 'reviews.csv', headers, rows };
   }
 
   function buildReportsCSVData() {
@@ -355,7 +385,7 @@
       inc.status || 'Open'
     ]);
 
-    return { filename: 'incident-reports.csv', headers, rows };
+    return { label: 'Reports CSV', filename: 'incident-reports.csv', headers, rows };
   }
 
   function buildAuthorsCSVData() {
@@ -403,10 +433,10 @@
       ];
     });
 
-    return { filename: 'authors.csv', headers, rows };
+    return { label: 'Author CSV', filename: 'authors.csv', headers, rows };
   }
 
-  window.handleOverviewCSVExport = function (dataset) {
+  function getCSVDatasetBuilder(dataset) {
     const key = String(dataset || '').toLowerCase();
     const datasetMap = {
       books: buildBooksCSVData,
@@ -416,8 +446,57 @@
       incidents: buildReportsCSVData,
       authors: buildAuthorsCSVData
     };
+    return datasetMap[key] || null;
+  }
 
-    const builder = datasetMap[key];
+  window.previewOverviewCSV = function (dataset) {
+    if (!window.DEV_COMMON || typeof window.openDevModal !== 'function') return;
+    const builder = getCSVDatasetBuilder(dataset);
+    if (!builder) return;
+
+    const { escHTML } = window.DEV_COMMON;
+    const { label, filename, headers, rows } = builder();
+    const safeKey = String(dataset || '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    const bodyHTML =
+      rows.length === 0
+        ? `<tr><td colspan="${headers.length}" style="text-align:center; padding:24px; color:var(--text-muted);">No records found in this dataset yet.</td></tr>`
+        : rows
+            .map(
+              (row) =>
+                `<tr>${row.map((cell) => `<td>${escHTML(cell ?? '')}</td>`).join('')}</tr>`
+            )
+            .join('');
+
+    window.openDevModal(`
+      <div class="dev-modal-header">
+        <div class="dev-modal-title">${escHTML(label)} Preview</div>
+        <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
+      </div>
+      <div class="ov-preview-meta">
+        File: <strong style="color:var(--text-cream);">${escHTML(filename)}</strong> •
+        ${rows.length} row${rows.length === 1 ? '' : 's'} •
+        ${headers.length} column${headers.length === 1 ? '' : 's'}
+      </div>
+      <div class="ov-preview-table-wrap">
+        <table class="dev-table">
+          <thead>
+            <tr>${headers.map((h) => `<th>${escHTML(h)}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${bodyHTML}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="dev-btn" onclick="closeDevModal()">Close Preview</button>
+        <button type="button" class="dev-btn primary" onclick="handleOverviewCSVExport('${safeKey}')">Download CSV</button>
+      </div>
+    `);
+  };
+
+  window.handleOverviewCSVExport = function (dataset) {
+    const builder = getCSVDatasetBuilder(dataset);
     if (!builder) return;
 
     const { filename, headers, rows } = builder();
@@ -468,6 +547,14 @@
       .sort((a, b) => b.rentals - a.rentals || b.revenue - a.revenue)
       .slice(0, 5);
     const maxRentals = topTitles.length > 0 ? Math.max(1, topTitles[0].rentals) : 1;
+
+    const csvDatasets = [
+      { key: 'books', label: 'Books CSV' },
+      { key: 'orders', label: 'Orders CSV' },
+      { key: 'reviews', label: 'Reviews CSV' },
+      { key: 'reports', label: 'Reports CSV' },
+      { key: 'authors', label: 'Author CSV' }
+    ];
 
     view.innerHTML = `
       <div class="dev-panel">
@@ -540,16 +627,22 @@
           <div class="ov-subpanel">
             <div class="ov-subpanel-title">Export CSV Datasets</div>
             <p class="settings-card-sub" style="color:var(--text-muted); font-size:0.8rem; margin-bottom:12px;">
-              Download formatted CSV tables for books, orders, reviews, reports, and authors.
+              Preview formatted CSV tables in-app or download them for books, orders, reviews, reports, and authors.
             </p>
             <div class="ov-export-stack">
-              <div class="ov-export-row">
-                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('books')">Books CSV</button>
-                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('orders')">Orders CSV</button>
-                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('reviews')">Reviews CSV</button>
-                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('reports')">Reports CSV</button>
-                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('authors')">Author CSV</button>
-              </div>
+              ${csvDatasets
+                .map(
+                  (d) => `
+                    <div class="ov-export-item">
+                      <span class="ov-export-label">${escHTML(d.label)}</span>
+                      <div class="ov-export-btns">
+                        <button type="button" class="tbl-btn" onclick="previewOverviewCSV('${d.key}')">Preview</button>
+                        <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('${d.key}')">Download</button>
+                      </div>
+                    </div>
+                  `
+                )
+                .join('')}
             </div>
           </div>
         </div>
