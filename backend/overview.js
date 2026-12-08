@@ -1,6 +1,6 @@
 // backend/overview.js
 // Summary KPIs (accurate Total Revenue: 100% Dev Books + 10% Customer Books),
-// top-rented titles, and JSON/CSV export/import controls.
+// top-rented titles, and CSV export controls (Books, Orders, Reviews, Reports, Authors).
 (function () {
   function injectOverviewStyles() {
     if (document.getElementById('backend-overview-styles')) return;
@@ -100,14 +100,260 @@
 
   injectOverviewStyles();
 
-  window.handleOverviewJSONImport = async function (event) {
-    const file = event && event.target && event.target.files && event.target.files[0];
-    if (!file || !window.DEV_COMMON) return;
-    const res = await window.DEV_COMMON.importSystemJSONFile(file);
-    alert(res.message);
-    if (res.ok && typeof window.renderActiveDevTab === 'function') {
-      window.renderActiveDevTab();
+  function safeParseJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch (e) {
+      return fallback;
     }
+  }
+
+  function escapeCSVCell(val) {
+    const str = String(val === undefined || val === null ? '' : val);
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+
+  function downloadCSVFile(filename, headers, rows) {
+    const csvLines = [
+      headers.map(escapeCSVCell).join(','),
+      ...rows.map((r) => r.map(escapeCSVCell).join(','))
+    ];
+    const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function buildBooksCSVData() {
+    const booksRaw = safeParseJSON('haraya_catalog_data', null);
+    const booksAlt = safeParseJSON('haraya_books', []);
+    const books = Array.isArray(booksRaw) && booksRaw.length ? booksRaw : Array.isArray(booksAlt) ? booksAlt : [];
+
+    const headers = [
+      'BOOK ID',
+      'TITLE BOOK',
+      'GENRE',
+      'AUTHOR',
+      'AUTHOR ID',
+      'PUBLISHED YEAR',
+      'DURATION',
+      'PRICE',
+      'TARGET AUDIENCE'
+    ];
+
+    const rows = books.map((b) => {
+      const tiers = Array.isArray(b.rentalTiers) ? b.rentalTiers : [];
+      const firstTier = tiers[0] || {};
+      const duration = b.duration || firstTier.duration || firstTier.label || '7 Days';
+      const rawPrice = b.price !== undefined && b.price !== null ? b.price : firstTier.price;
+      const numPrice = Number(rawPrice);
+      const priceLabel = isNaN(numPrice)
+        ? String(rawPrice || '₱0.00')
+        : `₱${numPrice.toFixed(2)}`;
+
+      return [
+        b.bookId || b.id || '',
+        b.title || b.bookTitle || '',
+        b.genre || b.category || '',
+        b.author || b.authorName || '',
+        b.authorId || '',
+        b.publishedYear || b.year || '',
+        duration,
+        priceLabel,
+        b.targetAudience || b.ageRating || 'ALL AGE'
+      ];
+    });
+
+    return { filename: 'books.csv', headers, rows };
+  }
+
+  function buildOrdersCSVData() {
+    const orders = typeof window.getAllSystemOrders === 'function'
+      ? window.getAllSystemOrders()
+      : safeParseJSON('haraya_orders_data', []);
+    const grossRentals = orders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+    const devBookRev = orders
+      .filter((o) => !o.isCustomerUploaded)
+      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+    const custBookDevShare = orders
+      .filter((o) => o.isCustomerUploaded)
+      .reduce((s, o) => s + (Number(o.websiteRevenue) || 0), 0);
+    const totalRevenue = devBookRev + custBookDevShare;
+
+    const headers = [
+      'ORDER ID',
+      'CUSTOMER ID',
+      'CUSTOMER NAME',
+      'BOOK ID',
+      'BOOK TITLE',
+      'DURATION',
+      'START DATE & TIME',
+      'DUE DATE & TIME',
+      'AMOUNT',
+      'STATUS',
+      'TOTAL REVENUE'
+    ];
+
+    const rows = orders.map((o) => {
+      const amt = Number(o.totalAmount ?? o.amount ?? 0);
+      const startDt = o.startDateTime || o.rentedAt || o.startDate || o.createdAt || '';
+      const dueDt = o.dueDateTime || o.expiresAt || o.dueDate || '';
+      return [
+        o.orderId || o.id || '',
+        o.customerId || o.userId || '',
+        o.customerName || o.fullName || o.username || '',
+        o.bookId || '',
+        o.bookTitle || o.title || '',
+        o.duration || o.rentalDuration || '',
+        startDt,
+        dueDt,
+        `₱${(isNaN(amt) ? 0 : amt).toFixed(2)}`,
+        String(o.status || '').toUpperCase(),
+        `₱${totalRevenue.toFixed(2)}`
+      ];
+    });
+
+    if (rows.length === 0) {
+      rows.push(['', '', '', '', '', '', '', '', '₱0.00', '', `₱${grossRentals.toFixed(2)}`]);
+    }
+
+    return { filename: 'orders.csv', headers, rows };
+  }
+
+  function buildReviewsCSVData() {
+    const reviewsRaw = safeParseJSON('haraya_book_feedback', null);
+    const reviewsAlt = safeParseJSON('haraya_book_reviews', []);
+    const reviews = Array.isArray(reviewsRaw) && reviewsRaw.length
+      ? reviewsRaw
+      : Array.isArray(reviewsAlt)
+        ? reviewsAlt
+        : [];
+
+    const headers = [
+      'BOOK',
+      'CUSTOMER',
+      'RATING',
+      'FEEDBACK / COMMENT',
+      'DATE',
+      'MODERATION'
+    ];
+
+    const rows = reviews.map((r) => [
+      r.bookTitle || r.book || r.bookId || '',
+      r.customerName || r.customer || r.username || r.customerId || '',
+      r.rating || r.stars || '',
+      r.comment || r.feedback || r.text || '',
+      r.date || r.createdAt || '',
+      r.moderation || r.status || 'Visible'
+    ]);
+
+    return { filename: 'reviews.csv', headers, rows };
+  }
+
+  function buildReportsCSVData() {
+    const incidents = typeof window.getAllIncidentReports === 'function'
+      ? window.getAllIncidentReports()
+      : safeParseJSON('haraya_incident_reports', []);
+
+    const headers = [
+      'REPORT ID',
+      'REPORTED BY NAME',
+      'REPORTED BY USERNAME',
+      'REPORTED BY CUSTOMER ID',
+      'CATEGORY',
+      'SUBJECT',
+      'DESCRIPTION',
+      'DATE',
+      'STATUS'
+    ];
+
+    const rows = incidents.map((inc) => [
+      inc.reportId || inc.id || '',
+      inc.reportedByName || inc.fullName || inc.customerName || '',
+      inc.reportedByUsername || inc.username || '',
+      inc.reportedByCustomerId || inc.customerId || '',
+      inc.category || '',
+      inc.subject || '',
+      inc.description || inc.details || '',
+      inc.date || inc.createdAt || '',
+      inc.status || 'Open'
+    ]);
+
+    return { filename: 'incident-reports.csv', headers, rows };
+  }
+
+  function buildAuthorsCSVData() {
+    const authorsRaw = safeParseJSON('haraya_authors', null);
+    const authorsAlt = safeParseJSON('haraya_authors_data', []);
+    const profilesMap = safeParseJSON('haraya_author_profiles_v1', {});
+    const booksRaw = safeParseJSON('haraya_catalog_data', null);
+    const booksAlt = safeParseJSON('haraya_books', []);
+    const books = Array.isArray(booksRaw) && booksRaw.length ? booksRaw : Array.isArray(booksAlt) ? booksAlt : [];
+
+    const list = Array.isArray(authorsRaw) && authorsRaw.length
+      ? authorsRaw
+      : Array.isArray(authorsAlt)
+        ? authorsAlt
+        : [];
+
+    const headers = [
+      'AUTHOR ID',
+      'AUTHOR NAME',
+      'ERA',
+      'GENRE / CATEGORY',
+      'BIOGRAPHY',
+      'BOOKS IN COLLECTION',
+      'STATUS'
+    ];
+
+    const rows = list.map((a) => {
+      const aid = a.authorId || a.id || '';
+      const name = a.name || a.authorName || '';
+      const prof = (aid && profilesMap[aid]) || (name && profilesMap[name]) || {};
+
+      const count = books.filter((b) => {
+        if (aid && b.authorId && String(b.authorId) === String(aid)) return true;
+        return name && String(b.author || '').trim().toLowerCase() === String(name).trim().toLowerCase();
+      }).length;
+
+      return [
+        aid,
+        name,
+        a.era || prof.era || 'Era not specified',
+        a.genre || a.category || prof.genre || '',
+        a.bio || a.biography || prof.bio || 'No biography added yet.',
+        `${count} ${count === 1 ? 'book' : 'books'}`,
+        String(a.status || prof.status || 'STANDARD').toUpperCase()
+      ];
+    });
+
+    return { filename: 'authors.csv', headers, rows };
+  }
+
+  window.handleOverviewCSVExport = function (dataset) {
+    const key = String(dataset || '').toLowerCase();
+    const datasetMap = {
+      books: buildBooksCSVData,
+      orders: buildOrdersCSVData,
+      reviews: buildReviewsCSVData,
+      reports: buildReportsCSVData,
+      incidents: buildReportsCSVData,
+      authors: buildAuthorsCSVData
+    };
+
+    const builder = datasetMap[key];
+    if (!builder) return;
+
+    const { filename, headers, rows } = builder();
+    downloadCSVFile(filename, headers, rows);
   };
 
   window.renderOverviewSection = function () {
@@ -159,11 +405,6 @@
       <div class="dev-panel">
         <div class="dev-toolbar">
           <div class="dev-panel-title">Dashboard Overview</div>
-          <div class="dev-toolbar-actions">
-            <button type="button" class="dev-btn primary" onclick="DEV_COMMON.exportSystemJSON()">Export Backup (JSON)</button>
-            <button type="button" class="dev-btn" onclick="document.getElementById('ov-import-json-input').click()">Import JSON</button>
-            <input type="file" id="ov-import-json-input" accept="application/json,.json" style="display:none;" onchange="handleOverviewJSONImport(event)">
-          </div>
         </div>
 
         <div class="ov-kpi-grid">
@@ -229,16 +470,17 @@
           </div>
 
           <div class="ov-subpanel">
-            <div class="ov-subpanel-title">Export CSV Datasets & Backup</div>
+            <div class="ov-subpanel-title">Export CSV Datasets</div>
             <p class="settings-card-sub" style="color:var(--text-muted); font-size:0.8rem; margin-bottom:12px;">
-              Download CSV tables or export/restore full localStorage system data as JSON.
+              Download formatted CSV tables for books, orders, reviews, reports, and authors.
             </p>
             <div class="ov-export-stack">
               <div class="ov-export-row">
-                <button type="button" class="tbl-btn" onclick="DEV_COMMON.exportDatasetCSV('books')">Books CSV</button>
-                <button type="button" class="tbl-btn" onclick="DEV_COMMON.exportDatasetCSV('orders')">Orders CSV</button>
-                <button type="button" class="tbl-btn" onclick="DEV_COMMON.exportDatasetCSV('reviews')">Reviews CSV</button>
-                <button type="button" class="tbl-btn" onclick="DEV_COMMON.exportDatasetCSV('templates')">Templates CSV</button>
+                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('books')">Books CSV</button>
+                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('orders')">Orders CSV</button>
+                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('reviews')">Reviews CSV</button>
+                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('reports')">Reports CSV</button>
+                <button type="button" class="tbl-btn" onclick="handleOverviewCSVExport('authors')">Author CSV</button>
               </div>
             </div>
           </div>
