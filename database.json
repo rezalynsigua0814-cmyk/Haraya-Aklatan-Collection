@@ -18,32 +18,7 @@
     "Mythology",
     "Mystery"
   ],
-  "books": [
-    {
-      "id": 1,
-      "title": "Noli Me Tángere",
-      "author": "José Rizal",
-      "category": "Classic",
-      "mature": false,
-      "desc": "A sweeping historical novel exposing the inequities of Spanish colonial rule."
-    },
-    {
-      "id": 2,
-      "title": "El Filibusterismo",
-      "author": "José Rizal",
-      "category": "Classic",
-      "mature": false,
-      "desc": "The dark, revolutionary sequel to Noli Me Tángere."
-    },
-    {
-      "id": 6,
-      "title": "Dekada '70",
-      "author": "Lualhati Bautista",
-      "category": "History",
-      "mature": true,
-      "desc": "18+ Mature Content: Depicts intense political turmoil during Martial Law."
-    }
-  ],
+  "books": [],
   "orders": [],
   "submissions": [],
   "authors": [],
