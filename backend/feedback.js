@@ -10,7 +10,10 @@
 
   const BOOK_REVIEWS_STORAGE_KEY = 'haraya_book_reviews_v1';
   const FALLBACK_COVER =
-    'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="170" viewBox="0 0 120 170"><rect width="120" height="170" fill="#231914"/><rect x="8" y="8" width="104" height="154" rx="4" fill="none" stroke="#8c6239" stroke-width="2"/><text x="60" y="88" text-anchor="middle" fill="#d4b898" font-family="sans-serif" font-size="12" font-weight="700">HARAYA</text></svg>'
+    );
 
   (function injectBackendFeedbackStyles() {
     if (document.getElementById('backend-feedback-styles')) return;
@@ -156,20 +159,38 @@
   }
 
   function loadReviewsMap() {
+    if (typeof window.getReviews === 'function') {
+      const fromHelper = window.getReviews();
+      if (fromHelper && typeof fromHelper === 'object' && !Array.isArray(fromHelper)) {
+        return fromHelper;
+      }
+    }
     try {
       const raw = localStorage.getItem(BOOK_REVIEWS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return {};
   }
 
   function saveReviewsMap(mapObj) {
+    const cleanMap =
+      mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj) ? mapObj : {};
     try {
-      localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(mapObj));
+      localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(cleanMap));
     } catch (e) {}
+    if (typeof window.saveReviews === 'function') {
+      Promise.resolve(window.saveReviews(cleanMap)).catch(() => {});
+    } else {
+      const apiBase = window.HARAYA_API_BASE || '';
+      fetch(`${apiBase}/api/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleanMap)
+      }).catch(() => {});
+    }
   }
 
   function mutateSingleReview(bookId, reviewId, mutatorFn) {
@@ -539,4 +560,15 @@
       });
     }
   };
+
+  window.addEventListener('harayaDataSynced', () => {
+    const view = document.getElementById('dev-main-view');
+    const activeInp = document.activeElement;
+    const isTyping = activeInp && activeInp.id === 'dev-feedback-search';
+    const modal = document.getElementById('dev-modal');
+    const isModalOpen = modal && modal.classList.contains('open');
+    if (view && !isTyping && !isModalOpen && typeof window.activeDevTab !== 'undefined' && window.activeDevTab === 'feedback') {
+      window.renderFeedbackSection();
+    }
+  });
 })();
