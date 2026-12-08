@@ -1642,7 +1642,6 @@
         }
       }
     });
-
     // ================= DOB DROPDOWNS =================
     const MONTHS = [
       "January", "February", "March", "April", "May", "June",
@@ -3311,6 +3310,22 @@
     window.addEventListener("beforeunload", stopAllLiveCameras);
 
     // ================= DUPLICATE ACTIVE IDENTITY CHECK =================
+    async function fetchServerUsersReliable(apiBase) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`${apiBase}/api/users?_=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) return data;
+          }
+        } catch (e) {}
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+      }
+      return [];
+    }
+
     function normalizeIdentityDobKey(dobStr) {
       if (!dobStr) return "";
       const raw = String(dobStr).trim();
@@ -3346,12 +3361,7 @@
       }
 
       const apiBase = resolveSignupApiBase();
-
-      let serverUsers = [];
-      try {
-        const res = await fetch(`${apiBase}/api/users`);
-        if (res.ok) serverUsers = await res.json();
-      } catch (e) {}
+      const serverUsers = await fetchServerUsersReliable(apiBase);
 
       const users = JSON.parse(localStorage.getItem("haraya_registered_users") || "[]");
       const backups = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
@@ -3707,9 +3717,14 @@
     // ================= STEP 4: CREDENTIALS, CUSTOMER ID & SAVE =================
     function generateSignUpCustomerId(allRecords, signupDate) {
       const records = Array.isArray(allRecords) ? allRecords : [];
-      const dt = signupDate || new Date();
-      const yyyy = String(dt.getFullYear());
-      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const dt = signupDate || (typeof window.getRealNow === "function" ? window.getRealNow() : new Date());
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit"
+      }).formatToParts(dt);
+      const yyyy = parts.find((p) => p.type === "year")?.value || String(dt.getFullYear());
+      const mm = parts.find((p) => p.type === "month")?.value || String(dt.getMonth() + 1).padStart(2, "0");
       const yearMonthPrefix = yyyy + mm;
       let maxOrder = 0;
       records.forEach((rec) => {
@@ -3754,8 +3769,34 @@
     $("new_acct_id").addEventListener("input", validateFormLive);
 
     async function saveCustomerToBackendAndLocal(payload, previousUsername) {
-      if (!payload) return;
+      if (!payload) return payload;
       const prev = previousUsername || "";
+      const apiBase = resolveSignupApiBase();
+
+      try {
+        let res = await fetch(`${apiBase}/api/signup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          await new Promise((r) => setTimeout(r, 3000));
+          res = await fetch(`${apiBase}/api/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.user) {
+            Object.assign(payload, data.user);
+          }
+        }
+      } catch (err) {
+        console.error("Could not reach backend server during signup:", err);
+      }
+
       const matchNames = [payload.username, prev].filter(Boolean).map((n) => n.toLowerCase());
 
       try {
@@ -3790,32 +3831,12 @@
           localStorage.setItem("haraya_avatar_@" + payload.username, payload.photo);
         }
         sessionStorage.setItem("temp_userid", payload.username);
+        sessionStorage.setItem("temp_customerId", payload.customerId);
         sessionStorage.setItem("temp_firstname", payload.firstName);
         sessionStorage.setItem("temp_lastname", payload.lastName);
       } catch (e) {}
 
-      const apiBase = resolveSignupApiBase();
-
-      try {
-        let res = await fetch(`${apiBase}/api/signup`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) {
-          await new Promise((r) => setTimeout(r, 3000));
-          res = await fetch(`${apiBase}/api/signup`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-        }
-        if (!res.ok) {
-          console.error("Signup server sync failed:", res.status);
-        }
-      } catch (err) {
-        console.error("Could not reach backend server during signup:", err);
-      }
+      return payload;
     }
 
     $("complete-btn").addEventListener("click", async function () {
@@ -3830,12 +3851,7 @@
       }
 
       const apiBase = resolveSignupApiBase();
-
-      let serverUsers = [];
-      try {
-        const res = await fetch(`${apiBase}/api/users`);
-        if (res.ok) serverUsers = await res.json();
-      } catch (e) {}
+      const serverUsers = await fetchServerUsersReliable(apiBase);
 
       const users = JSON.parse(localStorage.getItem("haraya_registered_users") || "[]");
       const backups = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
@@ -3876,7 +3892,7 @@
       const previousUsername = generatedPayload ? generatedPayload.username : "";
       const now = (generatedPayload && generatedPayload.signupDate)
         ? new Date(generatedPayload.signupDate)
-        : new Date();
+        : (typeof window.getRealNow === "function" ? window.getRealNow() : new Date());
       const exactIso = now.toISOString();
       const newCustomerId = (generatedPayload && generatedPayload.customerId)
         ? generatedPayload.customerId
@@ -3941,17 +3957,20 @@
       $("complete-btn").innerText = "Complete Sign Up";
       $("complete-btn").disabled = false;
 
-      const readableSignup = now.toLocaleString("en-PH", {
+      const serverSavedDate = new Date(generatedPayload.signupDate || exactIso);
+      const readableSignup = serverSavedDate.toLocaleString("en-PH", {
+        timeZone: "Asia/Manila",
         month: "short",
         day: "numeric",
         year: "numeric",
         hour: "numeric",
         minute: "2-digit",
+        second: "2-digit",
         hour12: true
       });
 
       $("display-avatar").src = regState.profilePhoto;
-      $("display-userid").innerText = newCustomerId;
+      $("display-userid").innerText = generatedPayload.customerId;
       $("display-username").innerText = "@" + createdUsername;
       $("display-password").innerText = pwInput;
       $("display-name").innerText = fullName;
