@@ -181,6 +181,99 @@
     return isFinite(num) ? num : null;
   }
 
+  function parseTimestampMs(raw) {
+    if (raw === undefined || raw === null || raw === '') return null;
+    if (typeof raw === 'number') {
+      if (!isFinite(raw) || raw <= 0) return null;
+      return raw < 1e12 ? raw * 1000 : raw;
+    }
+    const str = String(raw).trim();
+    if (!str) return null;
+    if (/^\d+$/.test(str)) {
+      const num = Number(str);
+      if (!isFinite(num) || num <= 0) return null;
+      return num < 1e12 ? num * 1000 : num;
+    }
+    const parsed = Date.parse(str);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  function formatDateTimeShort(raw) {
+    const ms = parseTimestampMs(raw);
+    if (ms === null) {
+      return raw === undefined || raw === null ? '' : String(raw).trim();
+    }
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return String(raw).trim();
+    return d.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  }
+
+  function extractDurationDays(order) {
+    const rawDur = order?.durationDays ?? order?.days ?? order?.duration ?? order?.rentalDuration ?? '';
+    const match = String(rawDur).match(/(\d+)/);
+    return match ? parseInt(match[1], 10) : null;
+  }
+
+  function resolveOrderStartAndDue(order) {
+    const startCandidates = [
+      order.startDateTime,
+      order.startDate,
+      order.rentedAt,
+      order.rentalStart,
+      order.createdAt,
+      order.orderedAt,
+      order.date
+    ];
+    const dueCandidates = [
+      order.dueDateTime,
+      order.dueDate,
+      order.expiresAt,
+      order.expirationDate,
+      order.rentalEnd,
+      order.endDate
+    ];
+
+    let rawStart = '';
+    for (const c of startCandidates) {
+      if (c !== undefined && c !== null && String(c).trim() !== '') {
+        rawStart = c;
+        break;
+      }
+    }
+
+    let rawDue = '';
+    for (const c of dueCandidates) {
+      if (c !== undefined && c !== null && String(c).trim() !== '') {
+        rawDue = c;
+        break;
+      }
+    }
+
+    const startMs = parseTimestampMs(rawStart);
+    let dueMs = parseTimestampMs(rawDue);
+    const days = extractDurationDays(order);
+
+    if (dueMs === null && startMs !== null && days !== null && days > 0) {
+      dueMs = startMs + days * 24 * 60 * 60 * 1000;
+    }
+
+    const formattedStart = startMs !== null ? formatDateTimeShort(startMs) : (rawStart ? String(rawStart).trim() : '');
+    const formattedDue = dueMs !== null ? formatDateTimeShort(dueMs) : (rawDue ? String(rawDue).trim() : '');
+
+    return {
+      startDateTime: formattedStart,
+      dueDateTime: formattedDue
+    };
+  }
+
   function normalizeDurationLabel(rawDur) {
     if (rawDur === undefined || rawDur === null) return '';
     const trimmed = String(rawDur).trim();
@@ -406,17 +499,17 @@
 
     const rows = orders.map((o) => {
       const amt = parseNumericAmount(o.totalAmount ?? o.amount) ?? 0;
-      const startDt = o.startDateTime || o.rentedAt || o.startDate || o.createdAt || '';
-      const dueDt = o.dueDateTime || o.expiresAt || o.dueDate || '';
+      const { startDateTime, dueDateTime } = resolveOrderStartAndDue(o);
+      const rawDur = o.duration || o.rentalDuration || (o.durationDays ? `${o.durationDays} Days` : '');
       return [
         o.orderId || o.id || '',
         o.customerId || o.userId || '',
         o.customerName || o.fullName || o.username || '',
         o.bookId || '',
         o.bookTitle || o.title || '',
-        o.duration || o.rentalDuration || '',
-        startDt,
-        dueDt,
+        rawDur,
+        startDateTime,
+        dueDateTime,
         `₱${amt.toFixed(2)}`,
         String(o.status || '').toUpperCase(),
         `₱${totalRevenue.toFixed(2)}`
@@ -455,7 +548,7 @@
       r.customerName || r.customer || r.username || r.customerId || '',
       r.rating || r.stars || '',
       r.comment || r.feedback || r.text || '',
-      r.date || r.createdAt || '',
+      formatDateTimeShort(r.date || r.createdAt || ''),
       r.moderation || r.status || 'Visible'
     ]);
 
@@ -489,7 +582,7 @@
       inc.category || '',
       inc.subject || '',
       inc.description || inc.details || '',
-      inc.date || inc.createdAt || '',
+      formatDateTimeShort(inc.date || inc.createdAt || ''),
       inc.status || 'Open'
     ]);
 
