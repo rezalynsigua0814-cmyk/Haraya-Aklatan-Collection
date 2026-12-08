@@ -224,7 +224,27 @@ function stripSensitiveCredentials(rec) {
   const copy = Object.assign({}, rec);
   delete copy.password;
   delete copy.guardianPin;
+  delete copy._recordKey;
   return copy;
+}
+
+function extractCustomerDob(obj) {
+  if (!obj || typeof obj !== 'object') return '';
+  const candidates = [
+    obj.dob,
+    obj.dateOfBirth,
+    obj.birthDate,
+    obj.birthdate,
+    obj.birthday,
+    obj.bday
+  ];
+  for (let i = 0; i < candidates.length; i++) {
+    const clean = String(candidates[i] || '').trim();
+    if (clean && !/^verified\s*dob$/i.test(clean) && !/^n\/a$/i.test(clean)) {
+      return clean;
+    }
+  }
+  return '';
 }
 
 function parseCustomerDateMs(rawVal) {
@@ -249,15 +269,16 @@ function computeAgeYearsFromDOB(dobStr) {
   if (isNaN(ms)) return null;
   const birth = new Date(ms);
   const today = new Date();
+  if (birth > today) return null;
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age;
+  return age >= 0 && age <= 120 ? age : null;
 }
 
 function formatBirthdateDisplay(dobStr) {
   const raw = String(dobStr || '').trim();
-  if (!raw) return 'N/A';
+  if (!raw || /^n\/a$/i.test(raw)) return 'N/A';
   if (/^verified\s*dob$/i.test(raw)) return 'Verified DOB';
   const ms = parseCustomerDateMs(raw);
   if (isNaN(ms)) return raw;
@@ -404,12 +425,18 @@ function extractMinorDetails(c) {
   };
 }
 
+function filterNonEmptyFields(obj) {
+  return Object.fromEntries(
+    Object.entries(obj || {}).filter(
+      ([k, v]) => k !== '_recordKey' && v !== undefined && v !== null && v !== ''
+    )
+  );
+}
+
 function persistPermanentUserRecord(record) {
   if (!record) return;
   const safeRecord = stripSensitiveCredentials(record);
-  const rawDob = String(
-    safeRecord.dob || safeRecord.dateOfBirth || safeRecord.birthDate || ''
-  ).trim();
+  const rawDob = extractCustomerDob(safeRecord);
   if (rawDob) {
     safeRecord.dob = rawDob;
     const computedAge = computeAgeYearsFromDOB(rawDob);
@@ -426,6 +453,8 @@ function persistPermanentUserRecord(record) {
 
   safeRecord.signupDate = resolvedSignupIso;
   safeRecord.createdAt = resolvedSignupIso;
+
+  const nonEmptyIncoming = filterNonEmptyFields(safeRecord);
 
   const normId = String(safeRecord.customerId || safeRecord.userId || '').trim().toUpperCase();
   const normUser = String(safeRecord.username || '')
@@ -445,6 +474,25 @@ function persistPermanentUserRecord(record) {
     return Boolean((normId && uId === normId) || (normUser && uUser === normUser));
   };
 
+  const mergeIntoExisting = (u) => {
+    const cleanExisting = stripSensitiveCredentials(u);
+    const mergedDob = extractCustomerDob(safeRecord) || extractCustomerDob(cleanExisting);
+    const mergedAge =
+      (mergedDob && computeAgeYearsFromDOB(mergedDob) !== null
+        ? String(computeAgeYearsFromDOB(mergedDob))
+        : '') ||
+      (safeRecord.age && !/^n\/a$/i.test(String(safeRecord.age)) ? String(safeRecord.age) : '') ||
+      (cleanExisting.age && !/^n\/a$/i.test(String(cleanExisting.age)) ? String(cleanExisting.age) : '');
+
+    return stripSensitiveCredentials({
+      ...cleanExisting,
+      ...nonEmptyIncoming,
+      dob: mergedDob,
+      age: mergedAge,
+      accountHistory: mergeAccountHistoryLists(cleanExisting.accountHistory, safeRecord.accountHistory)
+    });
+  };
+
   ['haraya_registered_users', 'haraya_user_profiles'].forEach((storageKey) => {
     try {
       const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -453,14 +501,7 @@ function persistPermanentUserRecord(record) {
       const next = list.map((u) => {
         if (!matchesRec(u)) return stripSensitiveCredentials(u);
         found = true;
-        const mergedDob =
-          String(safeRecord.dob || u.dob || u.dateOfBirth || u.birthDate || '').trim();
-        return stripSensitiveCredentials({
-          ...u,
-          ...safeRecord,
-          dob: mergedDob,
-          accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
-        });
+        return mergeIntoExisting(u);
       });
       if (!found && (normId || normUser)) {
         next.push(safeRecord);
@@ -477,14 +518,7 @@ function persistPermanentUserRecord(record) {
         const nextStore = store.map((u) => {
           if (!matchesRec(u)) return stripSensitiveCredentials(u);
           found = true;
-          const mergedDob =
-            String(safeRecord.dob || u.dob || u.dateOfBirth || u.birthDate || '').trim();
-          return stripSensitiveCredentials({
-            ...u,
-            ...safeRecord,
-            dob: mergedDob,
-            accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
-          });
+          return mergeIntoExisting(u);
         });
         if (!found && (normId || normUser)) {
           nextStore.push(safeRecord);
@@ -499,7 +533,7 @@ function persistPermanentUserRecord(record) {
     fetch(`${apiBase}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(safeRecord)
+      body: JSON.stringify(nonEmptyIncoming)
     }).catch(() => {});
   } catch (e) {}
 }
@@ -511,9 +545,7 @@ window.saveSignUpToCustomerBackend = function (signUpPayload) {
   const fn = String(signUpPayload.firstName || '').trim();
   const ln = String(signUpPayload.lastName || '').trim();
   const fullName = String(signUpPayload.fullName || `${fn} ${ln}`.trim() || cleanUser).trim();
-  const dob = String(
-    signUpPayload.dob || signUpPayload.dateOfBirth || signUpPayload.birthDate || ''
-  ).trim();
+  const dob = extractCustomerDob(signUpPayload);
   const computedAge = computeAgeYearsFromDOB(dob);
   const ageVal =
     computedAge !== null
@@ -738,14 +770,9 @@ window.getAllRegisteredCustomers = function () {
       }
     }
 
-    const incomingDob = String(cleanU.dob || cleanU.dateOfBirth || cleanU.birthDate || '').trim();
-    const existingDob = String(existing.dob || existing.dateOfBirth || existing.birthDate || '').trim();
-    const resolvedDob =
-      (incomingDob && !/^verified\s*dob$/i.test(incomingDob) ? incomingDob : '') ||
-      (existingDob && !/^verified\s*dob$/i.test(existingDob) ? existingDob : '') ||
-      incomingDob ||
-      existingDob ||
-      '';
+    const incomingDob = extractCustomerDob(cleanU);
+    const existingDob = extractCustomerDob(existing);
+    const resolvedDob = incomingDob || existingDob || '';
 
     const incomingAge = String(cleanU.age ?? '').trim();
     const existingAge = String(existing.age ?? '').trim();
@@ -754,28 +781,31 @@ window.getAllRegisteredCustomers = function () {
       (computedAge !== null ? String(computedAge) : '') ||
       (incomingAge && !/^n\/a$/i.test(incomingAge) ? incomingAge : '') ||
       (existingAge && !/^n\/a$/i.test(existingAge) ? existingAge : '') ||
-      incomingAge ||
-      existingAge ||
       '';
 
-    const cleanIncoming = Object.fromEntries(
-      Object.entries(cleanU).filter(([, val]) => val !== undefined && val !== '' && val !== null)
-    );
+    const cleanIncoming = filterNonEmptyFields(cleanU);
     const mergedGuardian =
       existing.guardian || cleanU.guardian
-        ? stripSensitiveCredentials(Object.assign({}, existing.guardian || {}, cleanU.guardian || {}))
+        ? stripSensitiveCredentials(
+            Object.assign({}, existing.guardian || {}, filterNonEmptyFields(cleanU.guardian || {}))
+          )
         : undefined;
     const mergedMinor =
       existing.minor || cleanU.minor
-        ? stripSensitiveCredentials(Object.assign({}, existing.minor || {}, cleanU.minor || {}))
+        ? stripSensitiveCredentials(
+            Object.assign({}, existing.minor || {}, filterNonEmptyFields(cleanU.minor || {}))
+          )
         : undefined;
     const mergedHistory = mergeAccountHistoryLists(existing.accountHistory, cleanU.accountHistory);
 
     const combinedName = `${fn} ${ln}`.trim() || full || rawUser;
     const finalInactive = isRecordMarkedInactive(existing) || incomingIsInactive;
 
-    const mergedRecord = stripSensitiveCredentials(
-      Object.assign({}, existing, cleanIncoming, {
+    const mergedRecord = Object.assign(
+      {},
+      existing,
+      cleanIncoming,
+      {
         _recordKey: matchKey,
         customerId: (incomingHasRealId ? rawCustId : '') || existing.customerId || existing.userId || rawCustId || 'CUST-001',
         username: rawUser.replace(/^@+/, '') || existing.username || rawCustId,
@@ -793,8 +823,11 @@ window.getAllRegisteredCustomers = function () {
           ? (cleanU.deactivatedAt || cleanU.deletedAt || existing.deactivatedAt || existing.deletedAt || '')
           : '',
         accountHistory: mergedHistory
-      })
+      }
     );
+
+    delete mergedRecord.password;
+    delete mergedRecord.guardianPin;
 
     if (mergedGuardian) mergedRecord.guardian = mergedGuardian;
     if (mergedMinor) mergedRecord.minor = mergedMinor;
@@ -891,7 +924,6 @@ window.getAllRegisteredCustomers = function () {
         return upgraded;
       }
     }
-    persistPermanentUserRecord(rec);
     return rec;
   });
 
@@ -1020,7 +1052,7 @@ window.renderCustomersSection = function () {
                       const rawHolderDob =
                         (isGuardianAcct && guardian && guardian.dob && guardian.dob !== 'N/A'
                           ? guardian.dob
-                          : c.dob || c.dateOfBirth || c.birthDate || '');
+                          : extractCustomerDob(c));
                       const displayDob = formatBirthdateDisplay(rawHolderDob);
                       const computedHolderAge = computeAgeYearsFromDOB(rawHolderDob);
                       const rawHolderAge =
@@ -1131,7 +1163,7 @@ window.viewCustomerFullModal = function (identifier) {
   const holderDobRaw =
     (isGuardianAccount && guardian && guardian.dob !== 'N/A'
       ? guardian.dob
-      : c.dob || c.dateOfBirth || c.birthDate) || 'N/A';
+      : extractCustomerDob(c)) || 'N/A';
   const holderDob = formatBirthdateDisplay(holderDobRaw);
   const computedAgeFromHolderDob = computeAgeYearsFromDOB(holderDobRaw);
   const holderAge =
