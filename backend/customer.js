@@ -255,6 +255,15 @@ function computeAgeYearsFromDOB(dobStr) {
   return age;
 }
 
+function formatBirthdateDisplay(dobStr) {
+  const raw = String(dobStr || '').trim();
+  if (!raw) return 'N/A';
+  if (/^verified\s*dob$/i.test(raw)) return 'Verified DOB';
+  const ms = parseCustomerDateMs(raw);
+  if (isNaN(ms)) return raw;
+  return formatReadableShortDate(new Date(ms));
+}
+
 function extractCustomerIdNumber(rawId) {
   const digits = String(rawId || '').replace(/\D/g, '');
   return digits ? parseInt(digits, 10) : 0;
@@ -398,6 +407,17 @@ function extractMinorDetails(c) {
 function persistPermanentUserRecord(record) {
   if (!record) return;
   const safeRecord = stripSensitiveCredentials(record);
+  const rawDob = String(
+    safeRecord.dob || safeRecord.dateOfBirth || safeRecord.birthDate || ''
+  ).trim();
+  if (rawDob) {
+    safeRecord.dob = rawDob;
+    const computedAge = computeAgeYearsFromDOB(rawDob);
+    if (computedAge !== null && (!safeRecord.age || /^n\/a$/i.test(String(safeRecord.age)))) {
+      safeRecord.age = String(computedAge);
+    }
+  }
+
   const realtimeIso = new Date().toISOString();
   const resolvedSignupIso =
     !isNaN(parseCustomerDateMs(safeRecord.signupDate || safeRecord.createdAt))
@@ -433,9 +453,12 @@ function persistPermanentUserRecord(record) {
       const next = list.map((u) => {
         if (!matchesRec(u)) return stripSensitiveCredentials(u);
         found = true;
+        const mergedDob =
+          String(safeRecord.dob || u.dob || u.dateOfBirth || u.birthDate || '').trim();
         return stripSensitiveCredentials({
           ...u,
           ...safeRecord,
+          dob: mergedDob,
           accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
         });
       });
@@ -454,9 +477,12 @@ function persistPermanentUserRecord(record) {
         const nextStore = store.map((u) => {
           if (!matchesRec(u)) return stripSensitiveCredentials(u);
           found = true;
+          const mergedDob =
+            String(safeRecord.dob || u.dob || u.dateOfBirth || u.birthDate || '').trim();
           return stripSensitiveCredentials({
             ...u,
             ...safeRecord,
+            dob: mergedDob,
             accountHistory: mergeAccountHistoryLists(u.accountHistory, safeRecord.accountHistory)
           });
         });
@@ -485,7 +511,9 @@ window.saveSignUpToCustomerBackend = function (signUpPayload) {
   const fn = String(signUpPayload.firstName || '').trim();
   const ln = String(signUpPayload.lastName || '').trim();
   const fullName = String(signUpPayload.fullName || `${fn} ${ln}`.trim() || cleanUser).trim();
-  const dob = String(signUpPayload.dob || signUpPayload.dateOfBirth || signUpPayload.birthDate || '').trim();
+  const dob = String(
+    signUpPayload.dob || signUpPayload.dateOfBirth || signUpPayload.birthDate || ''
+  ).trim();
   const computedAge = computeAgeYearsFromDOB(dob);
   const ageVal =
     computedAge !== null
@@ -989,12 +1017,21 @@ window.renderCustomersSection = function () {
                       const safeKey = escapeCustomerAttr(
                         String(lookupKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
                       );
-                      const hasRecordedDob = Boolean(
-                        (isGuardianAcct && guardian && guardian.dob && guardian.dob !== 'N/A') ||
-                          (c.dob && String(c.dob).trim() !== '')
-                      );
-                      const displayDob = hasRecordedDob ? 'Verified DOB' : 'N/A';
-                      const displayAgeText = 'N/A';
+                      const rawHolderDob =
+                        (isGuardianAcct && guardian && guardian.dob && guardian.dob !== 'N/A'
+                          ? guardian.dob
+                          : c.dob || c.dateOfBirth || c.birthDate || '');
+                      const displayDob = formatBirthdateDisplay(rawHolderDob);
+                      const computedHolderAge = computeAgeYearsFromDOB(rawHolderDob);
+                      const rawHolderAge =
+                        computedHolderAge !== null
+                          ? `${computedHolderAge} years old`
+                          : isGuardianAcct && guardian && guardian.age && guardian.age !== 'N/A'
+                            ? guardian.age
+                            : c.age
+                              ? `${c.age} years old`
+                              : 'N/A';
+                      const displayAgeText = rawHolderAge;
                       const signupReadable = formatExactSignUpDateTime(c.signupDate || c.createdAt);
                       const statusClass = activation.isActive ? 'active' : 'inactive';
 
@@ -1091,13 +1128,20 @@ window.viewCustomerFullModal = function (identifier) {
     ? "Account Holder / Guardian's Personal Information (ID Owner)"
     : 'Customer Personal Information';
 
-  const holderDob = (isGuardianAccount && guardian && guardian.dob !== 'N/A' ? guardian.dob : c.dob) || 'Verified DOB';
+  const holderDobRaw =
+    (isGuardianAccount && guardian && guardian.dob !== 'N/A'
+      ? guardian.dob
+      : c.dob || c.dateOfBirth || c.birthDate) || 'N/A';
+  const holderDob = formatBirthdateDisplay(holderDobRaw);
+  const computedAgeFromHolderDob = computeAgeYearsFromDOB(holderDobRaw);
   const holderAge =
-    isGuardianAccount && guardian && guardian.age !== 'N/A'
-      ? guardian.age
-      : c.age
-        ? `${c.age} years old`
-        : 'N/A';
+    computedAgeFromHolderDob !== null
+      ? `${computedAgeFromHolderDob} years old`
+      : isGuardianAccount && guardian && guardian.age !== 'N/A'
+        ? guardian.age
+        : c.age
+          ? `${c.age} years old`
+          : 'N/A';
   const holderGender =
     (isGuardianAccount && guardian && guardian.gender !== 'Not Specified' ? guardian.gender : c.gender) ||
     'Not Specified';
