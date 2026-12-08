@@ -166,13 +166,15 @@
   }
 
   window.getAllIncidentReports = function () {
-    let list = [];
-    try {
-      const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed)) list = parsed;
-    } catch (e) {
-      list = [];
+    let list = typeof window.getIncidents === 'function' ? window.getIncidents() : [];
+    if (!Array.isArray(list) || list.length === 0) {
+      try {
+        const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) list = parsed;
+      } catch (e) {
+        list = [];
+      }
     }
     return [...list].sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   };
@@ -184,9 +186,20 @@
   };
 
   function saveAllIncidentReports(list) {
+    const cleanList = Array.isArray(list) ? list : [];
     try {
-      localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(cleanList));
     } catch (e) {}
+    if (typeof window.saveIncidents === 'function') {
+      Promise.resolve(window.saveIncidents(cleanList)).catch(() => {});
+    } else {
+      const apiBase = window.HARAYA_API_BASE || '';
+      fetch(`${apiBase}/api/incidents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleanList)
+      }).catch(() => {});
+    }
   }
 
   window.setIncidentStatusFilter = function (val) {
@@ -430,4 +443,15 @@
       });
     }
   };
+
+  window.addEventListener('harayaDataSynced', () => {
+    const view = document.getElementById('dev-main-view');
+    const activeInp = document.activeElement;
+    const isTyping = activeInp && activeInp.id === 'dev-incident-search';
+    const modal = document.getElementById('dev-modal');
+    const isModalOpen = modal && modal.classList.contains('open');
+    if (view && !isTyping && !isModalOpen && typeof window.activeDevTab !== 'undefined' && window.activeDevTab === 'incidents') {
+      window.renderIncidentsSection();
+    }
+  });
 })();
