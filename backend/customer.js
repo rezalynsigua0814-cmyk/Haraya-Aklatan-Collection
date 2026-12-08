@@ -586,6 +586,7 @@ window.resolveCustomerActivationStatus = function (c) {
       : 'Active account'
   };
 };
+
 window.getAllRegisteredCustomers = function () {
   const storeUsers = typeof getRegisteredUsers === 'function' ? getRegisteredUsers() : [];
   let localReg = [];
