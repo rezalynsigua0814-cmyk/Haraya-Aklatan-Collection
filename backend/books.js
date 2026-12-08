@@ -110,6 +110,86 @@ function escapeBookAttr(str) {
     .replace(/>/g, '&' + 'gt;');
 }
 
+function fallbackParseChaptersFromTxt(rawText, fallbackTitle = 'Book') {
+  const normalized = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+  if (!normalized) return [];
+
+  const headingRegex = /^(?:chapter|episode|part|prologue|epilogue)\s+(?:\d+|[ivxlcdm]+)\b[^\n]*/gim;
+  const matches = [];
+  let m;
+  while ((m = headingRegex.exec(normalized)) !== null) {
+    matches.push({
+      title: String(m[0] || '').trim(),
+      index: m.index,
+      endOfHeading: headingRegex.lastIndex
+    });
+  }
+
+  if (matches.length === 0) {
+    return [
+      {
+        number: 1,
+        title: String(fallbackTitle || 'Full Text').trim() || 'Full Text',
+        content: normalized
+      }
+    ];
+  }
+
+  return matches.map((match, idx) => {
+    const nextStart = idx + 1 < matches.length ? matches[idx + 1].index : normalized.length;
+    const body = normalized.slice(match.endOfHeading, nextStart).trim();
+    return {
+      number: idx + 1,
+      title: match.title,
+      content: body
+    };
+  });
+}
+
+function parseBookFileChapters(rawText, fallbackTitle = 'Book') {
+  if (typeof window.parseDevTxtChapters === 'function') {
+    try {
+      const parsed = window.parseDevTxtChapters(rawText, fallbackTitle);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (e) {}
+  }
+  return fallbackParseChaptersFromTxt(rawText, fallbackTitle);
+}
+
+async function handleBookTxtFileInput(event, titleInputId, statusElId, existingBook = null) {
+  const file = event && event.target && event.target.files && event.target.files[0];
+  const statusEl = document.getElementById(statusElId);
+  const titleEl = document.getElementById(titleInputId);
+  const bookTitle = (titleEl && titleEl.value.trim()) || (existingBook && existingBook.title) || 'Book';
+
+  if (!file) {
+    if (typeof window.handleDevBookTxtFileChange === 'function') {
+      window.handleDevBookTxtFileChange(event, titleInputId, statusElId);
+    }
+    return;
+  }
+
+  const text = await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => resolve('');
+    reader.readAsText(file);
+  });
+
+  const chapters = parseBookFileChapters(text, bookTitle);
+  const txtPayload = {
+    fileName: file.name,
+    rawText: text,
+    chapters
+  };
+
+  window.devPendingBookTxtData = txtPayload;
+  if (statusEl) {
+    statusEl.style.color = '#7ee276';
+    statusEl.textContent = `Loaded "${file.name}" (${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'})`;
+  }
+}
+
 function formatBookIdBadge(book, idx) {
   const raw = String(book.bookId || '');
   if (raw.toUpperCase().startsWith('BK-')) {
@@ -197,18 +277,24 @@ function getAllAvailableGenres(allBooks) {
 }
 
 window.getAllBackendBooks = function () {
+  let hasStoredKey = false;
   let list = typeof getCatalog === 'function' ? getCatalog() : [];
-  if (!Array.isArray(list) || list.length === 0) {
-    try {
-      const raw = localStorage.getItem('haraya_catalog_data') || localStorage.getItem('haraya_books');
-      if (raw) list = JSON.parse(raw);
-    } catch (e) {}
+  try {
+    const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
+    if (raw !== null) {
+      hasStoredKey = true;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    }
+  } catch (e) {}
+
+  if (!Array.isArray(list)) {
+    list = [];
   }
-  if (!Array.isArray(list) || list.length === 0) {
-    list = DEFAULT_BACKEND_BOOKS.map((b) => ({ ...b }));
-    persistBackendBooks(list);
-    return list;
+  if (list.length === 0 && !hasStoredKey) {
+    return [];
   }
+
   let patched = false;
   const enriched = list.map((b) => {
     if (!b) return b;
@@ -548,6 +634,7 @@ window.addInlineCategory = async function (selectId) {
 };
 
 window.openEditBookModal = function (cleanId) {
+  window.devPendingBookTxtData = null;
   const allBooks = getAllBackendBooks();
   const bookIndex = allBooks.findIndex((b, idx) => formatBookIdBadge(b, idx) === cleanId);
   if (bookIndex === -1) return;
@@ -562,6 +649,12 @@ window.openEditBookModal = function (cleanId) {
   };
   const currentCover = b.cover || FALLBACK_BOOK_COVER;
   const isAvailable = b.available !== false;
+  const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
+  const existingTxtLabel = b.bookFileName
+    ? `Current file: ${b.bookFileName} (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})`
+    : existingChaptersCount > 0
+      ? `${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'} stored`
+      : 'No .txt book file uploaded yet.';
 
   openDevModal(`
     <div class="dev-modal-header">
@@ -604,13 +697,18 @@ window.openEditBookModal = function (cleanId) {
       </div>
       <div class="dev-form-grid">
         <div class="dev-field">
-          <label>Cover Image URL</label>
-          <input type="text" id="edit-book-cover-url" value="${escapeBookAttr(currentCover.startsWith('data:') ? '' : currentCover)}" placeholder="https://... (leave blank to keep current)">
+          <label>Book File (.txt)</label>
+          <input type="file" id="edit-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
+          <div id="edit-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${escapeBookHTML(existingTxtLabel)}</div>
         </div>
         <div class="dev-field">
-          <label>Or Upload New Cover Photo</label>
-          <input type="file" id="edit-book-cover-file" accept="image/*">
+          <label>Cover Image URL (or upload file on right)</label>
+          <input type="text" id="edit-book-cover-url" value="${escapeBookAttr(currentCover.startsWith('data:') ? '' : currentCover)}" placeholder="https://... (leave blank to keep current)">
         </div>
+      </div>
+      <div class="dev-field">
+        <label>Or Upload New Cover Photo</label>
+        <input type="file" id="edit-book-cover-file" accept="image/*">
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
@@ -653,6 +751,7 @@ window.submitEditedBook = async function (event, cleanId) {
   const desc = document.getElementById('edit-book-desc').value.trim();
   const urlInput = document.getElementById('edit-book-cover-url').value.trim();
   const fileInput = document.getElementById('edit-book-cover-file');
+  const txtInput = document.getElementById('edit-book-txt-file');
 
   let finalCover = existing.cover || FALLBACK_BOOK_COVER;
   if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -664,6 +763,35 @@ window.submitEditedBook = async function (event, cleanId) {
     });
   } else if (urlInput) {
     finalCover = urlInput;
+  }
+
+  let bookFileName = existing.bookFileName || '';
+  let txtContent = existing.txtContent ?? existing.fullText ?? '';
+  let chapters = Array.isArray(existing.chapters) ? existing.chapters : [];
+
+  if (txtInput && txtInput.files && txtInput.files[0]) {
+    const f = txtInput.files[0];
+    const raw =
+      window.devPendingBookTxtData && window.devPendingBookTxtData.fileName === f.name
+        ? window.devPendingBookTxtData.rawText
+        : await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => resolve('');
+            reader.readAsText(f);
+          });
+    bookFileName = f.name;
+    txtContent = raw;
+    chapters = parseBookFileChapters(raw, title);
+  } else if (window.devPendingBookTxtData && window.devPendingBookTxtData.rawText) {
+    bookFileName = window.devPendingBookTxtData.fileName || bookFileName;
+    txtContent = window.devPendingBookTxtData.rawText;
+    chapters =
+      Array.isArray(window.devPendingBookTxtData.chapters) && window.devPendingBookTxtData.chapters.length > 0
+        ? window.devPendingBookTxtData.chapters
+        : parseBookFileChapters(txtContent, title);
+  } else if (txtContent && chapters.length === 0) {
+    chapters = parseBookFileChapters(txtContent, title);
   }
 
   const pricing = [
@@ -685,8 +813,13 @@ window.submitEditedBook = async function (event, cleanId) {
     available,
     cover: finalCover,
     desc,
-    pricing
+    pricing,
+    bookFileName,
+    txtContent,
+    fullText: txtContent,
+    chapters
   };
+  window.devPendingBookTxtData = null;
 
   await persistBackendBooks(books);
   if (typeof syncAuthorFromBook === 'function') {
@@ -697,6 +830,7 @@ window.submitEditedBook = async function (event, cleanId) {
 };
 
 window.openUploadBookModal = function () {
+  window.devPendingBookTxtData = null;
   const allBooks = getAllBackendBooks();
   const genres = getAllAvailableGenres(allBooks);
   const nextNum = allBooks.length + 1;
@@ -727,13 +861,18 @@ window.openUploadBookModal = function () {
       </div>
       <div class="dev-form-grid">
         <div class="dev-field">
+          <label>Book File (.txt)</label>
+          <input type="file" id="new-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'new-book-title', 'new-book-txt-status')">
+          <div id="new-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Select a .txt file to parse chapters.</div>
+        </div>
+        <div class="dev-field">
           <label>Cover Image URL (or upload file on right)</label>
           <input type="text" id="new-book-cover-url" placeholder="https://...">
         </div>
-        <div class="dev-field">
-          <label>Upload Cover Photo File</label>
-          <input type="file" id="new-book-cover-file" accept="image/*">
-        </div>
+      </div>
+      <div class="dev-field">
+        <label>Upload Cover Photo File</label>
+        <input type="file" id="new-book-cover-file" accept="image/*">
       </div>
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
@@ -775,6 +914,7 @@ window.submitNewUploadedBook = async function (event) {
   const desc = document.getElementById('new-book-desc').value.trim();
   const urlInput = document.getElementById('new-book-cover-url').value.trim();
   const fileInput = document.getElementById('new-book-cover-file');
+  const txtInput = document.getElementById('new-book-txt-file');
 
   let finalCover = urlInput || FALLBACK_BOOK_COVER;
   if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -784,6 +924,33 @@ window.submitNewUploadedBook = async function (event) {
       reader.onerror = () => resolve(finalCover);
       reader.readAsDataURL(fileInput.files[0]);
     });
+  }
+
+  let bookFileName = '';
+  let txtContent = '';
+  let chapters = [];
+
+  if (txtInput && txtInput.files && txtInput.files[0]) {
+    const f = txtInput.files[0];
+    const raw =
+      window.devPendingBookTxtData && window.devPendingBookTxtData.fileName === f.name
+        ? window.devPendingBookTxtData.rawText
+        : await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => resolve('');
+            reader.readAsText(f);
+          });
+    bookFileName = f.name;
+    txtContent = raw;
+    chapters = parseBookFileChapters(raw, title);
+  } else if (window.devPendingBookTxtData && window.devPendingBookTxtData.rawText) {
+    bookFileName = window.devPendingBookTxtData.fileName || '';
+    txtContent = window.devPendingBookTxtData.rawText;
+    chapters =
+      Array.isArray(window.devPendingBookTxtData.chapters) && window.devPendingBookTxtData.chapters.length > 0
+        ? window.devPendingBookTxtData.chapters
+        : parseBookFileChapters(txtContent, title);
   }
 
   const maxId = books.reduce((max, b, i) => {
@@ -814,8 +981,13 @@ window.submitNewUploadedBook = async function (event) {
     cover: finalCover,
     desc,
     pricing,
+    bookFileName,
+    txtContent,
+    fullText: txtContent,
+    chapters,
     uploadedAt: new Date().toISOString()
   });
+  window.devPendingBookTxtData = null;
 
   await persistBackendBooks(books);
   if (typeof syncAuthorFromBook === 'function') {
