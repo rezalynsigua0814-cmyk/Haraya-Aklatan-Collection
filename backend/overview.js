@@ -552,16 +552,122 @@
     return { label: 'Order CSV', filename: 'orders.csv', headers, rows };
   }
 
+  function collectAllFeedbackRecords() {
+    const fnNames = [
+      'getAllBookFeedback',
+      'getAllSystemFeedback',
+      'getAllFeedback',
+      'getAllBookReviews',
+      'getAllReviews'
+    ];
+    for (const fn of fnNames) {
+      if (typeof window[fn] === 'function') {
+        try {
+          const res = window[fn]();
+          if (Array.isArray(res) && res.length > 0) return res;
+        } catch (e) {
+          // ignore and fall back to storage
+        }
+      }
+    }
+
+    const booksRaw = safeParseJSON('haraya_catalog_data', null);
+    const booksAlt = safeParseJSON('haraya_books', []);
+    const books =
+      Array.isArray(booksRaw) && booksRaw.length
+        ? booksRaw
+        : Array.isArray(booksAlt)
+          ? booksAlt
+          : [];
+    const titleByBookId = new Map();
+    books.forEach((b) => {
+      const bid = String(b.bookId || b.id || '').trim();
+      const btitle = String(b.title || b.bookTitle || '').trim();
+      if (bid && btitle) titleByBookId.set(bid, btitle);
+    });
+
+    const collected = [];
+    const seen = new Set();
+
+    function pushItem(item, fallbackBookId, fallbackBookTitle) {
+      if (!item || typeof item !== 'object') return;
+      const entry = {
+        ...item,
+        bookId: item.bookId || fallbackBookId || '',
+        bookTitle:
+          item.bookTitle ||
+          item.book ||
+          fallbackBookTitle ||
+          titleByBookId.get(String(item.bookId || fallbackBookId || '')) ||
+          ''
+      };
+      const sig = JSON.stringify([
+        entry.id || entry.reviewId || entry.feedbackId || '',
+        entry.bookId,
+        entry.bookTitle,
+        entry.customerId || entry.userId || entry.username || entry.customerName || entry.customer || '',
+        entry.rating ?? entry.stars ?? '',
+        entry.comment ?? entry.feedback ?? entry.text ?? '',
+        entry.date ?? entry.createdAt ?? entry.timestamp ?? ''
+      ]);
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        collected.push(entry);
+      }
+    }
+
+    const staticKeys = [
+      'haraya_book_feedback',
+      'haraya_book_reviews',
+      'haraya_feedback',
+      'haraya_reviews',
+      'haraya_feedback_data',
+      'haraya_reviews_data'
+    ];
+    staticKeys.forEach((k) => {
+      const parsed = safeParseJSON(k, null);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((item) => pushItem(item, '', ''));
+      } else if (parsed && typeof parsed === 'object') {
+        Object.entries(parsed).forEach(([mapKey, val]) => {
+          if (Array.isArray(val)) {
+            val.forEach((item) => pushItem(item, mapKey, ''));
+          } else {
+            pushItem(val, mapKey, '');
+          }
+        });
+      }
+    });
+
+    try {
+      Object.keys(localStorage).forEach((key) => {
+        if (!/feedback|review/i.test(key)) return;
+        if (staticKeys.includes(key)) return;
+        const parsed = safeParseJSON(key, null);
+        const idMatch = key.match(/(BK-\d+|book_[^_]+|[^_]+)$/i);
+        const guessedId = idMatch ? idMatch[1] : '';
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item) => pushItem(item, guessedId, ''));
+        } else if (parsed && typeof parsed === 'object') {
+          Object.entries(parsed).forEach(([k2, v2]) => {
+            if (Array.isArray(v2)) {
+              v2.forEach((item) => pushItem(item, guessedId || k2, ''));
+            } else {
+              pushItem(v2, guessedId || k2, '');
+            }
+          });
+        }
+      });
+    } catch (e) {
+      // ignore storage scan errors
+    }
+
+    return collected;
+  }
+
   // 3. Book Feedback -> reviews.csv
   function buildReviewsCSVData() {
-    const reviewsRaw = safeParseJSON('haraya_book_feedback', null);
-    const reviewsAlt = safeParseJSON('haraya_book_reviews', []);
-    const reviews =
-      Array.isArray(reviewsRaw) && reviewsRaw.length
-        ? reviewsRaw
-        : Array.isArray(reviewsAlt)
-          ? reviewsAlt
-          : [];
+    const reviews = collectAllFeedbackRecords();
 
     const headers = [
       'Book',
@@ -572,14 +678,42 @@
       'Moderation'
     ];
 
-    const rows = reviews.map((r) => [
-      r.bookTitle || r.book || r.bookId || '',
-      r.customerName || r.customer || r.username || r.customerId || '',
-      r.rating || r.stars || '',
-      r.comment || r.feedback || r.text || '',
-      formatDateTimeShort(r.date || r.createdAt || ''),
-      r.moderation || r.status || 'Visible'
-    ]);
+    const rows = reviews.map((r) => {
+      const bookTitle = r.bookTitle || r.book || r.bookId || '';
+      const bookSub = r.bookId && r.bookTitle && String(r.bookId) !== String(r.bookTitle)
+        ? `${r.bookTitle} (${r.bookId})`
+        : bookTitle;
+
+      const custParts = [
+        r.customerName || r.fullName || r.customer || '',
+        r.username ? `@${String(r.username).replace(/^@+/, '')}` : '',
+        r.customerId || r.userId || ''
+      ].filter((x) => x !== undefined && x !== null && String(x).trim() !== '');
+      const customerLabel = Array.from(new Set(custParts.map((x) => String(x).trim()))).join(' • ');
+
+      const rawRating = r.rating ?? r.stars ?? r.score ?? '';
+      const ratingNum = parseNumericAmount(rawRating);
+      const ratingLabel = ratingNum !== null ? `${ratingNum}/5 Stars` : String(rawRating);
+
+      const commentText =
+        r.comment ?? r.feedbackComment ?? r.feedback_comment ?? r.feedback ?? r.review ?? r.text ?? '';
+
+      let moderationLabel = r.moderation || r.moderationStatus || r.status || '';
+      if (!moderationLabel) {
+        if (r.removed || r.isRemoved) moderationLabel = 'Removed';
+        else if (r.flagged || r.isFlagged) moderationLabel = 'Flagged';
+        else moderationLabel = 'Visible';
+      }
+
+      return [
+        bookSub,
+        customerLabel,
+        ratingLabel,
+        commentText,
+        formatDateTimeShort(r.date || r.createdAt || r.submittedAt || r.timestamp || ''),
+        moderationLabel
+      ];
+    });
 
     return { label: 'Review CSV', filename: 'reviews.csv', headers, rows };
   }
