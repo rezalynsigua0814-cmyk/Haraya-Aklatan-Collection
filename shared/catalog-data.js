@@ -175,7 +175,7 @@ function mergeTwoUsersSafe(a, b) {
   return merged;
 }
 
-function mergeUsersFromServerAndLocal(localUsers, serverUsers) {
+function normalizeUsersFromServer(serverUsers) {
   const map = new Map();
   const addUser = (u) => {
     if (!u || typeof u !== 'object') return;
@@ -191,7 +191,6 @@ function mergeUsersFromServerAndLocal(localUsers, serverUsers) {
       map.set(key, mergeTwoUsersSafe(map.get(key), u));
     }
   };
-  (Array.isArray(localUsers) ? localUsers : []).forEach(addUser);
   (Array.isArray(serverUsers) ? serverUsers : []).forEach(addUser);
   return Array.from(map.values());
 }
@@ -769,13 +768,9 @@ window.syncDatabaseFromServer = async function () {
     }
 
     if (Array.isArray(db.users)) {
-      const localUsers = [
-        ...readLocalJSONArray('haraya_user_profiles'),
-        ...readLocalJSONArray('haraya_registered_users')
-      ];
-      const mergedUsers = mergeUsersFromServerAndLocal(localUsers, db.users);
-      localStorage.setItem('haraya_registered_users', JSON.stringify(mergedUsers));
-      localStorage.setItem('haraya_user_profiles', JSON.stringify(mergedUsers));
+      const serverUsers = normalizeUsersFromServer(db.users);
+      localStorage.setItem('haraya_registered_users', JSON.stringify(serverUsers));
+      localStorage.setItem('haraya_user_profiles', JSON.stringify(serverUsers));
     }
     if (Array.isArray(db.books)) {
       localStorage.setItem('haraya_catalog_data', JSON.stringify(db.books));
