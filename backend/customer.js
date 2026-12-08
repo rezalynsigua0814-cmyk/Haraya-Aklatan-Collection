@@ -941,4 +941,4 @@ window.renderCustomersSection = function () {
 
                       return `
                         <tr class="${activation.isActive ? '' : 'cust-row-inactive'}">
-                          <td><span class="id-code-pill">${escapeCustomer
+                            <td><span class="id-code-pill">${escapeCustomerHTML(custId)}</span></td>
