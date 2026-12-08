@@ -240,6 +240,97 @@ function formatBookIdBadge(book, idx) {
   return `BK-${num.padStart(3, '0')}`;
 }
 
+function getNextUploadSequenceNumber(books) {
+  const list = Array.isArray(books) ? books : [];
+  let maxSeq = 0;
+  list.forEach((b, idx) => {
+    const rawBookId = String((b && b.bookId) || '');
+    const idMatch = rawBookId.match(/(\d+)/);
+    const numFromId = idMatch ? parseInt(idMatch[1], 10) : 0;
+    const numFromField = parseInt(String((b && b.id) || ''), 10) || 0;
+    const candidate = Math.max(numFromId, numFromField, idx + 1);
+    if (!isNaN(candidate) && candidate > maxSeq) {
+      maxSeq = candidate;
+    }
+  });
+  return maxSeq + 1;
+}
+
+async function linkOrCreateAuthorInDirectory(authorName, bookMeta) {
+  const cleanName = String(authorName || '').trim();
+  if (!cleanName) return 'AUTH-000';
+
+  if (typeof window.syncAuthorFromBook === 'function') {
+    try {
+      const synced = await window.syncAuthorFromBook(cleanName, bookMeta);
+      if (synced && synced.authorId) return String(synced.authorId);
+    } catch (e) {}
+  }
+
+  let existingAuthors = [];
+  if (typeof getAuthors === 'function') {
+    const res = getAuthors();
+    if (Array.isArray(res)) existingAuthors = res;
+  }
+  if (existingAuthors.length === 0) {
+    try {
+      const raw = localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]';
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) existingAuthors = parsed;
+    } catch (e) {}
+  }
+
+  const normTarget = cleanName.toLowerCase();
+  const matched = existingAuthors.find((a) => {
+    if (!a) return false;
+    const full = `${a.firstName || ''} ${a.lastName || ''}`.trim() || String(a.fullName || a.name || '').trim();
+    return full.toLowerCase() === normTarget;
+  });
+
+  if (matched) {
+    const matchedId = String(matched.authorId || matched.id || 'AUTH-001');
+    const updatedList = existingAuthors.map((a) => {
+      if (a !== matched) return a;
+      const booksArr = Array.isArray(a.books) ? [...a.books] : [];
+      if (bookMeta && bookMeta.bookId && !booksArr.includes(bookMeta.bookId)) {
+        booksArr.push(bookMeta.bookId);
+      }
+      return { ...a, authorId: matchedId, books: booksArr };
+    });
+    try {
+      localStorage.setItem('haraya_authors_data', JSON.stringify(updatedList));
+    } catch (e) {}
+    if (typeof saveAuthors === 'function') {
+      try { await saveAuthors(updatedList); } catch (e) {}
+    }
+    return matchedId;
+  }
+
+  const nextNum = existingAuthors.length + 1;
+  const newAuthorId = `AUTH-${String(nextNum).padStart(3, '0')}`;
+  const parts = cleanName.split(/\s+/);
+  const firstName = parts[0] || cleanName;
+  const lastName = parts.slice(1).join(' ');
+  const newAuthorRecord = {
+    authorId: newAuthorId,
+    firstName,
+    lastName,
+    fullName: cleanName,
+    name: cleanName,
+    books: bookMeta && bookMeta.bookId ? [bookMeta.bookId] : [],
+    createdAt: new Date().toISOString()
+  };
+
+  const nextAuthors = [...existingAuthors, newAuthorRecord];
+  try {
+    localStorage.setItem('haraya_authors_data', JSON.stringify(nextAuthors));
+  } catch (e) {}
+  if (typeof saveAuthors === 'function') {
+    try { await saveAuthors(nextAuthors); } catch (e) {}
+  }
+  return newAuthorId;
+}
+
 function buildAuthorIdLookup(allBooks) {
   const map = new Map();
   if (typeof window.getAllSystemAuthors === 'function') {
@@ -835,13 +926,30 @@ window.submitEditedBook = async function (event, cleanId) {
     { duration: '90 Days', days: 90, price: parseFloat(document.getElementById('edit-price-90d').value) || 600 }
   ];
 
+  const resolvedAuthorId = await linkOrCreateAuthorInDirectory(author, {
+    bookId: existing.bookId || cleanId,
+    title,
+    genre,
+    published
+  });
+
+  if (genre && typeof getCategories === 'function' && typeof saveCategories === 'function') {
+    const cats = getCategories();
+    if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
+      cats.push(genre);
+      try { await saveCategories(cats); } catch (e) {}
+    }
+  }
+
   books[targetIdx] = {
     ...existing,
     title,
     author,
+    authorId: resolvedAuthorId,
     genre,
     category: genre,
     published,
+    publishedYear: published,
     mature,
     available,
     cover: finalCover,
@@ -855,9 +963,6 @@ window.submitEditedBook = async function (event, cleanId) {
   window.devPendingBookTxtData = null;
 
   await persistBackendBooks(books);
-  if (typeof syncAuthorFromBook === 'function') {
-    await syncAuthorFromBook(author);
-  }
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
@@ -866,8 +971,8 @@ window.openUploadBookModal = function () {
   window.devPendingBookTxtData = null;
   const allBooks = getAllBackendBooks();
   const genres = getAllAvailableGenres(allBooks);
-  const nextNum = allBooks.length + 1;
-  const nextBookId = `BK-${String(nextNum).padStart(3, '0')}`;
+  const nextIdNum = getNextUploadSequenceNumber(allBooks);
+  const nextBookId = `BK-${String(nextIdNum).padStart(3, '0')}`;
 
   openDevModal(`
     <div class="dev-modal-header">
@@ -945,6 +1050,8 @@ window.submitNewUploadedBook = async function (event) {
   const fileInput = document.getElementById('new-book-cover-file');
   const txtInput = document.getElementById('new-book-txt-file');
 
+  if (!title || !author || !desc) return;
+
   let finalCover = FALLBACK_BOOK_COVER;
   if (fileInput && fileInput.files && fileInput.files[0]) {
     finalCover = await new Promise((resolve) => {
@@ -982,11 +1089,7 @@ window.submitNewUploadedBook = async function (event) {
         : parseBookFileChapters(txtContent, title);
   }
 
-  const maxId = books.reduce((max, b, i) => {
-    const num = parseInt(String(b.bookId || b.id || i + 1).replace(/\D/g, '').replace(/^0+/, ''), 10) || i + 1;
-    return Math.max(max, num);
-  }, 0);
-  const nextIdNum = maxId + 1;
+  const nextIdNum = getNextUploadSequenceNumber(books);
   const nextBookId = `BK-${String(nextIdNum).padStart(3, '0')}`;
 
   const pricing = [
@@ -997,14 +1100,31 @@ window.submitNewUploadedBook = async function (event) {
     { duration: '90 Days', days: 90, price: parseFloat(document.getElementById('price-90d').value) || 600 }
   ];
 
+  const resolvedAuthorId = await linkOrCreateAuthorInDirectory(author, {
+    bookId: nextBookId,
+    title,
+    genre,
+    published
+  });
+
+  if (genre && typeof getCategories === 'function' && typeof saveCategories === 'function') {
+    const cats = getCategories();
+    if (!cats.some((c) => String(c).toLowerCase() === genre.toLowerCase())) {
+      cats.push(genre);
+      try { await saveCategories(cats); } catch (e) {}
+    }
+  }
+
   books.push({
     id: nextIdNum,
     bookId: nextBookId,
     title,
     author,
+    authorId: resolvedAuthorId,
     genre,
     category: genre,
     published,
+    publishedYear: published,
     mature,
     available: true,
     cover: finalCover,
@@ -1019,9 +1139,6 @@ window.submitNewUploadedBook = async function (event) {
   window.devPendingBookTxtData = null;
 
   await persistBackendBooks(books);
-  if (typeof syncAuthorFromBook === 'function') {
-    await syncAuthorFromBook(author);
-  }
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
