@@ -125,12 +125,15 @@
       border-color: var(--status-err, #d9534f) !important;
       box-shadow: 0 0 6px rgba(217, 83, 79, 0.45) !important;
     }
+
+    /* LOCKED ID-SCANNED DOB DROPDOWNS */
     .dob-group select:disabled {
       background: rgba(35, 30, 25, 0.95);
       cursor: not-allowed;
       opacity: 0.92;
-      p ointer-events: none;
+      pointer-events: none;
     }
+
     /* PASSWORD SHOW / HIDE TOGGLE */
     .password-field-wrap {
       position: relative;
@@ -969,7 +972,7 @@
         </div>
 
         <div class="input-group">
-         <label>Date of Birth (Auto-filled from ID)</label>
+          <label>Date of Birth (Auto-filled from ID)</label>
           <div class="dob-group">
             <select id="dob-month" disabled></select>
             <select id="dob-day" disabled></select>
@@ -1086,11 +1089,11 @@
           </div>
 
           <div class="input-group">
-            <label>Guardian's Date of Birth</label>
+            <label>Guardian's Date of Birth (Auto-filled from ID)</label>
             <div class="dob-group">
-              <select id="guardian-dob-month"></select>
-              <select id="guardian-dob-day"></select>
-              <select id="guardian-dob-year"></select>
+              <select id="guardian-dob-month" disabled></select>
+              <select id="guardian-dob-day" disabled></select>
+              <select id="guardian-dob-year" disabled></select>
             </div>
             <div id="guardian-scan-status" class="scan-status"></div>
           </div>
@@ -1744,6 +1747,7 @@
         }
       }
     });
+
     // ================= DOB DROPDOWNS =================
     const MONTHS = [
       "January", "February", "March", "April", "May", "June",
@@ -2500,6 +2504,15 @@
       const allFieldIds = [cfg.monthId, cfg.dayId, cfg.yearId, cfg.ageId];
       const clearMarks = () => allFieldIds.forEach((id) => $(id).classList.remove("ok-field", "low-field", "err-field"));
 
+      function setDobLocked(locked) {
+        dobFieldIds.forEach((id) => {
+          const el = $(id);
+          if (el) el.disabled = Boolean(locked);
+        });
+      }
+
+      setDobLocked(true);
+
       function markFields(cls) {
         dobFieldIds.forEach((id) => $(id).classList.add(cls));
         const ageEl = $(cfg.ageId);
@@ -2508,30 +2521,21 @@
         }
       }
 
-      function setDobLocked(locked) {
-      dobFieldIds.forEach((id) => {
-        const el = $(id);
-        if (el) el.disabled = Boolean(locked);
-      });
-    }
+      function resetDobAndAge() {
+        $(cfg.monthId).value = "";
+        $(cfg.dayId).value = "";
+        $(cfg.yearId).value = "";
+        setDobLocked(true);
+        cfg.onDobFilled();
+      }
 
-    setDobLocked(true);
-
-    function resetDobAndAge() {
-      $(cfg.monthId).value = "";
-      $(cfg.dayId).value = "";
-      $(cfg.yearId).value = "";
-      setDobLocked(true);
-      cfg.onDobFilled();
-    }
-
-    function fillDob(y, m, d) {
-      $(cfg.monthId).value = String(m);
-      $(cfg.dayId).value = String(d);
-      $(cfg.yearId).value = String(y);
-      setDobLocked(true);
-      cfg.onDobFilled();
-    }
+      function fillDob(y, m, d) {
+        $(cfg.monthId).value = String(m);
+        $(cfg.dayId).value = String(d);
+        $(cfg.yearId).value = String(y);
+        setDobLocked(true);
+        cfg.onDobFilled();
+      }
 
       function setPreviewFromBlob(blob) {
         const wrap = $(cfg.previewWrapId);
@@ -2639,7 +2643,7 @@
             s2Class: "warn",
             s2Text: "Unable to verify automatically.",
             s3Class: "warn",
-            s3Text: "Please select the Date of Birth manually."
+            s3Text: "Please check your internet connection and scan your ID again."
           });
           return;
         }
@@ -2856,7 +2860,7 @@
               detailClass: voted.highConfidence ? "ok" : "warn",
               detailText: voted.highConfidence
                 ? "ID format verified, name matched, Birthdate filled accurately, and Age auto-calculated."
-                : "ID format and name verified; Birthdate auto-filled with moderate confidence — please double-check the date above."
+                : "ID format and name verified; Birthdate auto-filled with moderate confidence — rescan if needed."
             });
           } else {
             renderMonitor({
@@ -2878,7 +2882,7 @@
             s2Class: "warn",
             s2Text: "Skipped.",
             s3Class: "warn",
-            s3Text: "Please try again or select the Date of Birth manually."
+            s3Text: "Please upload or capture a clearer photo of your ID and try again."
           });
         } finally {
           if (worker) {
@@ -2997,7 +3001,7 @@
             s2Class: "warn",
             s2Text: "Cannot run live auto-scan.",
             s3Class: "warn",
-            s3Text: "Use Capture or select DOB manually."
+            s3Text: "Please check your internet connection and try again."
           });
           return;
         }
@@ -3674,7 +3678,7 @@
           return;
         }
         if (dobRes.status !== "valid") {
-          err.innerText = "Please provide or verify a valid Date of Birth.";
+          err.innerText = "Please scan a clear valid ID so your Date of Birth can be verified.";
           return;
         }
         if (dobRes.age < 18) {
@@ -3723,7 +3727,7 @@
           return;
         }
         if (dobRes.status !== "valid") {
-          err.innerText = "Please provide or verify a valid Date of Birth.";
+          err.innerText = "Please scan a clear valid ID so your Date of Birth can be verified.";
           return;
         }
         if (dobRes.age >= 18) {
@@ -3798,7 +3802,7 @@
           return;
         }
         if (guardDob.status !== "valid") {
-          err.innerText = "Please provide or verify a valid Date of Birth for the Guardian.";
+          err.innerText = "Please scan a clear valid ID so the Guardian's Date of Birth can be verified.";
           return;
         }
         if (guardDob.age < 18) {
