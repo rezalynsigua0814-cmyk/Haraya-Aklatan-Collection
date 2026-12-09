@@ -797,9 +797,72 @@ window.processExpiredPendingDeletions = async function () {
   }
 };
 
+// ================= FULL RESET ACROSS SERVER & DEVICE =================
+window.resetAllSystemRecords = async function () {
+  try {
+    sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
+  } catch (e) {}
+
+  try {
+    await fetch(`${window.HARAYA_API_BASE}/api/reset-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+  } catch (e) {}
+
+  const exactKeys = [
+    'haraya_catalog_data',
+    'haraya_books',
+    'haraya_orders_data',
+    'haraya_orders',
+    'haraya_book_submissions_v1',
+    'haraya_book_submissions',
+    'haraya_categories',
+    'haraya_authors_data',
+    'haraya_authors',
+    'haraya_registered_users',
+    'haraya_user_profiles',
+    'haraya_deleted_accounts',
+    'haraya_incident_reports_v1',
+    'haraya_book_reviews_v1',
+    'haraya_user_library_v1'
+  ];
+
+  exactKeys.forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {}
+  });
+
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      if (
+        /^haraya_(?:tx_history_|avatar_|notifs_|activity_log_|guardian_pin_|guardian_unlocked_|settings_prefs_|upload_draft_)/i.test(
+          key
+        )
+      ) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch (e) {}
+
+  try {
+    sessionStorage.clear();
+    sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
+  } catch (e) {}
+
+  window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+  return { success: true };
+};
+
 // ================= BACKGROUND SERVER SYNC =================
 window.syncDatabaseFromServer = async function () {
   try {
+    const justResetAt = Number(sessionStorage.getItem('haraya_just_reset_at') || 0);
+    if (justResetAt > 0 && Date.now() - justResetAt < 4000) {
+      return;
+    }
+
     const t0 = Date.now();
     const res = await fetch(`${window.HARAYA_API_BASE}/api/database?_=${t0}`, {
       cache: 'no-store'
