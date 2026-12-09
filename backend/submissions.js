@@ -1,7 +1,8 @@
 // backend/submissions.js
 // Book Upload Section structured into 2 distinct systems:
 // 1. Developer Direct Upload (+ Add New Book — with inline + Category inside the modal)
-// 2. Customer Book Upload Requests (Developer Review Queue with APPROVED / REJECTED actions & customer notifications)
+// 2. Customer Book Upload Requests (Developer Review Queue with APPROVED / REJECTED actions,
+//    customer deletion of Approved books -> DELETED status + logical book deletion, & notifications)
 
 (function () {
   let submissionSearchQuery = '';
@@ -281,7 +282,11 @@
       const num = parseSubmissionBookNumber(b, idx);
       const cleanId = `BK-${String(num).padStart(3, '0')}`;
       const prev = map.get(cleanId);
-      map.set(cleanId, Object.assign({}, prev || {}, b, { id: num, bookId: cleanId }));
+      const merged = Object.assign({}, prev || {}, b, { id: num, bookId: cleanId });
+      if (merged.logicallyDeleted === true) {
+        merged.available = false;
+      }
+      map.set(cleanId, merged);
     });
     return Array.from(map.values()).sort(
       (a, b) => parseSubmissionBookNumber(a) - parseSubmissionBookNumber(b)
@@ -323,24 +328,22 @@
       localStorage.setItem('haraya_catalog_data', JSON.stringify(cleanList));
       localStorage.setItem('haraya_books', JSON.stringify(cleanList));
     } catch (e) {}
-
     if (typeof saveCatalog === 'function') {
       Promise.resolve(saveCatalog(cleanList)).catch(() => {});
     }
-
     const apiBase = window.HARAYA_API_BASE || '';
     fetch(`${apiBase}/api/books`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cleanList)
     }).catch(() => {});
-
     return cleanList;
   }
 
   function persistSubmissionsFast(submissionsArray) {
     try {
       localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(submissionsArray));
+      localStorage.setItem('haraya_book_submissions', JSON.stringify(submissionsArray));
     } catch (e) {}
     if (typeof window.saveBookSubmissions === 'function') {
       Promise.resolve(window.saveBookSubmissions(submissionsArray)).catch(() => {});
@@ -351,10 +354,10 @@
     const fromStore = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
     let fromLocal = [];
     try {
-      const parsed = JSON.parse(localStorage.getItem('haraya_book_submissions_v1') || '[]');
+      const parsed =
+        JSON.parse(localStorage.getItem('haraya_book_submissions_v1') || '[]');
       if (Array.isArray(parsed)) fromLocal = parsed;
     } catch (e) {}
-
     const map = new Map();
     [...(Array.isArray(fromStore) ? fromStore : []), ...fromLocal].forEach((s) => {
       if (!s || !s.submissionId) return;
@@ -362,7 +365,6 @@
       const prev = map.get(key);
       map.set(key, prev ? Object.assign({}, prev, s) : Object.assign({}, s));
     });
-
     return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   };
 
@@ -383,6 +385,70 @@
     window.renderSubmissionsSection();
   };
 
+  // Customer requests deletion of an APPROVED book:
+  // - Submission status transitions from Approved -> Deleted (kept in backend with SUB-###)
+  // - Published catalog book becomes logically deleted (available: false, logicallyDeleted: true, kept in backend with BK-###)
+  window.requestDeleteApprovedCustomerBook = async function (subId) {
+    const targetSubId = String(subId || '').trim().toUpperCase();
+    if (!targetSubId) return { ok: false, error: 'Missing submission ID.' };
+
+    const submissions = window.getAllBookSubmissions();
+    const subIdx = submissions.findIndex(
+      (s) => s && String(s.submissionId || '').trim().toUpperCase() === targetSubId
+    );
+    if (subIdx === -1) return { ok: false, error: 'Submission not found.' };
+
+    const sub = submissions[subIdx];
+    const nowMs = Date.now();
+    const deletedIso = new Date(nowMs).toISOString();
+
+    submissions[subIdx] = {
+      ...sub,
+      status: 'Deleted',
+      deletedByCustomer: true,
+      deletedAt: nowMs,
+      updatedAt: nowMs
+    };
+    persistSubmissionsFast(submissions);
+
+    const books =
+      typeof window.getAllBackendBooks === 'function'
+        ? window.getAllBackendBooks()
+        : [];
+    const pubIdUpper = String(sub.publishedBookId || '').trim().toUpperCase();
+    const titleLower = String(sub.title || '').trim().toLowerCase();
+
+    const updatedBooks = books.map((b, idx) => {
+      if (!b) return b;
+      const bkId = `BK-${String(parseSubmissionBookNumber(b, idx)).padStart(3, '0')}`;
+      const bSubId = String(b.submissionId || '').trim().toUpperCase();
+      const bTitle = String(b.title || '').trim().toLowerCase();
+      const matchesPublished =
+        (pubIdUpper && bkId === pubIdUpper) ||
+        (bSubId && bSubId === targetSubId) ||
+        (String(b.uploadedBy || '').toLowerCase() === 'customer' && titleLower && bTitle === titleLower);
+
+      if (!matchesPublished) return b;
+      return {
+        ...b,
+        available: false,
+        logicallyDeleted: true,
+        deletedAt: deletedIso
+      };
+    });
+
+    const savedBooks = saveUpdatedCatalogBooks(updatedBooks);
+    if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
+      window.syncAndPruneAuthorsDirectory(savedBooks);
+    }
+
+    if (typeof window.renderActiveDevTab === 'function' && window.activeDevTab === 'submissions') {
+      window.renderActiveDevTab();
+    }
+
+    return { ok: true, submission: submissions[subIdx], books: savedBooks };
+  };
+
   window.openReviewSubmissionModal = function (subId) {
     const sub = window.getAllBookSubmissions().find(
       (s) => String(s.submissionId) === String(subId)
@@ -390,7 +456,11 @@
     if (!sub || typeof openDevModal !== 'function') return;
     const stLower = String(sub.status || 'Pending').toLowerCase();
     const badgeClass =
-      stLower === 'approved' ? 'ok' : stLower === 'rejected' ? 'err' : 'neutral';
+      stLower === 'approved'
+        ? 'ok'
+        : stLower === 'rejected' || stLower === 'deleted'
+          ? 'err'
+          : 'neutral';
     const safeSubIdAttr = escapeAttr(sub.submissionId);
     const safeSubIdHTML = escapeHTML(sub.submissionId);
     const pricing = resolveSubmissionTiers(sub.pricing);
@@ -444,11 +514,11 @@
           ${pricing
             .map(
               (p) => `
-                <div style="background:rgba(14,12,10,0.95); border:1px solid rgba(140,98,57,0.45); border-radius:6px; padding:8px; text-align:center;">
-                  <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHTML(p.duration)}</div>
-                  <div style="font-size:0.9rem; font-weight:700; color:var(--text-cream);">₱${Number(p.price).toFixed(2)}</div>
-                </div>
-              `
+            <div style="background:rgba(14,12,10,0.95); border:1px solid rgba(140,98,57,0.45); border-radius:6px; padding:8px; text-align:center;">
+              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHTML(p.duration)}</div>
+              <div style="font-size:0.9rem; font-weight:700; color:var(--text-cream);">₱${Number(p.price).toFixed(2)}</div>
+            </div>
+          `
             )
             .join('')}
         </div>
@@ -478,7 +548,11 @@
           `
           : `
             <div style="background:rgba(24,20,17,0.95); border:1px solid rgba(140,98,57,0.45); border-radius:8px; padding:12px 14px; margin-bottom:14px; font-size:0.82rem; color:var(--text-muted); line-height:1.5;">
-              <div>Reviewed by: <strong style="color:var(--text-cream);">${escapeHTML(sub.reviewedBy || '@dev admin')}</strong> on ${formatTimestamp(sub.reviewedAt)}</div>
+              ${
+                stLower === 'deleted'
+                  ? `<div>Deleted by customer on <strong style="color:var(--text-cream);">${formatTimestamp(sub.deletedAt || sub.updatedAt)}</strong> (logically deleted from frontend; retained in backend).</div>`
+                  : `<div>Reviewed by: <strong style="color:var(--text-cream);">${escapeHTML(sub.reviewedBy || '@dev admin')}</strong> on ${formatTimestamp(sub.reviewedAt)}</div>`
+              }
               ${
                 sub.reviewNote
                   ? `<div style="margin-top:6px;">Review Note: <strong style="color:var(--text-cream);">${escapeHTML(sub.reviewNote)}</strong></div>`
@@ -511,7 +585,6 @@
     const books =
       typeof window.getAllBackendBooks === 'function' ? window.getAllBackendBooks() : [];
 
-    // Use the exact same global ascending BK-### sequence as developer uploads
     let nextIdNum;
     let nextBookId;
     if (typeof window.getNextGlobalBookId === 'function') {
@@ -528,7 +601,6 @@
     const genreList = resolveSubmissionGenres(sub);
     const genreString = genreList.join(', ');
     const publishedYear = String(sub.published || sub.publishedYear || 'N/A').trim() || 'N/A';
-
     const txtContent = String(sub.txtContent || sub.fullText || sub.manuscriptText || '');
     const bookFileName = String(sub.bookFileName || sub.manuscriptFileName || '');
     const chapters = Array.isArray(sub.chapters) ? sub.chapters : [];
@@ -546,6 +618,7 @@
       publishedYear: publishedYear,
       mature: Boolean(sub.mature),
       available: true,
+      logicallyDeleted: false,
       uploadedBy: 'customer',
       cover: sub.cover || FALLBACK_COVER,
       desc: sub.desc || '',
@@ -569,7 +642,6 @@
 
     const nextBooks = deduplicateCatalogByBookId([...books, newPublishedBook]);
 
-    // Sync author directly into Authors Directory and attach resolved Author ID
     if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
       const syncedAuthors = window.syncAndPruneAuthorsDirectory(nextBooks);
       const matchedAuthor = syncedAuthors.find(
@@ -617,7 +689,7 @@
     notifyCustomerAboutSubmission(
       sub,
       `Book Upload Approved & Published (${nextBookId})`,
-      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system, and the remaining 90% will go to you. You will be notified whenever your book is rented, and payouts are released monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
+      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system, and the remaining 90% will go to you. You will be notified whenever your book is rented, and payouts are processed monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
       'APPROVED'
     );
 
@@ -644,6 +716,7 @@
 
     const finalReason = reason || 'Did not meet publishing guidelines.';
     const reviewer = sessionStorage.getItem('loggedInUser') || '@dev admin';
+
     submissions[idx] = {
       ...sub,
       status: 'Rejected',
@@ -668,10 +741,12 @@
   window.renderSubmissionsSection = function () {
     const view = document.getElementById('dev-main-view');
     if (!view) return;
+
     const allSubs = window.getAllBookSubmissions();
     const pendingCount = allSubs.filter((s) => String(s.status || 'Pending').toLowerCase() === 'pending').length;
     const approvedCount = allSubs.filter((s) => String(s.status || '').toLowerCase() === 'approved').length;
     const rejectedCount = allSubs.filter((s) => String(s.status || '').toLowerCase() === 'rejected').length;
+    const deletedCount = allSubs.filter((s) => String(s.status || '').toLowerCase() === 'deleted').length;
 
     const q = submissionSearchQuery.trim().toLowerCase();
     const filtered = allSubs.filter((s) => {
@@ -726,6 +801,7 @@
               <span class="sub-count-pill pending">Pending: ${pendingCount}</span>
               <span class="sub-count-pill approved">Approved: ${approvedCount}</span>
               <span class="sub-count-pill rejected">Rejected: ${rejectedCount}</span>
+              <span class="sub-count-pill rejected">Deleted: ${deletedCount}</span>
             </div>
           </div>
 
@@ -749,6 +825,7 @@
               <option value="PENDING" ${submissionStatusFilter === 'PENDING' ? 'selected' : ''}>Pending (${pendingCount})</option>
               <option value="APPROVED" ${submissionStatusFilter === 'APPROVED' ? 'selected' : ''}>Approved (${approvedCount})</option>
               <option value="REJECTED" ${submissionStatusFilter === 'REJECTED' ? 'selected' : ''}>Rejected (${rejectedCount})</option>
+              <option value="DELETED" ${submissionStatusFilter === 'DELETED' ? 'selected' : ''}>Deleted (${deletedCount})</option>
             </select>
             ${hasActiveFilters ? `<button type="button" class="dev-btn" onclick="resetSubmissionFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>` : ''}
           </div>
@@ -775,11 +852,16 @@
                           const stUpper = String(s.status || 'Pending').toUpperCase();
                           const isPending = stUpper === 'PENDING';
                           const badgeClass =
-                            stUpper === 'APPROVED' ? 'ok' : stUpper === 'REJECTED' ? 'err' : 'neutral';
+                            stUpper === 'APPROVED'
+                              ? 'ok'
+                              : stUpper === 'REJECTED' || stUpper === 'DELETED'
+                                ? 'err'
+                                : 'neutral';
                           const safeSubIdAttr = escapeAttr(s.submissionId);
                           const safeSubIdHTML = escapeHTML(s.submissionId);
                           const cleanUser = String(s.submittedByUsername || '').replace(/^@+/, '');
                           const genreDisplay = resolveSubmissionGenres(s).join(', ');
+
                           return `
                             <tr>
                               <td>
