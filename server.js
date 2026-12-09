@@ -20,7 +20,8 @@ const DEFAULT_DB = {
   incidents: [],
   reviews: {},
   notifications: [],
-  wishlists: {}
+  wishlists: {},
+  lastResetAt: 0
 };
 
 function resolveDbFilePath() {
@@ -112,7 +113,8 @@ function normalizeDbShape(parsed) {
     wishlists:
       safeObj.wishlists && typeof safeObj.wishlists === 'object' && !Array.isArray(safeObj.wishlists)
         ? safeObj.wishlists
-        : {}
+        : {},
+    lastResetAt: Number(safeObj.lastResetAt) || 0
   };
 }
 
@@ -370,6 +372,7 @@ app.get('/api/database', (req, res) => {
 });
 
 app.post('/api/reset-all', (req, res) => {
+  const resetAt = Date.now();
   const freshDb = {
     users: [],
     books: [],
@@ -380,11 +383,12 @@ app.post('/api/reset-all', (req, res) => {
     incidents: [],
     reviews: {},
     notifications: [],
-    wishlists: {}
+    wishlists: {},
+    lastResetAt: resetAt
   };
   paymentSessions.clear();
   writeDB(freshDb);
-  res.status(200).json({ success: true, wiped: true, db: freshDb });
+  res.status(200).json({ success: true, wiped: true, resetAt, db: freshDb });
 });
 
 // ================= AUTH & USERS ROUTES =================
@@ -716,7 +720,8 @@ app.post('/api/catalog', (req, res) => {
     wishlists:
       incoming.wishlists && typeof incoming.wishlists === 'object'
         ? incoming.wishlists
-        : db.wishlists
+        : db.wishlists,
+    lastResetAt: Number(incoming.lastResetAt) || db.lastResetAt || 0
   };
   writeDB(merged);
   res.status(200).json({ success: true });
