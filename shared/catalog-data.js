@@ -137,7 +137,7 @@ function mergeTwoUsersSafe(a, b) {
     ...cleanUserFieldsNonEmpty(primary)
   };
 
-  const resolvedDob = extractValidDobShared(primary) || extractValidDobShared(secondary);
+  const resolvedDob = dobA || dobB || extractValidDobShared(primary) || extractValidDobShared(secondary);
   if (resolvedDob) {
     merged.dob = resolvedDob;
     const birthMs = parseSharedDateMs(resolvedDob);
