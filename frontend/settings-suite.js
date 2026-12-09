@@ -76,41 +76,29 @@
   }
 
   function isEssentialActivity(actionTitle) {
-    const t = String(actionTitle || '').toLowerCase();
-    return (
-      t.includes('rent') ||
-      t.includes('wishlist') ||
-      t.includes('renew') ||
-      t.includes('reactivat') ||
-      t.includes('password') ||
-      t.includes('username') ||
-      t.includes('avatar') ||
-      t.includes('search') ||
-      t.includes('pin') ||
-      t.includes('maturity lock') ||
-      t.includes('theme')
-    );
+    return Boolean(String(actionTitle || '').trim());
   }
 
   function recordEssentialActivity(actionTitle, detailText = '') {
-    if (!isEssentialActivity(actionTitle)) return;
+    const cleanAction = String(actionTitle || '').trim();
+    if (!cleanAction) return;
     const key = getActivityLogKey();
     let logs = [];
     try {
       const raw = localStorage.getItem(key);
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) {
-        logs = parsed.filter((item) => item && isEssentialActivity(item.action));
+        logs = parsed.filter((item) => item && String(item.action || '').trim());
       }
     } catch (e) {}
     logs.unshift({
       id: `ACT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      action: String(actionTitle || 'Activity'),
+      action: cleanAction,
       detail: String(detailText || ''),
       timestamp: Date.now()
     });
     try {
-      localStorage.setItem(key, JSON.stringify(logs.slice(0, 150)));
+      localStorage.setItem(key, JSON.stringify(logs.slice(0, 250)));
     } catch (e) {}
   }
 
@@ -123,7 +111,7 @@
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) {
         return parsed
-          .filter((item) => item && isEssentialActivity(item.action))
+          .filter((item) => item && String(item.action || '').trim())
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       }
     } catch (e) {}
@@ -2220,6 +2208,7 @@
       }
     }
 
+    recordEssentialActivity('Account Deletion Scheduled', 'Requested account deletion (3-day grace period)');
     alert('Your account is scheduled for deletion in 3 days. If you log back in before then, the deletion will be canceled.');
     if (typeof window.logout === 'function') {
       window.logout();
@@ -2509,6 +2498,12 @@
 
   window.updateReaderDefaultPref = function (key, val) {
     saveUserSettingsPrefs({ [key]: val });
+    const labels = {
+      readerSize: 'Reader Font Size Changed',
+      readerLineHeight: 'Reader Line Spacing Changed',
+      readerWidth: 'Reader Column Width Changed'
+    };
+    recordEssentialActivity(labels[key] || 'Reader Preference Changed', `Updated ${key} to ${val}`);
     window.renderSettingsSuite();
   };
 
@@ -2613,6 +2608,10 @@
   /* ================= SECTION 3: NOTIFICATIONS ================= */
   window.toggleNotificationPref = function (prefKey, checked) {
     saveUserSettingsPrefs({ [prefKey]: Boolean(checked) });
+    recordEssentialActivity(
+      'Notification Preference Changed',
+      `${prefKey} set to ${checked ? 'Enabled' : 'Disabled'}`
+    );
   };
 
   function renderNotificationsTab() {
