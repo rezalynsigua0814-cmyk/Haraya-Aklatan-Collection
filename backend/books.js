@@ -119,6 +119,21 @@ const DEFAULT_BACKEND_BOOKS = [];
       max-width: 100%;
       box-sizing: border-box;
     }
+    .stored-txt-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: rgba(38, 29, 23, 0.95);
+      border: 1px solid var(--border-brown);
+      color: var(--text-cream);
+      font-family: monospace;
+      font-size: 0.72rem;
+      max-width: 100%;
+      word-break: break-all;
+    }
     .genre-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1005,6 +1020,11 @@ window.openEditBookModal = function (cleanId) {
   };
   const isAvailable = b.available !== false;
   const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
+  const hasStoredTxt = Boolean(b.bookFileName) || existingChaptersCount > 0 || Boolean(b.txtContent || b.fullText);
+  const storedFileDisplay = b.bookFileName || (existingChaptersCount > 0 ? 'Stored Book Text' : '');
+  const storedPillHTML = hasStoredTxt
+    ? `<div class="stored-txt-file-pill" title="Saved book file on record">📄 ${escapeBookHTML(storedFileDisplay)}${existingChaptersCount > 0 ? ` • ${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'}` : ''}</div>`
+    : '';
   const existingTxtLabel = b.bookFileName
     ? `Current file: ${b.bookFileName} (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})`
     : existingChaptersCount > 0
@@ -1054,6 +1074,7 @@ window.openEditBookModal = function (cleanId) {
         <div class="dev-field">
           <label>Book File (.txt)</label>
           <input type="file" id="edit-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
+          ${storedPillHTML}
           <div id="edit-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${escapeBookHTML(existingTxtLabel)}</div>
         </div>
         <div class="dev-field">
