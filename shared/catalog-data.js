@@ -798,18 +798,7 @@ window.processExpiredPendingDeletions = async function () {
 };
 
 // ================= FULL RESET ACROSS SERVER & DEVICE =================
-window.resetAllSystemRecords = async function () {
-  try {
-    sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
-  } catch (e) {}
-
-  try {
-    await fetch(`${window.HARAYA_API_BASE}/api/reset-all`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-  } catch (e) {}
-
+function clearDeviceHarayaStorage() {
   const exactKeys = [
     'haraya_catalog_data',
     'haraya_books',
@@ -837,6 +826,7 @@ window.resetAllSystemRecords = async function () {
   try {
     Object.keys(localStorage).forEach((key) => {
       if (
+        key !== 'haraya_seen_server_reset_at' &&
         /^haraya_(?:tx_history_|avatar_|notifs_|activity_log_|guardian_pin_|guardian_unlocked_|settings_prefs_|upload_draft_)/i.test(
           key
         )
@@ -848,7 +838,36 @@ window.resetAllSystemRecords = async function () {
 
   try {
     sessionStorage.clear();
+  } catch (e) {}
+}
+
+window.resetAllSystemRecords = async function () {
+  const nowTs = Date.now();
+  try {
+    localStorage.setItem('haraya_seen_server_reset_at', String(nowTs));
+    sessionStorage.setItem('haraya_just_reset_at', String(nowTs));
+  } catch (e) {}
+
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/reset-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const serverResetAt = Number(data && data.resetAt) || nowTs;
+      try {
+        localStorage.setItem('haraya_seen_server_reset_at', String(serverResetAt));
+      } catch (e) {}
+    }
+  } catch (e) {}
+
+  clearDeviceHarayaStorage();
+
+  try {
+    const latestReset = localStorage.getItem('haraya_seen_server_reset_at') || String(nowTs);
     sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
+    localStorage.setItem('haraya_seen_server_reset_at', latestReset);
   } catch (e) {}
 
   window.dispatchEvent(new CustomEvent('harayaDataSynced'));
@@ -874,6 +893,16 @@ window.syncDatabaseFromServer = async function () {
     if (typeof db.serverTime === 'number') {
       updateServerClockOffset(db.serverTime, t0, t1);
     }
+
+    const serverResetAt = Number(db.lastResetAt) || 0;
+    const seenResetAt = Number(localStorage.getItem('haraya_seen_server_reset_at') || 0);
+    if (serverResetAt > 0 && serverResetAt > seenResetAt) {
+      clearDeviceHarayaStorage();
+      try {
+        localStorage.setItem('haraya_seen_server_reset_at', String(serverResetAt));
+      } catch (e) {}
+    }
+
     if (Array.isArray(db.users)) {
       const serverUsers = normalizeUsersFromServer(db.users);
       localStorage.setItem('haraya_registered_users', JSON.stringify(serverUsers));
