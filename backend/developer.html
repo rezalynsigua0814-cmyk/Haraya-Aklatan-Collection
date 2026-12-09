@@ -16,7 +16,6 @@
   <script src="submissions.js?v=2"></script>
   <script src="feedback.js"></script>
   <script src="incidents.js"></script>
-  <script src="templates.js"></script>
   <script src="direct-notification.js"></script>
   <style>
     :root {
@@ -548,9 +547,6 @@
       <div class="dev-nav-item" id="dev-nav-incidents" onclick="switchDevTab('incidents')">
         <span>Incident Report</span>
       </div>
-      <div class="dev-nav-item" id="dev-nav-templates" onclick="switchDevTab('templates')">
-        <span>Notification Template</span>
-      </div>
       <div class="dev-nav-item" id="dev-nav-direct" onclick="switchDevTab('direct')">
         <span>Direct Notification</span>
       </div>
@@ -694,7 +690,7 @@
 
     window.switchDevTab = function (tab) {
       activeDevTab = tab;
-      ['overview', 'books', 'authors', 'submissions', 'customers', 'orders', 'feedback', 'incidents', 'templates', 'direct'].forEach((t) => {
+      ['overview', 'books', 'authors', 'submissions', 'customers', 'orders', 'feedback', 'incidents', 'direct'].forEach((t) => {
         const el = document.getElementById(`dev-nav-${t}`);
         if (el) el.classList.toggle('active', t === tab);
       });
@@ -718,8 +714,6 @@
         window.renderFeedbackSection();
       } else if (activeDevTab === 'incidents' && typeof window.renderIncidentsSection === 'function') {
         window.renderIncidentsSection();
-      } else if (activeDevTab === 'templates' && typeof window.renderTemplatesSection === 'function') {
-        window.renderTemplatesSection();
       } else if (activeDevTab === 'direct' && typeof window.renderDirectNotificationSection === 'function') {
         window.renderDirectNotificationSection();
       }
@@ -758,7 +752,6 @@
         activeId === 'dev-submission-search' ||
         activeId === 'dev-feedback-search' ||
         activeId === 'dev-incident-search' ||
-        activeId === 'dev-template-search' ||
         activeId === 'direct-customer-id-input' ||
         activeId === 'direct-subject-input' ||
         activeId === 'direct-message-input';
