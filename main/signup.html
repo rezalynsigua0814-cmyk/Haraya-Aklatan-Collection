@@ -125,7 +125,12 @@
       border-color: var(--status-err, #d9534f) !important;
       box-shadow: 0 0 6px rgba(217, 83, 79, 0.45) !important;
     }
-
+    .dob-group select:disabled {
+      background: rgba(35, 30, 25, 0.95);
+      cursor: not-allowed;
+      opacity: 0.92;
+      p ointer-events: none;
+    }
     /* PASSWORD SHOW / HIDE TOGGLE */
     .password-field-wrap {
       position: relative;
@@ -964,11 +969,11 @@
         </div>
 
         <div class="input-group">
-          <label>Date of Birth</label>
+         <label>Date of Birth (Auto-filled from ID)</label>
           <div class="dob-group">
-            <select id="dob-month"></select>
-            <select id="dob-day"></select>
-            <select id="dob-year"></select>
+            <select id="dob-month" disabled></select>
+            <select id="dob-day" disabled></select>
+            <select id="dob-year" disabled></select>
           </div>
           <div id="scan-status" class="scan-status"></div>
         </div>
@@ -2503,19 +2508,30 @@
         }
       }
 
-      function resetDobAndAge() {
-        $(cfg.monthId).value = "";
-        $(cfg.dayId).value = "";
-        $(cfg.yearId).value = "";
-        cfg.onDobFilled();
-      }
+      function setDobLocked(locked) {
+      dobFieldIds.forEach((id) => {
+        const el = $(id);
+        if (el) el.disabled = Boolean(locked);
+      });
+    }
 
-      function fillDob(y, m, d) {
-        $(cfg.monthId).value = String(m);
-        $(cfg.dayId).value = String(d);
-        $(cfg.yearId).value = String(y);
-        cfg.onDobFilled();
-      }
+    setDobLocked(true);
+
+    function resetDobAndAge() {
+      $(cfg.monthId).value = "";
+      $(cfg.dayId).value = "";
+      $(cfg.yearId).value = "";
+      setDobLocked(true);
+      cfg.onDobFilled();
+    }
+
+    function fillDob(y, m, d) {
+      $(cfg.monthId).value = String(m);
+      $(cfg.dayId).value = String(d);
+      $(cfg.yearId).value = String(y);
+      setDobLocked(true);
+      cfg.onDobFilled();
+    }
 
       function setPreviewFromBlob(blob) {
         const wrap = $(cfg.previewWrapId);
@@ -2851,7 +2867,7 @@
               s3Class: "warn",
               s3Text: "Birthdate could not be read clearly from the image.",
               detailClass: "warn",
-              detailText: "Your ID format and name matched, but the birthdate text was unclear. Try recapturing with better lighting or select your Date of Birth manually."
+              detailText: detailText: "Your ID format and name matched, but the birthdate text was unclear. Please upload or capture a clearer, well-lit photo of your ID."
             });
           }
         } catch (err) {
