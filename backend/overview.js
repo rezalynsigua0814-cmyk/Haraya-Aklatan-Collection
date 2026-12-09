@@ -501,16 +501,17 @@
     };
   }
 
-  // 1. Book Collection -> books.csv (no Author_ID, no Duration column, no 3 Days; price for every duration)
+  // 1. Book Collection -> books.csv (only Available books; no Author_ID, no Duration column, no 3 Days; price for every duration)
   function buildBooksCSVData() {
     const booksRaw = safeParseJSON('haraya_catalog_data', null);
     const booksAlt = safeParseJSON('haraya_books', []);
-    const books =
+    const books = (
       Array.isArray(booksRaw) && booksRaw.length
         ? booksRaw
         : Array.isArray(booksAlt)
           ? booksAlt
-          : [];
+          : []
+    ).filter((b) => b && b.available !== false && !b.logicallyDeleted);
 
     const bookEntries = books.map((b) => ({
       book: b,
