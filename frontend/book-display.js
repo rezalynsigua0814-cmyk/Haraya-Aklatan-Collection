@@ -1259,28 +1259,64 @@ var selectedTierIndex = 0;
   };
 
   function loadAllBookReviewsMap() {
+    let fromLocal = {};
     try {
       const raw = localStorage.getItem(BOOK_REVIEWS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          fromLocal = parsed;
+        }
       }
     } catch (e) {}
-    return {};
+
+    let fromStore = {};
+    if (typeof window.getReviews === 'function') {
+      const storeVal = window.getReviews();
+      if (storeVal && typeof storeVal === 'object' && !Array.isArray(storeVal)) {
+        fromStore = storeVal;
+      }
+    }
+
+    const merged = { ...fromLocal };
+    Object.entries(fromStore).forEach(([bookKey, list]) => {
+      if (!Array.isArray(list)) return;
+      const existingList = Array.isArray(merged[bookKey]) ? merged[bookKey] : [];
+      const byId = new Map();
+      existingList.forEach((r) => {
+        if (r && r.id) byId.set(String(r.id), r);
+      });
+      list.forEach((r) => {
+        if (!r) return;
+        const id = r.id ? String(r.id) : `REV-${Date.now()}-${Math.random()}`;
+        const prev = byId.get(id);
+        byId.set(id, prev ? { ...prev, ...r } : r);
+      });
+      merged[bookKey] = Array.from(byId.values());
+    });
+
+    return merged;
   }
 
   function saveAllBookReviewsMap(mapObj) {
+    const cleanMap =
+      mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj) ? mapObj : {};
     try {
-      localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(mapObj));
+      localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(cleanMap));
     } catch (e) {}
 
     if (typeof window.saveReviews === 'function') {
-      window.saveReviews(mapObj);
-    } else if (window.HARAYA_API_BASE) {
-      fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
+      Promise.resolve(window.saveReviews(cleanMap)).catch(() => {});
+    } else {
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location && window.location.protocol.startsWith('http')
+          ? window.location.origin
+          : 'http://localhost:3000');
+      fetch(`${apiBase}/api/reviews`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mapObj)
+        body: JSON.stringify(cleanMap)
       }).catch(() => {});
     }
   }
@@ -1290,7 +1326,7 @@ var selectedTierIndex = 0;
     const key = getBookReviewKey(book);
     const list = Array.isArray(map[key]) ? map[key] : [];
     return list
-      .filter((r) => r && !r.hidden)
+      .filter((r) => r && !r.hidden && !r.removedByDev && !r.deletedByCustomer)
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
   };
 
@@ -1505,7 +1541,11 @@ var selectedTierIndex = 0;
     const map = loadAllBookReviewsMap();
     const key = getBookReviewKey(activeModalBook);
     const currentList = Array.isArray(map[key]) ? map[key] : [];
-    map[key] = currentList.filter((r) => r.id !== reviewId);
+    map[key] = currentList.map((r) =>
+      r && r.id === reviewId
+        ? { ...r, deletedByCustomer: true, hidden: true, deletedAt: Date.now() }
+        : r
+    );
     saveAllBookReviewsMap(map);
     if (editingReviewId === reviewId) {
       editingReviewId = null;
@@ -1996,9 +2036,15 @@ var selectedTierIndex = 0;
     if (existingIdx > -1) {
       userLib.wishlist.splice(existingIdx, 1);
       msg = `Removed "${b.title}" from your Wishlist.`;
+      if (typeof window.recordHarayaEssentialActivity === 'function') {
+        window.recordHarayaEssentialActivity('Removed from Wishlist', b.title || String(bookKey));
+      }
     } else {
       userLib.wishlist.push(bookKey);
       msg = `Added "${b.title}" to your Wishlist!`;
+      if (typeof window.recordHarayaEssentialActivity === 'function') {
+        window.recordHarayaEssentialActivity('Added to Wishlist', b.title || String(bookKey));
+      }
     }
     saveUserLibraryState();
     window.renderBookModalContent();
