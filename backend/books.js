@@ -1472,9 +1472,4 @@ window.submitNewUploadedBook = async function (event) {
   }
   showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
 };
-```[cite: 110, 122, 129, 134, 142, 143, 144, 145, 571, 807]
 
-### How to Check That Your Cover & `.txt` Were Saved
-1. Add a book in **Book Upload** (`+ Add New Book`) with a cover image and `.txt` file, then click **Upload & Save Book**[cite: 140, 141, 142].
-2. Check the book's cover thumbnail in the **Book Collection** table (`renderBooksSection`), then click the edit icon (`✎`) on that book to confirm the `.txt` file pill and chapter count appear[cite: 127, 128, 134, 807].
-3. Open browser DevTools (`F12` → Console) if it still doesn't appear so we can check if `POST /api/books` or `localStorage.setItem` threw an error[cite: 77, 122, 145].
