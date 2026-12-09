@@ -8,7 +8,47 @@ const os = require('os');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_FILE = path.join(__dirname, 'database.json');
+
+// ================= DATABASE PATH & PERSISTENCE SETUP =================
+const DEFAULT_DB = {
+  users: [],
+  books: [],
+  orders: [],
+  submissions: [],
+  categories: [],
+  authors: [],
+  incidents: [],
+  reviews: {},
+  notifications: [],
+  wishlists: {}
+};
+
+function resolveDbFilePath() {
+  const configuredDir =
+    process.env.HARAYA_DATA_DIR ||
+    process.env.DATA_DIR ||
+    (fs.existsSync('/var/data') ? '/var/data' : '');
+
+  if (configuredDir) {
+    try {
+      fs.mkdirSync(configuredDir, { recursive: true });
+      const persistentFile = path.join(configuredDir, 'database.json');
+      const repoSeedFile = path.join(__dirname, 'database.json');
+
+      // Seed the persistent disk once from the repo's database.json if not yet present
+      if (!fs.existsSync(persistentFile) && fs.existsSync(repoSeedFile)) {
+        fs.copyFileSync(repoSeedFile, persistentFile);
+      }
+      return persistentFile;
+    } catch (err) {
+      console.error('Failed to initialize persistent data directory, falling back to local file:', err.message);
+    }
+  }
+
+  return path.join(__dirname, 'database.json');
+}
+
+const DB_FILE = resolveDbFilePath();
 
 app.use(cors());
 app.use(bodyParser.json({ limit: '50mb' }));
@@ -52,50 +92,57 @@ app.get('/api/server-time', (req, res) => {
 });
 
 // ================= DATABASE HELPERS =================
-const DEFAULT_DB = {
-  users: [],
-  books: [],
-  orders: [],
-  submissions: [],
-  categories: [],
-  authors: [],
-  incidents: [],
-  reviews: {},
-  notifications: [],
-  wishlists: {}
-};
+function normalizeDbShape(parsed) {
+  const safeObj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  return {
+    ...DEFAULT_DB,
+    ...safeObj,
+    users: Array.isArray(safeObj.users) ? safeObj.users : [],
+    books: Array.isArray(safeObj.books) ? safeObj.books : [],
+    orders: Array.isArray(safeObj.orders) ? safeObj.orders : [],
+    submissions: Array.isArray(safeObj.submissions) ? safeObj.submissions : [],
+    categories: Array.isArray(safeObj.categories) ? safeObj.categories : [],
+    authors: Array.isArray(safeObj.authors) ? safeObj.authors : [],
+    incidents: Array.isArray(safeObj.incidents) ? safeObj.incidents : [],
+    reviews:
+      safeObj.reviews && typeof safeObj.reviews === 'object' && !Array.isArray(safeObj.reviews)
+        ? safeObj.reviews
+        : {},
+    notifications: Array.isArray(safeObj.notifications) ? safeObj.notifications : [],
+    wishlists:
+      safeObj.wishlists && typeof safeObj.wishlists === 'object' && !Array.isArray(safeObj.wishlists)
+        ? safeObj.wishlists
+        : {}
+  };
+}
 
 function readDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
-      fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), 'utf8');
-      return { ...DEFAULT_DB, reviews: {}, wishlists: {} };
+      const initial = normalizeDbShape(DEFAULT_DB);
+      writeDB(initial);
+      return initial;
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
-    const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      ...DEFAULT_DB,
-      ...parsed,
-      incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
-      reviews:
-        parsed.reviews && typeof parsed.reviews === 'object' && !Array.isArray(parsed.reviews)
-          ? parsed.reviews
-          : {},
-      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-      wishlists:
-        parsed.wishlists && typeof parsed.wishlists === 'object' && !Array.isArray(parsed.wishlists)
-          ? parsed.wishlists
-          : {}
-    };
+    if (!raw || !raw.trim()) {
+      return normalizeDbShape(DEFAULT_DB);
+    }
+    const parsed = JSON.parse(raw);
+    return normalizeDbShape(parsed);
   } catch (err) {
     console.error('Error reading database.json:', err.message);
-    return { ...DEFAULT_DB, reviews: {}, wishlists: {} };
+    return normalizeDbShape(DEFAULT_DB);
   }
 }
 
 function writeDB(data) {
   try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
+    const normalized = normalizeDbShape(data);
+    const dir = path.dirname(DB_FILE);
+    fs.mkdirSync(dir, { recursive: true });
+    const tempFile = `${DB_FILE}.tmp-${process.pid}-${Date.now()}`;
+    fs.writeFileSync(tempFile, JSON.stringify(normalized, null, 2), 'utf8');
+    fs.renameSync(tempFile, DB_FILE);
     return true;
   } catch (err) {
     console.error('Error writing database.json:', err.message);
@@ -867,4 +914,5 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('Haraya Aklatan Server running:');
   console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
   console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
+  console.log(`  DB File: ${DB_FILE}`);
 });
