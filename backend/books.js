@@ -235,6 +235,58 @@ function parseBookFileChapters(rawText, fallbackTitle = 'Book') {
   return fallbackParseChaptersFromTxt(rawText, fallbackTitle);
 }
 
+function compressCoverImageFile(file, fallbackSrc = FALLBACK_BOOK_COVER) {
+  return new Promise((resolve) => {
+    if (!file) {
+      resolve(fallbackSrc);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => resolve(fallbackSrc);
+    reader.onload = (ev) => {
+      const rawDataUrl = String((ev && ev.target && ev.target.result) || '');
+      if (!rawDataUrl) {
+        resolve(fallbackSrc);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawDataUrl);
+      img.onload = () => {
+        try {
+          const maxSide = 720;
+          let w = img.width || 400;
+          let h = img.height || 600;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) {
+              h = Math.max(1, Math.round((h * maxSide) / w));
+              w = maxSide;
+            } else {
+              w = Math.max(1, Math.round((w * maxSide) / h));
+              h = maxSide;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
+          const isPng = /^image\/png$/i.test(file.type || '');
+          const compressed = canvas.toDataURL(
+            isPng ? 'image/png' : 'image/jpeg',
+            isPng ? undefined : 0.84
+          );
+          resolve(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        } catch (e) {
+          resolve(rawDataUrl);
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 async function handleBookTxtFileInput(event, titleInputId, statusElId, existingBook = null) {
   const file = event && event.target && event.target.files && event.target.files[0];
   const statusEl = document.getElementById(statusElId);
@@ -534,7 +586,7 @@ window.getAllBackendBooks = function () {
   return mergeBooksById([], list);
 };
 
-function persistBackendBooks(booksArray, options = {}) {
+async function persistBackendBooks(booksArray, options = {}) {
   const replaceMode = Boolean(options.replaceMode);
   const currentStored = replaceMode ? [] : getAllBackendBooks();
   const mergedArray = replaceMode
@@ -546,16 +598,20 @@ function persistBackendBooks(booksArray, options = {}) {
     localStorage.setItem('haraya_books', JSON.stringify(mergedArray));
   } catch (e) {}
 
-  if (typeof saveCatalog === 'function') {
-    Promise.resolve(saveCatalog(mergedArray)).catch(() => {});
-  }
-
   const apiBase = window.HARAYA_API_BASE || '';
-  fetch(`${apiBase}/api/books`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(mergedArray)
-  }).catch(() => {});
+  try {
+    await fetch(`${apiBase}/api/books`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mergedArray)
+    });
+  } catch (e) {}
+
+  if (typeof saveCatalog === 'function') {
+    try {
+      await saveCatalog(mergedArray);
+    } catch (e) {}
+  }
 
   return mergedArray;
 }
@@ -817,7 +873,7 @@ window.setBookTargetAudience = async function (cleanId, isMatureVal) {
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) b.mature = isMature;
   });
-  persistBackendBooks(books, { replaceMode: true });
+  await persistBackendBooks(books, { replaceMode: true });
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
@@ -839,7 +895,7 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
     }
   });
 
-  persistBackendBooks(books, { replaceMode: true });
+  await persistBackendBooks(books, { replaceMode: true });
 
   if (matchedBook) {
     try {
@@ -1124,15 +1180,10 @@ window.submitEditedBook = async function (event, cleanId) {
   const fileInput = document.getElementById('edit-book-cover-file');
   const txtInput = document.getElementById('edit-book-txt-file');
 
-  let finalCover = existing.cover || FALLBACK_BOOK_COVER;
-  if (fileInput && fileInput.files && fileInput.files[0]) {
-    finalCover = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve(finalCover);
-      reader.readAsDataURL(fileInput.files[0]);
-    });
-  }
+  const finalCover =
+    fileInput && fileInput.files && fileInput.files[0]
+      ? await compressCoverImageFile(fileInput.files[0], existing.cover || FALLBACK_BOOK_COVER)
+      : existing.cover || FALLBACK_BOOK_COVER;
 
   let bookFileName = existing.bookFileName || '';
   let txtContent = existing.txtContent ?? existing.fullText ?? '';
@@ -1224,7 +1275,7 @@ window.submitEditedBook = async function (event, cleanId) {
   }
 
   window.devPendingBookTxtData = null;
-  persistBackendBooks(books, { replaceMode: true });
+  await persistBackendBooks(books, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderBooksSection === 'function') {
     renderBooksSection();
@@ -1320,15 +1371,10 @@ window.submitNewUploadedBook = async function (event) {
 
   if (!title || !author || !desc) return;
 
-  let finalCover = FALLBACK_BOOK_COVER;
-  if (fileInput && fileInput.files && fileInput.files[0]) {
-    finalCover = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve(finalCover);
-      reader.readAsDataURL(fileInput.files[0]);
-    });
-  }
+  const finalCover =
+    fileInput && fileInput.files && fileInput.files[0]
+      ? await compressCoverImageFile(fileInput.files[0], FALLBACK_BOOK_COVER)
+      : FALLBACK_BOOK_COVER;
 
   let bookFileName = '';
   let txtContent = '';
@@ -1417,7 +1463,7 @@ window.submitNewUploadedBook = async function (event) {
 
   window.devPendingBookTxtData = null;
 
-  persistBackendBooks(nextBooksList, { replaceMode: true });
+  await persistBackendBooks(nextBooksList, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderBooksSection === 'function') {
     renderBooksSection();
@@ -1426,3 +1472,9 @@ window.submitNewUploadedBook = async function (event) {
   }
   showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
 };
+```[cite: 110, 122, 129, 134, 142, 143, 144, 145, 571, 807]
+
+### How to Check That Your Cover & `.txt` Were Saved
+1. Add a book in **Book Upload** (`+ Add New Book`) with a cover image and `.txt` file, then click **Upload & Save Book**[cite: 140, 141, 142].
+2. Check the book's cover thumbnail in the **Book Collection** table (`renderBooksSection`), then click the edit icon (`✎`) on that book to confirm the `.txt` file pill and chapter count appear[cite: 127, 128, 134, 807].
+3. Open browser DevTools (`F12` → Console) if it still doesn't appear so we can check if `POST /api/books` or `localStorage.setItem` threw an error[cite: 77, 122, 145].
