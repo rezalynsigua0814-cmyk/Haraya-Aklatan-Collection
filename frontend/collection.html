@@ -2780,7 +2780,7 @@
         .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
     }
 
-    window.submitCustomerIncidentReport = function (event) {
+    window.submitCustomerIncidentReport = async function (event) {
       if (event) event.preventDefault();
       const catEl = document.getElementById('incident-category');
       const subjEl = document.getElementById('incident-subject');
@@ -2827,6 +2827,19 @@
       try {
         localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(allReports));
       } catch (e) {}
+
+      if (typeof window.saveIncidents === 'function') {
+        await window.saveIncidents(allReports);
+      } else if (window.HARAYA_API_BASE) {
+        try {
+          await fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(allReports)
+          });
+        } catch (e) {}
+      }
+
       if (typeof window.renderSettingsSuite === 'function') {
         window.renderSettingsSuite(`Incident report ${nextReportId} has been sent to the backend team.`);
       } else {
