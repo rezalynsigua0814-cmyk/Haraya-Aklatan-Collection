@@ -1,6 +1,7 @@
 // backend/books.js
 // Manages the Book Collection section: unique ascending Book IDs, newest-to-oldest display,
 // Author ID below Author Name, multi-genre checkboxes, inline + Category creation,
+// logical book deletion (retained in backend with BK-### primary key),
 // and automatic Authors Directory sync/pruning.
 
 let bookSearchQuery = '';
@@ -492,13 +493,14 @@ function mergeBooksById(existingList, incomingList) {
     const normalizedId = formatBookIdBadge(b, idx);
     const idNum = parseBookIdNumber(b, idx);
     const prev = map.get(normalizedId);
-    map.set(
-      normalizedId,
-      Object.assign({}, prev || {}, b, {
-        id: idNum,
-        bookId: normalizedId
-      })
-    );
+    const mergedBook = Object.assign({}, prev || {}, b, {
+      id: idNum,
+      bookId: normalizedId
+    });
+    if (mergedBook.logicallyDeleted === true) {
+      mergedBook.available = false;
+    }
+    map.set(normalizedId, mergedBook);
   };
   (Array.isArray(existingList) ? existingList : []).forEach(addBook);
   (Array.isArray(incomingList) ? incomingList : []).forEach(addBook);
@@ -583,7 +585,8 @@ window.renderBooksSection = function () {
       const bookIdNum = parseBookIdNumber(b, origIdx);
       const cleanId = formatBookIdBadge(b, origIdx);
       const pubYear = resolveBackendPublishedYear(b);
-      const isAvailable = b.available !== false;
+      const isLogicallyDeleted = Boolean(b.logicallyDeleted);
+      const isAvailable = !isLogicallyDeleted && b.available !== false;
       const authorName = String(b.author || 'Unknown').trim();
       const authorId = authorIdMap.get(authorName.toLowerCase()) || b.authorId || 'AUTH-000';
       const genreList = getBookGenreList(b);
@@ -596,7 +599,8 @@ window.renderBooksSection = function () {
         authorId,
         genreList,
         genre: genreList.join(', '),
-        isAvailable
+        isAvailable,
+        isLogicallyDeleted
       };
     })
     .sort((a, b) => {
@@ -808,19 +812,34 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
   const isAvailable = String(isAvailableVal) === 'true';
   const books = getAllBackendBooks();
   books.forEach((b, idx) => {
-    if (formatBookIdBadge(b, idx) === cleanId) b.available = isAvailable;
+    if (formatBookIdBadge(b, idx) === cleanId) {
+      b.available = isAvailable;
+      if (isAvailable) {
+        b.logicallyDeleted = false;
+        delete b.deletedAt;
+      }
+    }
   });
   persistBackendBooks(books, { replaceMode: true });
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 window.deleteBackendBook = async function (cleanId) {
-  if (!confirm(`Are you sure you want to delete book ${cleanId}?`)) return;
-  const books = getAllBackendBooks().filter((b, idx) => formatBookIdBadge(b, idx) !== cleanId);
+  if (!confirm(`Remove book ${cleanId} from the frontend catalog? Its backend record and Book ID will be preserved.`)) return;
+  const deletedIso = new Date().toISOString();
+  const books = getAllBackendBooks().map((b, idx) => {
+    if (formatBookIdBadge(b, idx) !== cleanId) return b;
+    return {
+      ...b,
+      available: false,
+      logicallyDeleted: true,
+      deletedAt: deletedIso
+    };
+  });
   const saved = persistBackendBooks(books, { replaceMode: true });
   window.syncAndPruneAuthorsDirectory(saved);
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
-  showUploadNotice(`Deleted ${cleanId} and updated Authors Directory.`);
+  showUploadNotice(`Logically deleted ${cleanId} from frontend while keeping record in backend.`);
 };
 
 function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = []) {
@@ -937,7 +956,7 @@ window.openEditBookModal = function (cleanId) {
     const found = tiers.find((t) => Number(t.days) === d);
     return found ? Number(found.price) : fallback;
   };
-  const isAvailable = b.available !== false;
+  const isAvailable = !b.logicallyDeleted && b.available !== false;
   const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
   const existingTxtLabel = b.bookFileName
     ? `Current file: ${b.bookFileName} (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})`
@@ -1105,6 +1124,8 @@ window.submitEditedBook = async function (event, cleanId) {
     existing.uploadedBy ||
     (existing.submittedByUsername || existing.submissionId ? 'customer' : 'developer');
 
+  const logicallyDeleted = available ? false : Boolean(existing.logicallyDeleted);
+
   books[targetIdx] = {
     ...existing,
     title,
@@ -1116,6 +1137,7 @@ window.submitEditedBook = async function (event, cleanId) {
     publishedYear: published,
     mature,
     available,
+    logicallyDeleted,
     uploadedBy,
     cover: finalCover,
     desc,
@@ -1305,6 +1327,7 @@ window.submitNewUploadedBook = async function (event) {
     publishedYear: published,
     mature,
     available: true,
+    logicallyDeleted: false,
     uploadedBy: 'developer',
     cover: finalCover,
     desc,
