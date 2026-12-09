@@ -1,7 +1,7 @@
 // backend/direct-notification.js
 // Dedicated Backend "Direct Notification" Section:
 // - Enter receiver Customer ID (or pick from registered customers)
-// - Optional template pre-fill & dynamic variable personalization
+// - Dynamic variable personalization
 // - Enter message and send directly to the customer's notification inbox
 (function () {
   const DIRECT_LOG_STORAGE_KEY = 'haraya_sent_direct_notifications_v1';
@@ -11,7 +11,6 @@
   let draftCustomerId = '';
   let draftTitle = '';
   let draftMessage = '';
-  let draftTemplateId = '';
 
   (function injectDirectNotificationStyles() {
     if (document.getElementById('backend-direct-notification-styles')) return;
@@ -189,15 +188,6 @@
       text = text.split(token).join(val);
     });
 
-    if (typeof window.formatNotificationTemplate === 'function') {
-      text = window.formatNotificationTemplate(text, {
-        firstName,
-        fullName,
-        username: username ? `@${username}` : '',
-        customerId
-      });
-    }
-
     return text.trim();
   }
 
@@ -275,28 +265,6 @@
     const inputEl = document.getElementById('direct-customer-id-input');
     if (inputEl) inputEl.value = val || '';
     window.handleDirectCustomerIdInput(val || '');
-  };
-
-  window.handleDirectTemplateSelect = function (tplId) {
-    draftTemplateId = String(tplId || '');
-    if (!draftTemplateId || typeof window.getAllNotificationTemplates !== 'function') {
-      window.refreshDirectNotificationPreview();
-      return;
-    }
-    const tpl = window.getAllNotificationTemplates().find((t) => t.id === draftTemplateId);
-    if (!tpl) return;
-
-    const titleEl = document.getElementById('direct-subject-input');
-    const msgEl = document.getElementById('direct-message-input');
-    if (titleEl && tpl.title) {
-      titleEl.value = tpl.title;
-      draftTitle = tpl.title;
-    }
-    if (msgEl && tpl.message) {
-      msgEl.value = tpl.message;
-      draftMessage = tpl.message;
-    }
-    window.refreshDirectNotificationPreview();
   };
 
   window.refreshDirectNotificationPreview = function () {
@@ -405,7 +373,6 @@
     draftCustomerId = '';
     draftTitle = '';
     draftMessage = '';
-    draftTemplateId = '';
     lastStatusIsError = false;
     lastStatusBanner = `Notification sent to ${recipientName} (${cleanCid || rawReceiverId})${cleanUser ? ` / @${cleanUser}` : ''}.`;
 
@@ -432,10 +399,6 @@
     if (!view) return;
 
     const customers = getCustomersList();
-    const templates =
-      typeof window.getAllNotificationTemplates === 'function'
-        ? window.getAllNotificationTemplates()
-        : [];
     const logs = loadDirectLog();
     const matchedCustomer = findCustomerByIdOrUser(draftCustomerId);
 
@@ -524,30 +487,15 @@
               </div>
             </div>
 
-            <div class="dev-form-grid">
-              <div class="dev-field">
-                <label for="direct-subject-input">Notification Subject / Title</label>
-                <input
-                  type="text"
-                  id="direct-subject-input"
-                  placeholder="e.g., Direct Message for {firstName}"
-                  value="${escAttr(draftTitle)}"
-                  oninput="refreshDirectNotificationPreview()"
-                >
-              </div>
-
-              <div class="dev-field">
-                <label for="direct-template-select">Load From Template (Optional)</label>
-                <select id="direct-template-select" onchange="handleDirectTemplateSelect(this.value)">
-                  <option value="">— Custom Message —</option>
-                  ${templates
-                    .map(
-                      (t) =>
-                        `<option value="${escAttr(t.id)}" ${draftTemplateId === t.id ? 'selected' : ''}>${escHTML(t.name)} (${escHTML(t.category)})</option>`
-                    )
-                    .join('')}
-                </select>
-              </div>
+            <div class="dev-field">
+              <label for="direct-subject-input">Notification Subject / Title</label>
+              <input
+                type="text"
+                id="direct-subject-input"
+                placeholder="e.g., Direct Message for {firstName}"
+                value="${escAttr(draftTitle)}"
+                oninput="refreshDirectNotificationPreview()"
+              >
             </div>
 
             <div class="dev-field">
