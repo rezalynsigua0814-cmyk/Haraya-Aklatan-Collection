@@ -422,14 +422,8 @@ app.post('/api/signup', (req, res) => {
     };
     users[idx] = savedUser;
   } else {
-    const proposedId = normalizeCustomerId(payload.customerId || payload.userId);
-    const idAlreadyTaken =
-      proposedId &&
-      users.some((u) => u && normalizeCustomerId(u.customerId || u.userId) === proposedId);
-    const resolvedCid =
-      proposedId && !idAlreadyTaken
-        ? proposedId
-        : generateServerCustomerId(users, serverNow);
+    // Always generate the next ascending sequence ID for new sign-ups so prior/deleted IDs are never stolen
+    const resolvedCid = generateServerCustomerId(users, serverNow);
 
     savedUser = {
       ...mergeUserFieldsSafe({}, payload),
