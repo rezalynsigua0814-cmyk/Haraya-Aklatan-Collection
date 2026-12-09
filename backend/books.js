@@ -1,7 +1,8 @@
 // backend/books.js
 // Manages the Book Collection section: unique ascending Book IDs, newest-to-oldest display,
 // Author ID below Author Name, multi-genre checkboxes, inline + Category creation,
-// Available / Unavailable status control, and automatic Authors Directory sync/pruning.
+// Available / Unavailable status control, submission status sync,
+// and automatic Authors Directory sync/pruning.
 
 let bookSearchQuery = '';
 let selectedGenreFilter = 'ALL';
@@ -807,16 +808,84 @@ window.setBookTargetAudience = async function (cleanId, isMatureVal) {
 window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
   const isAvailable = String(isAvailableVal) === 'true';
   const books = getAllBackendBooks();
+  let matchedBook = null;
+
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) {
       b.available = isAvailable;
       if (isAvailable) {
         delete b.unavailableReason;
         delete b.unavailableAt;
+      } else {
+        b.unavailableReason = b.unavailableReason || 'BACKEND_UNAVAILABLE';
+        b.unavailableAt = new Date().toISOString();
       }
+      matchedBook = b;
     }
   });
+
   persistBackendBooks(books, { replaceMode: true });
+
+  if (matchedBook) {
+    try {
+      const rawSubs =
+        localStorage.getItem('haraya_book_submissions_v1') ||
+        localStorage.getItem('haraya_book_submissions') ||
+        '[]';
+      const subs = JSON.parse(rawSubs);
+      if (Array.isArray(subs)) {
+        const pubIdUpper = String(matchedBook.publishedBookId || cleanId).trim().toUpperCase();
+        const subIdUpper = String(matchedBook.submissionId || '').trim().toUpperCase();
+        const titleLower = String(matchedBook.title || '').trim().toLowerCase();
+        let subChanged = false;
+
+        const nextSubs = subs.map((s) => {
+          if (!s) return s;
+          const sPub = String(s.publishedBookId || '').trim().toUpperCase();
+          const sId = String(s.submissionId || '').trim().toUpperCase();
+          const sTitle = String(s.title || '').trim().toLowerCase();
+          const isMatch =
+            (subIdUpper && sId === subIdUpper) ||
+            (pubIdUpper && sPub === pubIdUpper) ||
+            (String(matchedBook.uploadedBy || '').toLowerCase() === 'customer' &&
+              titleLower &&
+              sTitle === titleLower);
+
+          if (!isMatch) return s;
+          const stLower = String(s.status || '').toLowerCase();
+          if (!isAvailable && stLower === 'approved') {
+            subChanged = true;
+            return {
+              ...s,
+              status: 'Deleted',
+              deletedByCustomer: true,
+              deletedAt: Date.now(),
+              updatedAt: Date.now()
+            };
+          }
+          if (isAvailable && stLower === 'deleted') {
+            subChanged = true;
+            return {
+              ...s,
+              status: 'Approved',
+              deletedByCustomer: false,
+              updatedAt: Date.now()
+            };
+          }
+          return s;
+        });
+
+        if (subChanged) {
+          localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(nextSubs));
+          localStorage.setItem('haraya_book_submissions', JSON.stringify(nextSubs));
+          if (typeof window.saveBookSubmissions === 'function') {
+            await window.saveBookSubmissions(nextSubs);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
 
