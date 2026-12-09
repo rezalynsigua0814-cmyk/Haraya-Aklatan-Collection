@@ -1273,6 +1273,16 @@ var selectedTierIndex = 0;
     try {
       localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(mapObj));
     } catch (e) {}
+
+    if (typeof window.saveReviews === 'function') {
+      window.saveReviews(mapObj);
+    } else if (window.HARAYA_API_BASE) {
+      fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mapObj)
+      }).catch(() => {});
+    }
   }
 
   window.getReviewsForBook = function (book) {
