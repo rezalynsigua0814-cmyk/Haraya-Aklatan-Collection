@@ -2683,6 +2683,96 @@
   }
 
   /* ================= SECTION 5: INCIDENT REPORT (2 ROWS) ================= */
+  window.submitCustomerIncidentReport = async function (event) {
+    if (event) event.preventDefault();
+    const catEl = document.getElementById('incident-category');
+    const subEl = document.getElementById('incident-subject');
+    const descEl = document.getElementById('incident-description');
+    const fb = document.getElementById('incident-feedback');
+
+    const category = String((catEl && catEl.value) || 'Other Concern').trim();
+    const subject = String((subEl && subEl.value) || '').trim();
+    const description = String((descEl && descEl.value) || '').trim();
+
+    if (!subject || !description) {
+      if (fb) {
+        fb.style.color = 'var(--status-err)';
+        fb.innerText = 'Please enter both a subject and a description.';
+      }
+      return;
+    }
+
+    const snap = getProfileSnapshot();
+    const custId = String(sessionStorage.getItem('loggedInCustomerId') || 'CUST-001').trim().toUpperCase();
+    const nowMs = Date.now();
+    const storageKey = 'haraya_incident_reports_v1';
+
+    let existing = [];
+    if (typeof window.getIncidents === 'function') {
+      const helperList = window.getIncidents();
+      if (Array.isArray(helperList)) existing = helperList;
+    }
+    if (existing.length === 0) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) existing = parsed;
+      } catch (e) {}
+    }
+
+    const maxNum = existing.reduce((max, r) => {
+      const m = String((r && r.reportId) || '').match(/(\d+)/);
+      const n = m ? parseInt(m[1], 10) : 0;
+      return Math.max(max, isNaN(n) ? 0 : n);
+    }, 0);
+    const reportId = `INC-${String(maxNum + 1).padStart(3, '0')}`;
+
+    const newReport = {
+      reportId,
+      customerId: custId,
+      username: snap.username || 'customer',
+      fullName: snap.fullName || snap.username || 'Customer',
+      category,
+      subject,
+      description,
+      status: 'OPEN',
+      submittedAt: nowMs,
+      updatedAt: nowMs
+    };
+
+    const nextList = [newReport, ...existing];
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextList));
+    } catch (e) {}
+
+    if (typeof window.saveIncidents === 'function') {
+      await window.saveIncidents(nextList);
+    } else {
+      const apiBase =
+        window.HARAYA_API_BASE ||
+        (window.location && window.location.protocol.startsWith('http')
+          ? window.location.origin
+          : 'http://localhost:3000');
+      try {
+        await fetch(`${apiBase}/api/incidents`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextList)
+        });
+      } catch (e) {}
+    }
+
+    recordEssentialActivity('Incident Report Submitted', `${reportId}: ${subject}`);
+    if (subEl) subEl.value = '';
+    if (descEl) descEl.value = '';
+    window.renderSettingsSuite('', '');
+    const updatedFb = document.getElementById('incident-feedback');
+    if (updatedFb) {
+      updatedFb.style.color = 'var(--status-ok)';
+      updatedFb.innerText = `Incident report ${reportId} submitted.`;
+    }
+  };
+
   function renderSupportIncidentTab() {
     const myReports = typeof getMyIncidentReports === 'function' ? getMyIncidentReports() : [];
     const reportsListHTML =
