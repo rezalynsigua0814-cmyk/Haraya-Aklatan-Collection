@@ -67,6 +67,20 @@
     return Array.from(map.values());
   }
 
+  function readCatalogBooksForSubmissionSync() {
+    if (typeof window.getCatalog === 'function') {
+      const cat = window.getCatalog();
+      if (Array.isArray(cat)) return cat;
+    }
+    try {
+      const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   // Splits .txt content line-by-line so each non-empty line is a chapter row
   function parseTxtLinesToChapters(rawText) {
     const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
@@ -428,35 +442,37 @@
         display: flex;
       }
       .upload-modal-card {
-        width: 100%;
-        max-width: 680px;
-        max-height: 86vh;
+        width: 95vw;
+        max-width: min(1120px, 95vw);
+        max-height: 88vh;
         overflow-y: auto;
         background: rgba(34, 24, 18, 0.96);
         backdrop-filter: blur(12px);
         border: 1.5px solid var(--border-brown, #8c6239);
         border-radius: 12px;
-        padding: 20px 24px;
+        padding: 24px 28px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
       }
       .upload-my-list {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
         margin-top: 12px;
+        width: 100%;
       }
       .upload-sub-card {
         display: flex;
-        gap: 12px;
+        gap: 16px;
         background: rgba(24, 17, 12, 0.9);
         border: 1px solid rgba(168, 118, 69, 0.52);
         border-radius: 8px;
-        padding: 12px 14px;
+        padding: 14px 18px;
         align-items: flex-start;
+        width: 100%;
       }
       .upload-sub-cover {
-        width: 52px;
-        height: 74px;
+        width: 58px;
+        height: 82px;
         object-fit: cover;
         border-radius: 5px;
         border: 1px solid rgba(214, 174, 132, 0.55);
@@ -465,6 +481,7 @@
       .upload-sub-info {
         flex: 1;
         min-width: 0;
+        width: 100%;
       }
       .upload-sub-top {
         display: flex;
@@ -515,13 +532,14 @@
         line-height: 1.45;
       }
       .upload-sub-note {
-        margin-top: 6px;
-        font-size: 0.76rem;
+        margin-top: 8px;
+        font-size: 0.78rem;
         color: #f5f2eb;
         background: rgba(18, 12, 9, 0.85);
         border-left: 2px solid var(--accent-primary, #f5f2eb);
-        padding: 5px 8px;
+        padding: 8px 12px;
         border-radius: 4px;
+        width: 100%;
       }
     `;
     document.head.appendChild(style);
@@ -660,8 +678,36 @@
     });
   }
 
+  function resolveEffectiveSubmissionStatus(sub, catalogBooks = []) {
+    const rawStatus = String((sub && sub.status) || 'Pending').trim();
+    const lower = rawStatus.toLowerCase();
+    if (lower !== 'approved') return rawStatus || 'Pending';
+
+    const pubIdUpper = String((sub && sub.publishedBookId) || '').trim().toUpperCase();
+    const subIdUpper = String((sub && sub.submissionId) || '').trim().toUpperCase();
+    const titleLower = String((sub && sub.title) || '').trim().toLowerCase();
+
+    const matchedBook = catalogBooks.find((b) => {
+      if (!b) return false;
+      const bId = String(b.bookId || b.id || '').trim().toUpperCase();
+      const bSubId = String(b.submissionId || '').trim().toUpperCase();
+      const bTitle = String(b.title || '').trim().toLowerCase();
+      return (
+        (pubIdUpper && bId === pubIdUpper) ||
+        (subIdUpper && bSubId === subIdUpper) ||
+        (String(b.uploadedBy || '').toLowerCase() === 'customer' && titleLower && bTitle === titleLower)
+      );
+    });
+
+    if (matchedBook && matchedBook.available === false) {
+      return 'Deleted';
+    }
+    return rawStatus;
+  }
+
   function getMyBookSubmissions() {
     const all = readMergedSubmissionsList();
+    const catalogBooks = readCatalogBooksForSubmissionSync();
     const me = getCurrentSubmitterInfo();
     const myUserLower = me.username.toLowerCase();
     const myIdUpper = me.customerId.toUpperCase();
@@ -676,6 +722,10 @@
         const sId = String(s.submittedByCustomerId || '').trim().toUpperCase();
         return (myUserLower && sUser === myUserLower) || (myIdUpper && sId === myIdUpper);
       })
+      .map((s) => ({
+        ...s,
+        status: resolveEffectiveSubmissionStatus(s, catalogBooks)
+      }))
       .sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
   }
 
@@ -964,9 +1014,9 @@
                 const pillClass =
                   stLower === 'approved'
                     ? 'approved'
-                    : stLower === 'rejected'
-                    ? 'rejected'
-                    : 'pending';
+                    : stLower === 'rejected' || stLower === 'deleted'
+                      ? 'rejected'
+                      : 'pending';
                 const tiersText = Array.isArray(s.pricing)
                   ? s.pricing.map((t) => `${t.duration}: ₱${t.price}`).join(' • ')
                   : '';
@@ -1155,9 +1205,16 @@
     attachUploadDraftListeners();
   };
 
+  window.addEventListener('harayaDataSynced', () => {
+    if (typeof currentView !== 'undefined' && currentView === 'upload') {
+      writeUploadDraft();
+      window.renderUploadBookPortal();
+    }
+  });
+
   window.addEventListener('storage', (e) => {
     if (
-      e.key === SUBMISSIONS_STORAGE_KEY &&
+      (e.key === SUBMISSIONS_STORAGE_KEY || e.key === 'haraya_catalog_data' || e.key === 'haraya_books') &&
       typeof currentView !== 'undefined' &&
       currentView === 'upload'
     ) {
