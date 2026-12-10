@@ -405,7 +405,7 @@ window.renderAuthorsSection = function () {
         <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
       </div>
       <div class="dev-toolbar">
-        <div class="dev-panel-title">Authors Directory (${allAuthors.length})</div>
+        <div class="dev-panel-title">Authors Directory</div>
       </div>
       <div class="dev-table-wrap">
         <table class="dev-table">
