@@ -537,20 +537,10 @@ function getBookTiers(book) {
 
 function getAllAvailableGenres(allBooks) {
   const dbCategories = typeof getCategories === 'function' ? getCategories() : [];
-  const bookGenres = (allBooks || []).flatMap((b) => getBookGenreList(b));
-  return Array.from(
-    new Set([
-      ...dbCategories,
-      ...bookGenres,
-      'Classic',
-      'Poetry',
-      'Folklore',
-      'Historical Fiction',
-      'History',
-      'Mystery',
-      'Contemporary'
-    ])
-  );
+  const bookGenres = (allBooks || [])
+    .flatMap((b) => getBookGenreList(b))
+    .filter((g) => g && g !== 'General');
+  return Array.from(new Set([...dbCategories, ...bookGenres]));
 }
 
 function mergeBooksById(existingList, incomingList) {
@@ -974,19 +964,23 @@ function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = [])
         <button type="button" class="dev-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="toggleInlineCategoryInput('${safeGroupId}')">+ Category</button>
       </div>
       <div id="${safeGroupId}" class="genre-checkbox-grid">
-        ${genres
-          .map((g, i) => {
-            const gLower = String(g).toLowerCase();
-            const isChecked = defaultChecked.includes(gLower);
-            const cbId = `${safeGroupId}-cb-${i}`;
-            return `
-              <label class="genre-checkbox-item" for="${escapeBookAttr(cbId)}">
-                <input type="checkbox" id="${escapeBookAttr(cbId)}" name="${safeGroupId}-genre" value="${escapeBookAttr(g)}" ${isChecked ? 'checked' : ''}>
-                <span>${escapeBookHTML(g)}</span>
-              </label>
-            `;
-          })
-          .join('')}
+        ${
+          genres.length === 0
+            ? `<div class="genre-empty-msg" style="grid-column: 1 / -1; font-size: 0.78rem; color: var(--text-muted); padding: 4px 2px;">No categories yet. Click <strong>+ Category</strong> to add one.</div>`
+            : genres
+                .map((g, i) => {
+                  const gLower = String(g).toLowerCase();
+                  const isChecked = defaultChecked.includes(gLower);
+                  const cbId = `${safeGroupId}-cb-${i}`;
+                  return `
+                    <label class="genre-checkbox-item" for="${escapeBookAttr(cbId)}">
+                      <input type="checkbox" id="${escapeBookAttr(cbId)}" name="${safeGroupId}-genre" value="${escapeBookAttr(g)}" ${isChecked ? 'checked' : ''}>
+                      <span>${escapeBookHTML(g)}</span>
+                    </label>
+                  `;
+                })
+                .join('')
+        }
       </div>
       <div id="inline-cat-wrap-${safeGroupId}" style="display:none; margin-top:8px; gap:8px; align-items:center;">
         <input type="text" id="inline-cat-input-${safeGroupId}" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex:1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addInlineCategory('${safeGroupId}'); }">
