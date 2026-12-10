@@ -26,6 +26,16 @@ const DEFAULT_TIERS_LIST = [
   { duration: '90 Days', days: 90, price: 600 }
 ];
 
+const DEFAULT_FRONTEND_CATEGORIES = [
+  'Classic',
+  'Poetry',
+  'Folklore',
+  'Historical Fiction',
+  'History',
+  'Mystery',
+  'Contemporary'
+];
+
 const DEFAULT_BACKEND_BOOKS = [];
 
 (function injectBackendBooksTableStyles() {
@@ -525,7 +535,20 @@ function getAllAvailableGenres(allBooks) {
   const bookGenres = (allBooks || [])
     .flatMap((b) => getBookGenreList(b))
     .filter((g) => g && g !== 'General');
-  return Array.from(new Set([...dbCategories, ...bookGenres]));
+
+  const merged = [];
+  const seen = new Set();
+  [...DEFAULT_FRONTEND_CATEGORIES, ...(Array.isArray(dbCategories) ? dbCategories : []), ...bookGenres].forEach((g) => {
+    const clean = String(g || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(clean);
+    }
+  });
+
+  return merged;
 }
 
 function mergeBooksById(existingList, incomingList) {
