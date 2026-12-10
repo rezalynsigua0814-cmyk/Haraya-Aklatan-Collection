@@ -119,21 +119,6 @@ const DEFAULT_BACKEND_BOOKS = [];
       max-width: 100%;
       box-sizing: border-box;
     }
-    .stored-txt-file-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      padding: 4px 10px;
-      border-radius: 5px;
-      background: rgba(38, 29, 23, 0.95);
-      border: 1px solid var(--border-brown);
-      color: var(--text-cream);
-      font-family: monospace;
-      font-size: 0.72rem;
-      max-width: 100%;
-      word-break: break-all;
-    }
     .genre-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -317,7 +302,7 @@ async function handleBookTxtFileInput(event, titleInputId, statusElId, existingB
   window.devPendingBookTxtData = txtPayload;
   if (statusEl) {
     statusEl.style.color = '#7ee276';
-    statusEl.textContent = `Loaded "${file.name}" (${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'})`;
+    statusEl.textContent = `${file.name} (${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'})`;
   }
 }
 
@@ -377,7 +362,7 @@ function getBookGenreList(book) {
   return cleaned.length > 0 ? cleaned : ['General'];
 }
 
-function getSelectedGenresFromGroup(groupId, fallbackGenre = 'Classic') {
+function getSelectedGenresFromGroup(groupId, fallbackGenre = 'Uncategorized') {
   const groupEl = document.getElementById(groupId);
   if (!groupEl) return [fallbackGenre];
   const checked = Array.from(
@@ -1043,7 +1028,7 @@ window.addInlineCategory = async function (groupId) {
     const spanEl = document.createElement('span');
     spanEl.textContent = val;
 
-   labelEl.appendChild(cbEl);
+    labelEl.appendChild(cbEl);
     labelEl.appendChild(spanEl);
     const emptyMsg = groupEl.querySelector('.genre-empty-msg');
     if (emptyMsg) emptyMsg.remove();
@@ -1054,6 +1039,24 @@ window.addInlineCategory = async function (groupId) {
   }
   window.toggleInlineCategoryInput(groupId, false);
   if (msg) { msg.style.color = '#7ee276'; msg.innerText = `Category "${matchedCb.value}" added and checked.`; }
+};
+
+window.handleEditCoverPreview = function (event) {
+  const file = event && event.target && event.target.files && event.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById('edit-book-cover-status');
+  const imgEl = document.getElementById('edit-book-cover-preview');
+  if (statusEl) {
+    statusEl.style.color = '#7ee276';
+    statusEl.textContent = file.name;
+  }
+  if (imgEl) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (ev && ev.target && ev.target.result) imgEl.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
 };
 
 window.openEditBookModal = function (cleanId) {
@@ -1074,14 +1077,8 @@ window.openEditBookModal = function (cleanId) {
   const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
   const hasStoredTxt = Boolean(b.bookFileName) || existingChaptersCount > 0 || Boolean(b.txtContent || b.fullText);
   const storedFileDisplay = b.bookFileName || (existingChaptersCount > 0 ? 'Stored Book Text' : '');
-  const storedPillHTML = hasStoredTxt
-    ? `<div class="stored-txt-file-pill" title="Saved book file on record">📄 ${escapeBookHTML(storedFileDisplay)}${existingChaptersCount > 0 ? ` • ${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'}` : ''}</div>`
-    : '';
-  const existingTxtLabel = b.bookFileName
-    ? `Current file: ${b.bookFileName} (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})`
-    : existingChaptersCount > 0
-      ? `${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'} stored`
-      : 'No .txt book file uploaded yet.';
+  const hasCustomCover = Boolean(b.cover && b.cover !== FALLBACK_BOOK_COVER);
+  const coverLabelDisplay = b.coverFileName || (hasCustomCover ? 'Saved cover image' : 'No cover uploaded');
 
   openDevModal(`
     <div class="dev-modal-header">
@@ -1125,14 +1122,30 @@ window.openEditBookModal = function (cleanId) {
       <div class="book-media-split-grid">
         <div class="dev-field">
           <label>Book File (.txt)</label>
-          <input type="file" id="edit-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
-          ${storedPillHTML}
-          <div id="edit-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${escapeBookHTML(existingTxtLabel)}</div>
+          <input type="file" id="edit-book-txt-file" accept=".txt" style="display:none;" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; background:rgba(24,20,17,0.96); border:1px solid var(--border-brown); border-radius:6px;">
+            <span id="edit-book-txt-status" style="font-size:0.78rem; color:${hasStoredTxt ? '#7ee276' : 'var(--text-muted)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              ${escapeBookHTML(hasStoredTxt ? `${storedFileDisplay}${existingChaptersCount > 0 ? ` (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})` : ''}` : 'No .txt file attached')}
+            </span>
+            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;" onclick="document.getElementById('edit-book-txt-file').click()">
+              ${hasStoredTxt ? 'Replace .txt' : 'Choose .txt'}
+            </button>
+          </div>
         </div>
         <div class="dev-field">
-          <label>Upload Cover Photo File</label>
-          <input type="file" id="edit-book-cover-file" accept="image/*">
-          <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Leave empty to keep the current cover image.</div>
+          <label>Cover Photo File</label>
+          <input type="file" id="edit-book-cover-file" accept="image/*" style="display:none;" onchange="handleEditCoverPreview(event)">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; background:rgba(24,20,17,0.96); border:1px solid var(--border-brown); border-radius:6px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <img id="edit-book-cover-preview" src="${escapeBookAttr(b.cover || FALLBACK_BOOK_COVER)}" alt="Cover Preview" style="width:32px; height:44px; object-fit:cover; border-radius:4px; border:1px solid var(--border-brown); flex-shrink:0;">
+              <span id="edit-book-cover-status" style="font-size:0.78rem; color:${hasCustomCover ? '#7ee276' : 'var(--text-muted)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                ${escapeBookHTML(coverLabelDisplay)}
+              </span>
+            </div>
+            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;" onclick="document.getElementById('edit-book-cover-file').click()">
+              ${hasCustomCover ? 'Replace' : 'Choose Image'}
+            </button>
+          </div>
         </div>
       </div>
       <div class="dev-field">
@@ -1180,6 +1193,11 @@ window.submitEditedBook = async function (event, cleanId) {
     fileInput && fileInput.files && fileInput.files[0]
       ? await compressCoverImageFile(fileInput.files[0], existing.cover || FALLBACK_BOOK_COVER)
       : existing.cover || FALLBACK_BOOK_COVER;
+
+  const coverFileName =
+    fileInput && fileInput.files && fileInput.files[0]
+      ? fileInput.files[0].name
+      : existing.coverFileName || '';
 
   let bookFileName = existing.bookFileName || '';
   let txtContent = existing.txtContent ?? existing.fullText ?? '';
@@ -1249,6 +1267,7 @@ window.submitEditedBook = async function (event, cleanId) {
     available,
     uploadedBy,
     cover: finalCover,
+    coverFileName,
     desc,
     pricing,
     bookFileName,
@@ -1372,6 +1391,11 @@ window.submitNewUploadedBook = async function (event) {
       ? await compressCoverImageFile(fileInput.files[0], FALLBACK_BOOK_COVER)
       : FALLBACK_BOOK_COVER;
 
+  const coverFileName =
+    fileInput && fileInput.files && fileInput.files[0]
+      ? fileInput.files[0].name
+      : '';
+
   let bookFileName = '';
   let txtContent = '';
   let chapters = [];
@@ -1438,6 +1462,7 @@ window.submitNewUploadedBook = async function (event) {
     available: true,
     uploadedBy: 'developer',
     cover: finalCover,
+    coverFileName,
     desc,
     pricing,
     bookFileName,
@@ -1468,4 +1493,3 @@ window.submitNewUploadedBook = async function (event) {
   }
   showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
 };
-
