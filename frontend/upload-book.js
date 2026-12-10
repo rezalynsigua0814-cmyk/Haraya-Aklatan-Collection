@@ -1,8 +1,8 @@
 // frontend/upload-book.js
 // Customer Book Upload Portal with line-by-line .txt chapter parsing, 2-row stacked layout,
 // clickable submitted books modal viewer, warm brown glass theme,
-// inline + Category creation (maps to existing system genres if matched, or creates new ones),
-// live cover preview, automatic image compression, and localStorage/API sync.
+// multi-genre checkbox grid + inline + Category creation (maps to existing system genres if matched,
+// or creates new ones), live cover preview, automatic image compression, and localStorage/API sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
@@ -111,6 +111,15 @@
     } catch (e) {}
   }
 
+  function getSelectedUploadGenres() {
+    const groupEl = document.getElementById('cust-upload-genre-group');
+    if (!groupEl) return [];
+    const checked = Array.from(groupEl.querySelectorAll('input[type="checkbox"]:checked'))
+      .map((cb) => normalizeCategoryText(cb.value))
+      .filter(Boolean);
+    return Array.from(new Set(checked));
+  }
+
   // Splits .txt content line-by-line so each non-empty line is a chapter row
   function parseTxtLinesToChapters(rawText) {
     const cleanText = String(rawText || '').replace(/\r\n/g, '\n');
@@ -165,7 +174,8 @@
       const prev = readUploadDraft();
       const titleVal = document.getElementById('cust-upload-title')?.value;
       const authorVal = document.getElementById('cust-upload-author')?.value;
-      const genreVal = document.getElementById('cust-upload-genre')?.value;
+      const groupEl = document.getElementById('cust-upload-genre-group');
+      const selectedGenres = groupEl ? getSelectedUploadGenres() : (Array.isArray(prev.genres) ? prev.genres : []);
       const yearVal = document.getElementById('cust-upload-year')?.value;
       const matureVal = document.getElementById('cust-upload-mature')?.value;
       const descVal = document.getElementById('cust-upload-desc')?.value;
@@ -175,11 +185,14 @@
       const p60Val = document.getElementById('cust-price-60d')?.value;
       const p90Val = document.getElementById('cust-price-90d')?.value;
 
+      const nextGenres = Array.isArray(extra.genres) ? extra.genres : selectedGenres;
+
       const nextDraft = {
         ...prev,
         title: titleVal !== undefined ? titleVal : prev.title || '',
         author: authorVal !== undefined ? authorVal : prev.author || '',
-        genre: genreVal !== undefined ? genreVal : prev.genre || '',
+        genres: nextGenres,
+        genre: nextGenres.join(', '),
         published: yearVal !== undefined ? yearVal : prev.published || '',
         mature: matureVal !== undefined ? matureVal : prev.mature || 'false',
         desc: descVal !== undefined ? descVal : prev.desc || '',
@@ -217,7 +230,6 @@
     const ids = [
       'cust-upload-title',
       'cust-upload-author',
-      'cust-upload-genre',
       'cust-upload-year',
       'cust-upload-mature',
       'cust-upload-desc',
@@ -233,6 +245,11 @@
       el.addEventListener('input', () => writeUploadDraft());
       el.addEventListener('change', () => writeUploadDraft());
     });
+
+    const genreGroup = document.getElementById('cust-upload-genre-group');
+    if (genreGroup) {
+      genreGroup.addEventListener('change', () => writeUploadDraft());
+    }
   }
 
   (function injectUploadBookStyles() {
@@ -344,6 +361,7 @@
         grid-template-columns: 1fr 1fr;
         gap: 14px;
         margin-bottom: 10px;
+        align-items: start;
       }
       @media (max-width: 600px) {
         .upload-form-row {
@@ -353,7 +371,7 @@
       .upload-field {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
         margin-bottom: 10px;
       }
       .upload-form-row .upload-field {
@@ -370,26 +388,66 @@
         align-items: center;
         gap: 8px;
       }
+      .upload-genre-checkbox-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        background: rgba(22, 15, 11, 0.88);
+        border: 1px solid rgba(168, 118, 69, 0.65);
+        border-radius: 6px;
+        padding: 10px 12px;
+        max-height: 168px;
+        overflow-y: auto;
+      }
+      @media (max-width: 560px) {
+        .upload-genre-checkbox-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .upload-genre-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-cream, #f5f2eb);
+        cursor: pointer;
+        user-select: none;
+      }
+      .upload-genre-checkbox-item input[type="checkbox"] {
+        width: 15px !important;
+        height: 15px;
+        padding: 0 !important;
+        margin: 0;
+        accent-color: var(--border-brown, #8c6239);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
       .upload-inline-cat-btn {
-        padding: 3px 9px;
-        font-size: 0.71rem;
+        padding: 4px 10px;
+        font-size: 0.72rem;
         font-weight: 700;
         font-family: 'Montserrat', sans-serif;
         border-radius: 5px;
         border: 1px solid var(--border-brown, #8c6239);
-        background: rgba(48, 34, 24, 0.9);
+        background: rgba(48, 34, 24, 0.92);
         color: var(--text-cream, #f5f2eb);
         cursor: pointer;
         transition: all 0.2s ease;
+        white-space: nowrap;
       }
       .upload-inline-cat-btn:hover {
         border-color: var(--accent-primary, #f5f2eb);
         background: rgba(92, 64, 51, 0.95);
       }
+      .upload-inline-cat-btn.primary {
+        background: var(--btn-brown, #5c4033);
+        border-color: var(--border-brown, #8c6239);
+      }
       .upload-inline-cat-wrap {
         display: none;
         margin-top: 6px;
-        gap: 6px;
+        gap: 8px;
         align-items: center;
       }
       .upload-inline-cat-wrap.open {
@@ -397,7 +455,7 @@
       }
       .upload-inline-cat-msg {
         font-size: 0.73rem;
-        margin-top: 4px;
+        margin-top: 2px;
         min-height: 14px;
         line-height: 1.35;
       }
@@ -744,10 +802,10 @@
   };
 
   window.addCustomerUploadCategory = function () {
-    const selectEl = document.getElementById('cust-upload-genre');
+    const groupEl = document.getElementById('cust-upload-genre-group');
     const inp = document.getElementById('cust-inline-cat-input');
     const msg = document.getElementById('cust-inline-cat-msg');
-    if (!selectEl || !inp) return;
+    if (!groupEl || !inp) return;
 
     const rawVal = normalizeCategoryText(inp.value);
     if (!rawVal) {
@@ -763,27 +821,45 @@
     const matchedSystemGenre = findMatchingSystemGenre(rawVal, systemGenres);
 
     if (matchedSystemGenre) {
-      // Falls into the existing system genre
-      let matchedOpt = Array.from(selectEl.options).find(
-        (opt) => normalizeCategoryText(opt.value).toLowerCase() === matchedSystemGenre.toLowerCase()
+      // Falls into the existing system genre and checks it
+      let matchedCb = Array.from(groupEl.querySelectorAll('input[type="checkbox"]')).find(
+        (cb) => normalizeCategoryText(cb.value).toLowerCase() === matchedSystemGenre.toLowerCase()
       );
-      if (!matchedOpt) {
-        matchedOpt = document.createElement('option');
-        matchedOpt.value = matchedSystemGenre;
-        matchedOpt.textContent = matchedSystemGenre;
-        selectEl.appendChild(matchedOpt);
+      if (!matchedCb) {
+        const idx = groupEl.querySelectorAll('input[type="checkbox"]').length;
+        const cbId = `cust-upload-genre-cb-${idx}`;
+        const labelEl = document.createElement('label');
+        labelEl.className = 'upload-genre-checkbox-item';
+        labelEl.setAttribute('for', cbId);
+
+        const cbEl = document.createElement('input');
+        cbEl.type = 'checkbox';
+        cbEl.id = cbId;
+        cbEl.name = 'cust-upload-genre';
+        cbEl.value = matchedSystemGenre;
+        cbEl.checked = true;
+
+        const spanEl = document.createElement('span');
+        spanEl.textContent = matchedSystemGenre;
+
+        labelEl.appendChild(cbEl);
+        labelEl.appendChild(spanEl);
+        groupEl.appendChild(labelEl);
+        matchedCb = cbEl;
+      } else {
+        matchedCb.checked = true;
       }
-      selectEl.value = matchedOpt.value;
-      writeUploadDraft({ genre: matchedOpt.value });
+
+      writeUploadDraft({ genres: getSelectedUploadGenres() });
       window.toggleCustomerCategoryInput(false);
       if (msg) {
         msg.style.color = '#f7c38a';
-        msg.textContent = `Matched existing system category "${matchedSystemGenre}" and selected it.`;
+        msg.textContent = `Matched existing system category "${matchedSystemGenre}" and checked it.`;
       }
       return;
     }
 
-    // Does not exist in system -> create a new category
+    // Does not exist in system -> create a new category and check it
     if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
       const currentCats = getCategories();
       if (!currentCats.some((c) => normalizeCategoryText(c).toLowerCase() === rawVal.toLowerCase())) {
@@ -793,17 +869,31 @@
     }
     saveLocalFallbackCategory(rawVal);
 
-    const newOpt = document.createElement('option');
-    newOpt.value = rawVal;
-    newOpt.textContent = rawVal;
-    selectEl.appendChild(newOpt);
-    selectEl.value = rawVal;
+    const idx = groupEl.querySelectorAll('input[type="checkbox"]').length;
+    const cbId = `cust-upload-genre-cb-${idx}`;
+    const labelEl = document.createElement('label');
+    labelEl.className = 'upload-genre-checkbox-item';
+    labelEl.setAttribute('for', cbId);
 
-    writeUploadDraft({ genre: rawVal });
+    const cbEl = document.createElement('input');
+    cbEl.type = 'checkbox';
+    cbEl.id = cbId;
+    cbEl.name = 'cust-upload-genre';
+    cbEl.value = rawVal;
+    cbEl.checked = true;
+
+    const spanEl = document.createElement('span');
+    spanEl.textContent = rawVal;
+
+    labelEl.appendChild(cbEl);
+    labelEl.appendChild(spanEl);
+    groupEl.appendChild(labelEl);
+
+    writeUploadDraft({ genres: getSelectedUploadGenres() });
     window.toggleCustomerCategoryInput(false);
     if (msg) {
       msg.style.color = '#9be894';
-      msg.textContent = `New category "${rawVal}" created and selected.`;
+      msg.textContent = `New category "${rawVal}" created and checked.`;
     }
   };
 
@@ -1002,21 +1092,42 @@
     const draft = readUploadDraft();
     const title = (document.getElementById('cust-upload-title')?.value || '').trim();
     const author = (document.getElementById('cust-upload-author')?.value || '').trim();
-    const rawGenre = normalizeCategoryText(document.getElementById('cust-upload-genre')?.value || 'Classic');
-    const systemGenres = getAvailableUploadGenres();
-    const matchedSystemGenre = findMatchingSystemGenre(rawGenre, systemGenres);
-    const genre = matchedSystemGenre || rawGenre || 'Classic';
+    const rawGenres = getSelectedUploadGenres();
 
-    if (!matchedSystemGenre && genre) {
-      if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
-        const currentCats = getCategories();
-        if (!currentCats.some((c) => normalizeCategoryText(c).toLowerCase() === genre.toLowerCase())) {
-          currentCats.push(genre);
-          Promise.resolve(saveCategories(currentCats)).catch(() => {});
-        }
-      }
-      saveLocalFallbackCategory(genre);
+    if (rawGenres.length === 0) {
+      writeUploadDraft();
+      lastSubmissionStatusType = 'err';
+      lastSubmissionStatusMsg = 'Please select at least one Genre / Category.';
+      keepStatusBannerOnce = true;
+      window.renderUploadBookPortal();
+      return;
     }
+
+    const systemGenres = getAvailableUploadGenres();
+    const genreList = Array.from(
+      new Set(
+        rawGenres.map((g) => {
+          const matched = findMatchingSystemGenre(g, systemGenres);
+          return matched || g;
+        })
+      )
+    );
+    const genre = genreList.join(', ');
+
+    if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
+      const currentCats = getCategories();
+      let catChanged = false;
+      genreList.forEach((g) => {
+        if (!currentCats.some((c) => normalizeCategoryText(c).toLowerCase() === g.toLowerCase())) {
+          currentCats.push(g);
+          catChanged = true;
+        }
+      });
+      if (catChanged) {
+        Promise.resolve(saveCategories(currentCats)).catch(() => {});
+      }
+    }
+    genreList.forEach((g) => saveLocalFallbackCategory(g));
 
     const published = (document.getElementById('cust-upload-year')?.value || '').trim() || 'N/A';
     const mature = document.getElementById('cust-upload-mature')?.value === 'true';
@@ -1089,7 +1200,7 @@
       title: title,
       author: author,
       genre: genre,
-      genres: [genre],
+      genres: genreList,
       category: genre,
       published: published,
       publishedYear: published,
@@ -1172,18 +1283,31 @@
     }
 
     const genres = getAvailableUploadGenres();
-    const cleanDraftGenre = normalizeCategoryText(draft.genre);
-    if (cleanDraftGenre && !findMatchingSystemGenre(cleanDraftGenre, genres)) {
-      genres.push(cleanDraftGenre);
-    }
+    const draftGenresRaw = Array.isArray(draft.genres)
+      ? draft.genres
+      : typeof draft.genre === 'string' && draft.genre.trim()
+        ? draft.genre.split(',').map((s) => normalizeCategoryText(s)).filter(Boolean)
+        : [];
+
+    draftGenresRaw.forEach((dg) => {
+      const cleanDg = normalizeCategoryText(dg);
+      if (cleanDg && !findMatchingSystemGenre(cleanDg, genres)) {
+        genres.push(cleanDg);
+      }
+    });
+
+    const selectedGenresLower =
+      draftGenresRaw.length > 0
+        ? draftGenresRaw.map((g) => normalizeCategoryText(g).toLowerCase())
+        : genres.length > 0
+          ? [String(genres[0]).toLowerCase()]
+          : [];
 
     const mySubs = getMyBookSubmissions();
     const pendingCount = mySubs.filter(
       (s) => String(s.status || 'Pending').toLowerCase() === 'pending'
     ).length;
 
-    const selectedGenre =
-      findMatchingSystemGenre(cleanDraftGenre, genres) || cleanDraftGenre || genres[0] || 'Classic';
     const selectedMature = draft.mature === 'true';
     const previewCoverSrc = uploadedCoverDataUrl || draft.coverDataUrl || FALLBACK_COVER;
     const activeTxtName = uploadedTxtFileName || draft.txtFileName || '';
@@ -1214,6 +1338,9 @@
                   ? s.pricing.map((t) => `${t.duration}: ₱${t.price}`).join(' • ')
                   : '';
                 const chCount = Array.isArray(s.chapters) ? s.chapters.length : 0;
+                const genreDisplay = Array.isArray(s.genres) && s.genres.length > 0
+                  ? s.genres.join(', ')
+                  : (s.genre || s.category || 'General');
                 return `
                   <div class="upload-sub-card">
                     <img src="${escapeUploadAttr(s.cover || FALLBACK_COVER)}"
@@ -1227,7 +1354,7 @@
                       </div>
                       <div class="upload-sub-title">${escapeUploadHTML(s.title)}</div>
                       <div class="upload-sub-meta">
-                        by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(s.genre || s.category || 'General')} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
+                        by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(genreDisplay)} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
                         Submitted: ${escapeUploadHTML(formatUploadDate(s.submittedAt))}
                         ${s.manuscriptFileName ? `<br>File: ${escapeUploadHTML(s.manuscriptFileName)}${s.manuscriptFileSize ? ` (${escapeUploadHTML(s.manuscriptFileSize)})` : ''}${chCount ? ` • ${chCount} Chapter Row${chCount === 1 ? '' : 's'}` : ''}` : ''}
                         ${tiersText ? `<br>Tiers: ${escapeUploadHTML(tiersText)}` : ''}
@@ -1294,20 +1421,26 @@
             <div class="upload-form-row">
               <div class="upload-field">
                 <div class="upload-genre-label-row">
-                  <label for="cust-upload-genre" style="margin: 0;">Genre / Category *</label>
+                  <label style="margin: 0;">Genre / Category (Select one or more) *</label>
                   <button type="button" class="upload-inline-cat-btn" onclick="toggleCustomerCategoryInput()">+ Category</button>
                 </div>
-                <select id="cust-upload-genre" required>
+                <div id="cust-upload-genre-group" class="upload-genre-checkbox-grid">
                   ${genres
-                    .map(
-                      (g) =>
-                        `<option value="${escapeUploadAttr(g)}" ${String(g).toLowerCase() === String(selectedGenre).toLowerCase() ? 'selected' : ''}>${escapeUploadHTML(g)}</option>`
-                    )
+                    .map((g, i) => {
+                      const isChecked = selectedGenresLower.includes(String(g).toLowerCase());
+                      const cbId = `cust-upload-genre-cb-${i}`;
+                      return `
+                        <label class="upload-genre-checkbox-item" for="${escapeUploadAttr(cbId)}">
+                          <input type="checkbox" id="${escapeUploadAttr(cbId)}" name="cust-upload-genre" value="${escapeUploadAttr(g)}" ${isChecked ? 'checked' : ''}>
+                          <span>${escapeUploadHTML(g)}</span>
+                        </label>
+                      `;
+                    })
                     .join('')}
-                </select>
+                </div>
                 <div id="cust-inline-cat-wrap" class="upload-inline-cat-wrap">
-                  <input type="text" id="cust-inline-cat-input" placeholder="Enter genre (e.g., Sci-Fi, Biography)" style="flex: 1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomerUploadCategory(); }">
-                  <button type="button" class="upload-inline-cat-btn" onclick="addCustomerUploadCategory()">Add</button>
+                  <input type="text" id="cust-inline-cat-input" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex: 1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomerUploadCategory(); }">
+                  <button type="button" class="upload-inline-cat-btn primary" onclick="addCustomerUploadCategory()">Add</button>
                   <button type="button" class="upload-inline-cat-btn" onclick="toggleCustomerCategoryInput(false)">Cancel</button>
                 </div>
                 <div id="cust-inline-cat-msg" class="upload-inline-cat-msg"></div>
