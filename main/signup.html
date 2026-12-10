@@ -1364,7 +1364,7 @@
     }
 
     const DUPLICATE_IDENTITY_MSG =
-      "An active account with this Name and Date of Birth already exists. Multiple accounts are not allowed.";
+      "Only 1 account per customer is allowed. An active account with this Name and Date of Birth already exists, so you cannot create a new account.";
 
     const AVATAR_DIRS = ["../shared/avatars/", "../shared/avatars.jpg/", "../shared/avatars.png/"];
     const PRESET_AVATARS = [
@@ -1406,12 +1406,14 @@
       idCapturedBlob: null,
       guardianIdScanStatus: "idle",
       guardianIdLastVerifiedKey: "",
-      guardianIdCapturedBlob: null
+      guardianIdCapturedBlob: null,
+      duplicateMinorBlocked: false
     };
 
     const scannerControllers = [];
     let pendingAdultSwitchCallback = null;
     let generatedPayload = null;
+    let minorDupCheckToken = 0;
 
     function stopAllLiveCameras() {
       scannerControllers.forEach((ctrl) => {
@@ -1640,11 +1642,11 @@
         : (choice === "ADULT" ? "Adult ID & Age Verification" : "Minor ID & Age Verification");
 
       if (isGuardian) {
-        $("step3-intro").innerText = "Provide the Minor's birthdate (under 18), select the Guardian's ID type, then upload a photo or use Live Camera Scan.";
+        $("step3-intro").innerText = "Provide the Minor's birthdate (under 18), select the Guardian's ID type, then upload a photo or use Live Camera Scan. Guardian's name from Step 2 must match the ID before scanning the birthdate.";
       } else if (choice === "ADULT") {
-        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan. We verify the ID format, check your name, and auto-fill your birthdate and age (18+ required).";
+        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan. Your Step 2 name must match the ID before we scan your birthdate and age (18+ required).";
       } else {
-        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan (PhilSys National ID or Philippine Passport).";
+        $("step3-intro").innerText = "Select your ID type first, then upload a photo or use Live Camera Scan (PhilSys National ID or Philippine Passport). Your Step 2 name must match the ID before scanning your birthdate.";
       }
 
       $("standard-verify-section").style.display = isGuardian ? "none" : "block";
@@ -1835,6 +1837,12 @@
       regState.finalDOB = res.formattedDOB;
       regState.ageGroup = res.age < 18 ? "MINOR" : "ADULT";
 
+      if (regState.idScanStatus === "duplicate_account") {
+        disp.classList.add("err-field");
+        setBanner("age-rule-notice", "err", DUPLICATE_IDENTITY_MSG);
+        return;
+      }
+
       if (regState.accountChoice === "ADULT") {
         if (res.age < 18) {
           disp.classList.add("err-field");
@@ -1851,11 +1859,12 @@
       }
     }
 
-    function updateMinorAge() {
+    async function updateMinorAge() {
       const res = computeAgeFromSelects("minor-dob-month", "minor-dob-day", "minor-dob-year");
       const disp = $("minor-age-display");
       disp.classList.remove("err-field");
       setBanner("minor-age-rule-notice", "", "");
+      regState.duplicateMinorBlocked = false;
 
       if (res.status === "empty") {
         disp.value = "";
@@ -1879,6 +1888,16 @@
         setBanner("minor-age-rule-notice", "warn", "Entered age is " + res.age + " (18 or above). Since the user is 18+, click Next to confirm switching to the Adult section.");
       } else {
         setBanner("minor-age-rule-notice", "info", "Minor verified (" + res.age + " years old). Mature (18+) content will be automatically filtered out by default.");
+      }
+
+      const myCheck = ++minorDupCheckToken;
+      const isDup = await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, res.formattedDOB);
+      if (myCheck !== minorDupCheckToken) return;
+      if (isDup) {
+        regState.duplicateMinorBlocked = true;
+        disp.classList.add("err-field");
+        setBanner("minor-age-rule-notice", "err", DUPLICATE_IDENTITY_MSG);
+        $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
       }
     }
 
@@ -2257,15 +2276,48 @@
     }
 
     function verifyUserInfoOnId(rawOcrText, expectedFirstName, expectedLastName) {
+      const cleanFirst = String(expectedFirstName || "").trim();
+      const cleanLast = String(expectedLastName || "").trim();
+      if (!cleanFirst || !cleanLast) {
+        return {
+          firstMatched: false,
+          lastMatched: false,
+          allMatched: false
+        };
+      }
       const ocrNorm = normalizeAlphaText(rawOcrText);
       const ocrTokens = ocrNorm ? ocrNorm.split(" ").filter(Boolean) : [];
       const ocrSquashed = ocrTokens.join("");
-      const firstMatched = matchNamePartAgainstOcr(expectedFirstName, ocrTokens, ocrSquashed);
-      const lastMatched = matchNamePartAgainstOcr(expectedLastName, ocrTokens, ocrSquashed);
+      const firstMatched = matchNamePartAgainstOcr(cleanFirst, ocrTokens, ocrSquashed);
+      const lastMatched = matchNamePartAgainstOcr(cleanLast, ocrTokens, ocrSquashed);
       return {
         firstMatched: firstMatched,
         lastMatched: lastMatched,
         allMatched: firstMatched && lastMatched
+      };
+    }
+
+    function evaluateStep2NameMatch(rawTextsArray, expectedFirstName, expectedLastName) {
+      const list = Array.isArray(rawTextsArray) ? rawTextsArray : [String(rawTextsArray || "")];
+      let firstMatchedEver = false;
+      let lastMatchedEver = false;
+
+      for (let i = 0; i < list.length; i++) {
+        const check = verifyUserInfoOnId(list[i], expectedFirstName, expectedLastName);
+        if (check.firstMatched) firstMatchedEver = true;
+        if (check.lastMatched) lastMatchedEver = true;
+      }
+
+      if (!(firstMatchedEver && lastMatchedEver)) {
+        const combinedCheck = verifyUserInfoOnId(list.join(" "), expectedFirstName, expectedLastName);
+        if (combinedCheck.firstMatched) firstMatchedEver = true;
+        if (combinedCheck.lastMatched) lastMatchedEver = true;
+      }
+
+      return {
+        firstMatched: firstMatchedEver,
+        lastMatched: lastMatchedEver,
+        allMatched: firstMatchedEver && lastMatchedEver
       };
     }
 
@@ -2488,11 +2540,11 @@
             '</div>' +
             '<div class="scan-stage-row ' + (state.s2Class || "") + '">' +
               '<span class="scan-stage-icon">' + iconFor(state.s2Class) + '</span>' +
-              '<span><strong>Stage 2 (Name Check):</strong> ' + escapeHtml(state.s2Text) + '</span>' +
+              '<span><strong>Stage 2 (Step 2 Name Check):</strong> ' + escapeHtml(state.s2Text) + '</span>' +
             '</div>' +
             '<div class="scan-stage-row ' + (state.s3Class || "") + '">' +
               '<span class="scan-stage-icon">' + iconFor(state.s3Class) + '</span>' +
-              '<span><strong>Stage 3 (Birthdate & Age):</strong> ' + escapeHtml(state.s3Text) + '</span>' +
+              '<span><strong>Stage 3 (Birthdate & Account Check):</strong> ' + escapeHtml(state.s3Text) + '</span>' +
             '</div>' +
             (state.detailText
               ? '<div class="scan-stage-detail ' + (state.detailClass || "") + '">' + escapeHtml(state.detailText) + '</div>'
@@ -2583,6 +2635,49 @@
         };
       }
 
+      function haltBeforeBirthdateScan(opts) {
+        resetDobAndAge();
+        clearMarks();
+        markFields("err-field");
+        cfg.setScanState("name_mismatch", "");
+        renderMonitor({
+          s1Class: opts.s1Class || "ok",
+          s1Text: opts.s1Text,
+          s2Class: "err",
+          s2Text: opts.s2Text,
+          s3Class: "err",
+          s3Text: "Blocked — Step 2 name must match ID before scanning birthdate.",
+          detailClass: "err",
+          detailText: opts.detailText
+        });
+      }
+
+      async function checkDuplicateAfterScan(formattedDob, selectedLabel, expectedFull) {
+        if (!cfg.checkDuplicateIdentity) return false;
+        const identity = cfg.getIdentityForDuplicateCheck(formattedDob);
+        if (!identity.firstName || !identity.lastName || !identity.dob) return false;
+        const isDup = await hasDuplicateActiveIdentityFor(identity.firstName, identity.lastName, identity.dob);
+        if (isDup) {
+          cfg.setScanState("duplicate_account", "");
+          clearMarks();
+          markFields("err-field");
+          cfg.onDobFilled();
+          $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
+          renderMonitor({
+            s1Class: "ok",
+            s1Text: 'Confirmed "' + selectedLabel + '" format.',
+            s2Class: "ok",
+            s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
+            s3Class: "err",
+            s3Text: "Blocked — Existing account detected (" + formattedDob + ").",
+            detailClass: "err",
+            detailText: DUPLICATE_IDENTITY_MSG
+          });
+          return true;
+        }
+        return false;
+      }
+
       async function runFullScanOnBlob(blob) {
         const btn = $("btn-to-step-4");
         const selectedIdType = $(cfg.idTypeId).value;
@@ -2600,37 +2695,32 @@
         }
         setPreviewFromBlob(blob);
 
-        if (!selectedIdType) {
-          cfg.setScanState("missing_id_type", "");
-          renderMonitor({
-            s1Class: "warn",
-            s1Text: "Please select an ID Type above first.",
-            s2Class: "",
-            s2Text: "Waiting for ID Type selection...",
-            s3Class: "",
-            s3Text: "Waiting for verification...",
-            detailClass: "warn",
-            detailText: "Choose the matching ID Type (PhilSys National ID, Philippine Passport, Driver's License, or UMID) and scanning will start automatically."
-          });
-          return;
-        }
-
         const expected = cfg.getExpectedName();
         const expectedFull = (expected.firstName + " " + expected.lastName).trim();
         const expectedKey = (selectedIdType + "|" + expected.firstName + "|" + expected.lastName).toLowerCase();
         const selectedLabel = ID_DISPLAY_NAMES[selectedIdType] || selectedIdType;
 
         if (!expected.firstName || !expected.lastName) {
-          cfg.setScanState("name_mismatch", "");
-          renderMonitor({
-            s1Class: "err",
-            s1Text: "Skipped.",
-            s2Class: "err",
+          haltBeforeBirthdateScan({
+            s1Class: "warn",
+            s1Text: "Paused — Step 2 name incomplete.",
             s2Text: "Missing First Name or Last Name from Step 2.",
-            s3Class: "err",
-            s3Text: "Skipped.",
-            detailClass: "err",
-            detailText: "Please go back to Step 2 and enter both First Name and Last Name before scanning an ID."
+            detailText: "Please go back to Step 2 and enter both First Name and Last Name accurately before scanning your ID or birthdate."
+          });
+          return;
+        }
+
+        if (!selectedIdType) {
+          cfg.setScanState("missing_id_type", "");
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Please select an ID Type above first.",
+            s2Class: "",
+            s2Text: 'Waiting to verify Step 2 name ("' + expectedFull + '")...',
+            s3Class: "",
+            s3Text: "Blocked until ID format and Step 2 name are verified.",
+            detailClass: "warn",
+            detailText: "Choose the matching ID Type (PhilSys National ID, Philippine Passport, Driver's License, or UMID) to begin."
           });
           return;
         }
@@ -2641,9 +2731,9 @@
             s1Class: "warn",
             s1Text: "OCR Scanner offline.",
             s2Class: "warn",
-            s2Text: "Unable to verify automatically.",
+            s2Text: "Unable to verify Step 2 name automatically.",
             s3Class: "warn",
-            s3Text: "Please check your internet connection and scan your ID again."
+            s3Text: "Blocked until name verification succeeds."
           });
           return;
         }
@@ -2655,9 +2745,9 @@
           s1Class: "active",
           s1Text: 'Checking if ID matches "' + selectedLabel + '" (Pass 1 of 3)...',
           s2Class: "",
-          s2Text: "Waiting for ID format confirmation...",
+          s2Text: 'Waiting for ID format check before verifying "' + expectedFull + '"...',
           s3Class: "",
-          s3Text: "Waiting for name verification..."
+          s3Text: "Blocked until Step 2 name matches the ID."
         });
 
         let worker;
@@ -2676,9 +2766,9 @@
               s1Class: "active",
               s1Text: 'Checking if ID matches "' + selectedLabel + '" (Pass ' + (i + 1) + ' of 3)...',
               s2Class: "",
-              s2Text: "Waiting for ID format confirmation...",
+              s2Text: 'Waiting for ID format check before verifying "' + expectedFull + '"...',
               s3Class: "",
-              s3Text: "Waiting for name verification..."
+              s3Text: "Blocked until Step 2 name matches the ID."
             });
             const canvas = await makeCanvas(blob, modes[i]);
             const result = await worker.recognize(canvas);
@@ -2699,9 +2789,9 @@
               s1Class: "active",
               s1Text: 'Re-checking "' + selectedLabel + '" format markers (High-Res Pass)...',
               s2Class: "",
-              s2Text: "Waiting for ID format confirmation...",
+              s2Text: 'Waiting for ID format check before verifying "' + expectedFull + '"...',
               s3Class: "",
-              s3Text: "Waiting for name verification..."
+              s3Text: "Blocked until Step 2 name matches the ID."
             });
             await worker.setParameters({
               preserve_interword_spaces: "1",
@@ -2738,84 +2828,88 @@
               s2Class: "err",
               s2Text: "Halted (ID format must match selected ID Type first).",
               s3Class: "err",
-              s3Text: "Halted.",
+              s3Text: "Blocked.",
               detailClass: "err",
               detailText: detailMsg
             });
             return;
           }
 
-          // STAGE 2: NAME CHECK
+          // STAGE 2: STRICT STEP 2 NAME ACCURACY CHECK BEFORE SCANNING BIRTHDATE
           renderMonitor({
             s1Class: "ok",
             s1Text: 'Confirmed "' + selectedLabel + '" format.',
             s2Class: "active",
-            s2Text: 'Checking if "' + expectedFull + '" appears on the ID...',
+            s2Text: 'Verifying Step 2 name "' + expectedFull + '" against ID before scanning birthdate...',
             s3Class: "",
-            s3Text: "Waiting for name verification..."
+            s3Text: "Waiting for Step 2 name verification to pass..."
           });
 
-          let firstMatchedEver = false;
-          let lastMatchedEver = false;
-          for (let i = 0; i < rawTexts.length; i++) {
-            const check = verifyUserInfoOnId(rawTexts[i], expected.firstName, expected.lastName);
-            if (check.firstMatched) firstMatchedEver = true;
-            if (check.lastMatched) lastMatchedEver = true;
-          }
-          if (!(firstMatchedEver && lastMatchedEver)) {
-            const combinedCheck = verifyUserInfoOnId(rawTexts.join(" "), expected.firstName, expected.lastName);
-            if (combinedCheck.firstMatched) firstMatchedEver = true;
-            if (combinedCheck.lastMatched) lastMatchedEver = true;
-          }
+          let nameCheck = evaluateStep2NameMatch(rawTexts, expected.firstName, expected.lastName);
 
-          if (!(firstMatchedEver && lastMatchedEver)) {
-            cfg.setScanState("name_mismatch", "");
-            resetDobAndAge();
-            markFields("err-field");
-            let mismatchDetail = "";
-            if (!firstMatchedEver && !lastMatchedEver) {
-              mismatchDetail =
-                'Neither First Name ("' + expected.firstName + '") nor Last Name ("' + expected.lastName + '") matched the scanned ' + selectedLabel + ". " +
-                "Please scan your own valid ID, or go back to Step 2 to fix your name.";
-            } else if (!firstMatchedEver) {
-              mismatchDetail =
-                'Last Name matched, but First Name ("' + expected.firstName + '") was not found on the scanned ' + selectedLabel + ". " +
-                "Please check your Step 2 spelling or capture a clearer image.";
-            } else {
-              mismatchDetail =
-                'First Name matched, but Last Name ("' + expected.lastName + '") was not found on the scanned ' + selectedLabel + ". " +
-                "Please check your Step 2 spelling or capture a clearer image.";
-            }
+          if (!nameCheck.allMatched) {
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format.',
-              s2Class: "err",
-              s2Text: "Name mismatch detected — ID does not match provided info.",
-              s3Class: "err",
-              s3Text: "Halted (Birthdate scanning only proceeds after name verification).",
-              detailClass: "err",
+              s2Class: "active",
+              s2Text: 'Re-checking "' + expectedFull + '" on ID (High-Res Name Pass)...',
+              s3Class: "",
+              s3Text: "Blocked until Step 2 name matches the ID."
+            });
+            await worker.setParameters({
+              preserve_interword_spaces: "1",
+              tessedit_pageseg_mode: "11"
+            });
+            const sharpNameCanvas = await makeCanvas(blob, "sharp");
+            const sharpNameRes = await worker.recognize(sharpNameCanvas);
+            const sharpNameText = (sharpNameRes && sharpNameRes.data && sharpNameRes.data.text) ? sharpNameRes.data.text : "";
+            rawTexts.push(sharpNameText);
+            nameCheck = evaluateStep2NameMatch(rawTexts, expected.firstName, expected.lastName);
+          }
+          if (myToken !== token) return;
+
+          if (!nameCheck.allMatched) {
+            let mismatchDetail = "";
+            if (!nameCheck.firstMatched && !nameCheck.lastMatched) {
+              mismatchDetail =
+                'Step 2 name "' + expectedFull + '" does not match the scanned ' + selectedLabel + ". " +
+                "Birthdate scanning will NOT proceed until your First Name and Last Name match the ID. Go back to Step 2 to fix your name or scan the matching ID.";
+            } else if (!nameCheck.firstMatched) {
+              mismatchDetail =
+                'Last Name matched, but Step 2 First Name ("' + expected.firstName + '") does not match the ' + selectedLabel + ". " +
+                "Birthdate scanning will NOT proceed until your full name is accurate to the ID.";
+            } else {
+              mismatchDetail =
+                'First Name matched, but Step 2 Last Name ("' + expected.lastName + '") does not match the ' + selectedLabel + ". " +
+                "Birthdate scanning will NOT proceed until your full name is accurate to the ID.";
+            }
+
+            haltBeforeBirthdateScan({
+              s1Class: "ok",
+              s1Text: 'Confirmed "' + selectedLabel + '" format.',
+              s2Text: 'Name mismatch — Step 2 name "' + expectedFull + '" does not match ID.',
               detailText: mismatchDetail
             });
             return;
           }
 
-          // STAGE 3: BIRTHDATE & AGE
+          // STAGE 3: ONLY REACHED AFTER STEP 2 NAME IS ACCURATE TO THE ID
           cfg.setScanState("verified", expectedKey);
           renderMonitor({
             s1Class: "ok",
             s1Text: 'Confirmed "' + selectedLabel + '" format.',
             s2Class: "ok",
-            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID. Proceeding to scan birthdate...',
             s3Class: "active",
-            s3Text: "Scanning " + selectedLabel + " birthdate format & calculating age..."
+            s3Text: "Scanning " + selectedLabel + " birthdate & checking existing accounts..."
           });
 
           const dobCandidates = rawTexts.map((txt) => extractBirthDateByIdFormat(txt, selectedIdType));
           let voted = voteDob(dobCandidates);
           if (!voted.found) {
             const deepPasses = [
-              { mode: "sharp", psm: "11", label: "Deep Birthdate Scan (1 of 2 — High-Res Sharpened)..." },
-              { mode: "adaptive_hi", psm: "11", label: "Deep Birthdate Scan (2 of 2 — Ink Isolation)..." }
+              { mode: "sharp", psm: "11", label: "Scanning Birthdate (1 of 2 — High-Res Sharpened)..." },
+              { mode: "adaptive_hi", psm: "11", label: "Scanning Birthdate (2 of 2 — Ink Isolation)..." }
             ];
             for (let dIdx = 0; dIdx < deepPasses.length; dIdx++) {
               if (myToken !== token) return;
@@ -2824,7 +2918,7 @@
                 s1Class: "ok",
                 s1Text: 'Confirmed "' + selectedLabel + '" format.',
                 s2Class: "ok",
-                s2Text: 'Verified "' + expectedFull + '" on ID.',
+                s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
                 s3Class: "active",
                 s3Text: dp.label
               });
@@ -2847,31 +2941,37 @@
 
           if (voted.found) {
             fillDob(voted.y, voted.m, voted.d);
-            markFields(voted.highConfidence ? "ok-field" : "low-field");
             const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
+
+            // STRICT 1-ACCOUNT-PER-CUSTOMER CHECK IMMEDIATELY AFTER ID SCANNING
+            const isDuplicate = await checkDuplicateAfterScan(formattedDob, selectedLabel, expectedFull);
+            if (myToken !== token) return;
+            if (isDuplicate) return;
+
+            markFields(voted.highConfidence ? "ok-field" : "low-field");
             const calcAgeText = $(cfg.ageId).value || "Calculated";
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format.',
               s2Class: "ok",
-              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
               s3Class: voted.highConfidence ? "ok" : "warn",
-              s3Text: "Birthdate auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
+              s3Text: "Birthdate scanned & auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
               detailClass: voted.highConfidence ? "ok" : "warn",
               detailText: voted.highConfidence
-                ? "ID format verified, name matched, Birthdate filled accurately, and Age auto-calculated."
-                : "ID format and name verified; Birthdate auto-filled with moderate confidence — rescan if needed."
+                ? "ID format verified, Step 2 name matched ID, no duplicate account found, and Age auto-calculated."
+                : "ID format and Step 2 name verified; Birthdate scanned with moderate confidence — rescan if needed."
             });
           } else {
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format.',
               s2Class: "ok",
-              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
               s3Class: "warn",
-              s3Text: "Birthdate could not be read clearly from the image.",
+              s3Text: "Name matched, but birthdate text could not be read clearly.",
               detailClass: "warn",
-              detailText: "Your ID format and name matched, but the birthdate text was unclear. Please upload or capture a clearer, well-lit photo of your ID."
+              detailText: "Your Step 2 name matched the ID, so birthdate scanning ran, but the birthdate digits were unclear. Please upload or capture a clearer, well-lit photo."
             });
           }
         } catch (err) {
@@ -2880,9 +2980,9 @@
             s1Class: "warn",
             s1Text: "Scanning encountered an error.",
             s2Class: "warn",
-            s2Text: "Skipped.",
+            s2Text: "Could not complete name/birthdate scan.",
             s3Class: "warn",
-            s3Text: "Please upload or capture a clearer photo of your ID and try again."
+            s3Text: "Blocked until scan completes cleanly."
           });
         } finally {
           if (worker) {
@@ -2969,28 +3069,29 @@
         const expectedFull = (expected.firstName + " " + expected.lastName).trim();
         const selectedLabel = ID_DISPLAY_NAMES[selectedIdType] || selectedIdType;
 
+        if (!expected.firstName || !expected.lastName) {
+          resetDobAndAge();
+          renderMonitor({
+            s1Class: "warn",
+            s1Text: "Paused — Step 2 name missing.",
+            s2Class: "err",
+            s2Text: "Go back to Step 2 and fill in First Name and Last Name.",
+            s3Class: "err",
+            s3Text: "Blocked — Step 2 name required before birthdate scan."
+          });
+          return;
+        }
+
         if (!selectedIdType) {
           renderMonitor({
             s1Class: "warn",
             s1Text: "Select an ID Type above to start live scanning.",
             s2Class: "",
-            s2Text: "Waiting for ID Type...",
+            s2Text: 'Waiting to verify Step 2 name ("' + expectedFull + '")...',
             s3Class: "",
-            s3Text: "Waiting..."
+            s3Text: "Blocked until ID Type & name match."
           });
           scheduleNextAutoScanFrame(mySessionId);
-          return;
-        }
-
-        if (!expected.firstName || !expected.lastName) {
-          renderMonitor({
-            s1Class: "err",
-            s1Text: "Missing First Name or Last Name from Step 2.",
-            s2Class: "err",
-            s2Text: "Go back to Step 2 and fill in your name.",
-            s3Class: "err",
-            s3Text: "Halted."
-          });
           return;
         }
 
@@ -2999,9 +3100,9 @@
             s1Class: "warn",
             s1Text: "OCR Scanner offline.",
             s2Class: "warn",
-            s2Text: "Cannot run live auto-scan.",
+            s2Text: "Cannot verify Step 2 name.",
             s3Class: "warn",
-            s3Text: "Please check your internet connection and try again."
+            s3Text: "Blocked."
           });
           return;
         }
@@ -3019,9 +3120,9 @@
               s1Class: "active",
               s1Text: 'Initializing live scanner for "' + selectedLabel + '"...',
               s2Class: "",
-              s2Text: "Hold ID steady inside frame...",
+              s2Text: 'Will verify Step 2 name "' + expectedFull + '" before scanning birthdate.',
               s3Class: "",
-              s3Text: "Waiting..."
+              s3Text: "Blocked until name matches ID."
             });
             liveWorker = await Tesseract.createWorker("eng");
             await liveWorker.setParameters({
@@ -3054,9 +3155,9 @@
               s1Class: "active",
               s1Text: 'Looking for "' + selectedLabel + '" inside frame...',
               s2Class: "",
-              s2Text: "Hold ID flat, fill the frame, avoid glare.",
+              s2Text: 'Waiting for ID frame to verify "' + expectedFull + '"...',
               s3Class: "",
-              s3Text: "Waiting..."
+              s3Text: "Blocked until Step 2 name matches ID."
             });
             return;
           }
@@ -3071,40 +3172,42 @@
               s2Class: "err",
               s2Text: "Halted — ID format does not match selected ID Type.",
               s3Class: "err",
-              s3Text: "Halted.",
+              s3Text: "Blocked.",
               detailClass: "err",
               detailText: 'Switch the ID Type dropdown to "' + detectedLabel + '" or hold up your "' + selectedLabel + '".'
             });
             return;
           }
 
-          const combinedText = frameTexts.join(" ");
-          const nameCheck = verifyUserInfoOnId(combinedText, expected.firstName, expected.lastName);
+          // STAGE 2 GATE: Step 2 name must match ID before scanning birthdate in live mode
+          const nameCheck = evaluateStep2NameMatch(frameTexts, expected.firstName, expected.lastName);
           if (!nameCheck.allMatched) {
+            resetDobAndAge();
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Detected "' + selectedLabel + '" format.',
               s2Class: "active",
-              s2Text: 'Checking for "' + expectedFull + '" — hold steady closer to camera...',
-              s3Class: "",
-              s3Text: "Waiting for name match...",
+              s2Text: 'Checking Step 2 name "' + expectedFull + '" against ID before birthdate scan...',
+              s3Class: "err",
+              s3Text: "Blocked — birthdate scanning waits for accurate Step 2 name match.",
               detailClass: "warn",
               detailText: (!nameCheck.firstMatched && !nameCheck.lastMatched)
-                ? 'Name "' + expectedFull + '" not matched yet. Hold still or tap Capture & Scan for a high-res read.'
+                ? 'Step 2 name "' + expectedFull + '" not matched yet. Ensure your Step 2 name matches the ID and hold steady.'
                 : (!nameCheck.firstMatched
-                  ? 'Last Name detected; still reading First Name ("' + expected.firstName + '")...'
-                  : 'First Name detected; still reading Last Name ("' + expected.lastName + '")...')
+                  ? 'Last Name matched; still verifying Step 2 First Name ("' + expected.firstName + '")...'
+                  : 'First Name matched; still verifying Step 2 Last Name ("' + expected.lastName + '")...')
             });
             return;
           }
 
+          // STAGE 3: ONLY REACHED AFTER STEP 2 NAME MATCHES ID
           renderMonitor({
             s1Class: "ok",
             s1Text: 'Confirmed "' + selectedLabel + '" format.',
             s2Class: "ok",
-            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID. Scanning birthdate...',
             s3Class: "active",
-            s3Text: "Reading birthdate & calculating age..."
+            s3Text: "Reading birthdate & checking existing accounts..."
           });
 
           const dobCands = frameTexts.map((t) => extractBirthDateByIdFormat(t, selectedIdType));
@@ -3136,21 +3239,26 @@
             setPreviewFromBlob(frameBlob);
             cfg.setScanState("verified", expectedKey);
             fillDob(voted.y, voted.m, voted.d);
-            clearMarks();
-            markFields("ok-field");
             const formattedDob = MONTHS[voted.m] + " " + voted.d + ", " + voted.y;
-            const calcAgeText = $(cfg.ageId).value || "Calculated";
             stopCamera();
             $(cfg.liveStartBtnId).innerText = "Retake Live Scan";
+
+            // STRICT 1-ACCOUNT-PER-CUSTOMER CHECK IMMEDIATELY AFTER LIVE SCAN
+            const isDuplicate = await checkDuplicateAfterScan(formattedDob, selectedLabel, expectedFull);
+            if (isDuplicate) return;
+
+            clearMarks();
+            markFields("ok-field");
+            const calcAgeText = $(cfg.ageId).value || "Calculated";
             renderMonitor({
               s1Class: "ok",
               s1Text: 'Confirmed "' + selectedLabel + '" format (Live Scan).',
               s2Class: "ok",
-              s2Text: 'Verified "' + expectedFull + '" on ID.',
+              s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
               s3Class: "ok",
-              s3Text: "Birthdate auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
+              s3Text: "Birthdate scanned & auto-filled (" + formattedDob + ") • Age: " + calcAgeText,
               detailClass: "ok",
-              detailText: "Live ID scan succeeded! Snapshot saved, Birthdate filled accurately, and Age auto-calculated."
+              detailText: "Live ID scan succeeded! Step 2 name verified, no duplicate account found, and Age auto-calculated."
             });
             return;
           }
@@ -3159,9 +3267,9 @@
             s1Class: "ok",
             s1Text: 'Confirmed "' + selectedLabel + '" format.',
             s2Class: "ok",
-            s2Text: 'Verified "' + expectedFull + '" on ID.',
+            s2Text: 'Verified Step 2 name "' + expectedFull + '" matches ID.',
             s3Class: "active",
-            s3Text: "Name matched! Hold the birthdate area steady or tap Capture & Scan..."
+            s3Text: "Step 2 name matched! Hold birthdate area steady or tap Capture & Scan..."
           });
         } catch (err) {
           // Ignore transient frame errors while streaming
@@ -3218,9 +3326,9 @@
               s1Class: "warn",
               s1Text: "Camera active — please select an ID Type above.",
               s2Class: "",
-              s2Text: "Waiting for ID Type...",
+              s2Text: "Waiting for ID Type & Step 2 name match...",
               s3Class: "",
-              s3Text: "Waiting..."
+              s3Text: "Blocked until name matches ID."
             });
           } else if (autoScanEnabled) {
             scheduleNextAutoScanFrame(mySessionId);
@@ -3231,7 +3339,7 @@
               s2Class: "",
               s2Text: "Align ID inside frame and tap Capture & Scan.",
               s3Class: "",
-              s3Text: "Waiting..."
+              s3Text: "Blocked until Step 2 name matches ID."
             });
           }
         } catch (err) {
@@ -3313,7 +3421,7 @@
             s2Class: "warn",
             s2Text: "Please try again.",
             s3Class: "warn",
-            s3Text: "Waiting..."
+            s3Text: "Blocked."
           });
         }
       });
@@ -3370,6 +3478,12 @@
       dayId: "dob-day",
       yearId: "dob-year",
       ageId: "age-display",
+      checkDuplicateIdentity: true,
+      getIdentityForDuplicateCheck: (formattedDob) => ({
+        firstName: regState.firstName || $("firstname").value.trim(),
+        lastName: regState.lastName || $("lastname").value.trim(),
+        dob: formattedDob
+      }),
       getExpectedName: () => ({
         firstName: regState.firstName || $("firstname").value.trim(),
         lastName: regState.lastName || $("lastname").value.trim()
@@ -3410,6 +3524,15 @@
       dayId: "guardian-dob-day",
       yearId: "guardian-dob-year",
       ageId: "guardian-age-display",
+      checkDuplicateIdentity: true,
+      getIdentityForDuplicateCheck: () => {
+        const minorDob = computeAgeFromSelects("minor-dob-month", "minor-dob-day", "minor-dob-year");
+        return {
+          firstName: regState.firstName || $("firstname").value.trim(),
+          lastName: regState.lastName || $("lastname").value.trim(),
+          dob: minorDob.status === "valid" ? minorDob.formattedDOB : ""
+        };
+      },
       getExpectedName: () => ({
         firstName: regState.guardianFirstName || $("guardian-firstname").value.trim(),
         lastName: regState.guardianLastName || $("guardian-lastname").value.trim()
@@ -3426,7 +3549,7 @@
 
     window.addEventListener("beforeunload", stopAllLiveCameras);
 
-    // ================= DUPLICATE ACTIVE IDENTITY CHECK =================
+    // ================= DUPLICATE ACTIVE IDENTITY CHECK (1 ACCOUNT PER CUSTOMER) =================
     async function fetchServerUsersReliable(apiBase) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -3441,6 +3564,15 @@
         }
       }
       return [];
+    }
+
+    function normalizeIdentityNamePart(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
     }
 
     function normalizeIdentityDobKey(dobStr) {
@@ -3484,8 +3616,8 @@
       const backups = JSON.parse(localStorage.getItem("haraya_user_profiles") || "[]");
       const activeKnown = [...serverUsers, ...backups, ...users].filter(isUserRecordActive);
 
-      const candFirst = String(firstName || "").trim().toLowerCase();
-      const candLast = String(lastName || "").trim().toLowerCase();
+      const candFirst = normalizeIdentityNamePart(firstName);
+      const candLast = normalizeIdentityNamePart(lastName);
       const candDobKey = normalizeIdentityDobKey(dobStr);
 
       return activeKnown.some((u) => {
@@ -3496,8 +3628,8 @@
         ) {
           return false;
         }
-        const uFirst = String(u.firstName || "").trim().toLowerCase();
-        const uLast = String(u.lastName || "").trim().toLowerCase();
+        const uFirst = normalizeIdentityNamePart(u.firstName);
+        const uLast = normalizeIdentityNamePart(u.lastName);
         const uDobKey = normalizeIdentityDobKey(u.dob);
         return Boolean(
           candFirst &&
@@ -3568,9 +3700,15 @@
         const idType = $("id-type").value;
         const hasId = standardScanner.hasImage();
         const confirmed = $("confirm-check").checked;
-        const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
+        const scanBlocked = (
+          regState.idScanStatus === "id_type_mismatch" ||
+          regState.idScanStatus === "name_mismatch" ||
+          regState.idScanStatus === "missing_id_type" ||
+          regState.idScanStatus === "duplicate_account"
+        );
         if (idType && hasId && confirmed && !scanBlocked) {
           if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, regState.finalDOB)) {
+            regState.idScanStatus = "duplicate_account";
             $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
             return;
           }
@@ -3611,9 +3749,15 @@
       const idType = $("id-type").value;
       const hasId = standardScanner.hasImage();
       const confirmed = $("confirm-check").checked;
-      const scanBlocked = (regState.idScanStatus === "id_type_mismatch" || regState.idScanStatus === "name_mismatch" || regState.idScanStatus === "missing_id_type");
+      const scanBlocked = (
+        regState.idScanStatus === "id_type_mismatch" ||
+        regState.idScanStatus === "name_mismatch" ||
+        regState.idScanStatus === "missing_id_type" ||
+        regState.idScanStatus === "duplicate_account"
+      );
       if (idType && hasId && confirmed && !scanBlocked) {
         if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, regState.finalDOB)) {
+          regState.idScanStatus = "duplicate_account";
           $("step3-error").innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
@@ -3666,7 +3810,7 @@
           return;
         }
         if (regState.idScanStatus === "scanning") {
-          err.innerText = "Please wait for the ID scan to finish verifying your ID format, name, and birthdate.";
+          err.innerText = "Please wait for the ID scan to finish verifying your ID format, Step 2 name, and birthdate.";
           return;
         }
         if (regState.idScanStatus === "missing_id_type" || regState.idScanStatus === "id_type_mismatch") {
@@ -3674,11 +3818,21 @@
           return;
         }
         if (regState.idScanStatus === "name_mismatch") {
-          err.innerText = "ID verification failed: Your First Name and Last Name do not match the scanned ID. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          err.innerText = "ID verification failed: Your Step 2 First Name and Last Name do not match the scanned ID, so birthdate scanning cannot proceed. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          return;
+        }
+        if (regState.idScanStatus === "duplicate_account") {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
         if (dobRes.status !== "valid") {
-          err.innerText = "Please scan a clear valid ID so your Date of Birth can be verified.";
+          err.innerText = "Please ensure your Step 2 name matches your ID and scan a clear valid ID so your Date of Birth can be verified.";
+          return;
+        }
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
+          regState.idScanStatus = "duplicate_account";
+          $("age-display").classList.add("err-field");
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
         if (dobRes.age < 18) {
@@ -3688,11 +3842,6 @@
         }
         if (!confirmed) {
           err.innerText = "Please confirm that the details above are correct.";
-          return;
-        }
-
-        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
-          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
 
@@ -3715,7 +3864,7 @@
           return;
         }
         if (regState.idScanStatus === "scanning") {
-          err.innerText = "Please wait for the ID scan to finish verifying your ID format, name, and birthdate.";
+          err.innerText = "Please wait for the ID scan to finish verifying your ID format, Step 2 name, and birthdate.";
           return;
         }
         if (regState.idScanStatus === "missing_id_type" || regState.idScanStatus === "id_type_mismatch") {
@@ -3723,11 +3872,21 @@
           return;
         }
         if (regState.idScanStatus === "name_mismatch") {
-          err.innerText = "ID verification failed: Your First Name and Last Name do not match the scanned ID. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          err.innerText = "ID verification failed: Your Step 2 First Name and Last Name do not match the scanned ID, so birthdate scanning cannot proceed. Please scan your own valid ID or go back to Step 2 to correct your name.";
+          return;
+        }
+        if (regState.idScanStatus === "duplicate_account") {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
         if (dobRes.status !== "valid") {
-          err.innerText = "Please scan a clear valid ID so your Date of Birth can be verified.";
+          err.innerText = "Please ensure your Step 2 name matches your ID and scan a clear valid ID so your Date of Birth can be verified.";
+          return;
+        }
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
+          regState.idScanStatus = "duplicate_account";
+          $("age-display").classList.add("err-field");
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
         if (dobRes.age >= 18) {
@@ -3742,11 +3901,6 @@
         }
         if (!confirmed) {
           err.innerText = "Please confirm that the details above are correct.";
-          return;
-        }
-
-        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, dobRes.formattedDOB)) {
-          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
 
@@ -3767,6 +3921,16 @@
 
         if (minorDob.status !== "valid") {
           err.innerText = "Please provide a valid Date of Birth for the Minor.";
+          return;
+        }
+        if (regState.duplicateMinorBlocked || regState.guardianIdScanStatus === "duplicate_account") {
+          err.innerText = DUPLICATE_IDENTITY_MSG;
+          return;
+        }
+        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, minorDob.formattedDOB)) {
+          regState.duplicateMinorBlocked = true;
+          $("minor-age-display").classList.add("err-field");
+          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
         if (minorDob.age >= 18) {
@@ -3790,7 +3954,7 @@
           return;
         }
         if (regState.guardianIdScanStatus === "scanning") {
-          err.innerText = "Please wait for the Guardian's ID scan to finish verifying format, name, and birthdate.";
+          err.innerText = "Please wait for the Guardian's ID scan to finish verifying format, Step 2 name, and birthdate.";
           return;
         }
         if (regState.guardianIdScanStatus === "missing_id_type" || regState.guardianIdScanStatus === "id_type_mismatch") {
@@ -3798,11 +3962,11 @@
           return;
         }
         if (regState.guardianIdScanStatus === "name_mismatch") {
-          err.innerText = "Guardian ID verification failed: The Guardian's First Name and Last Name do not match the scanned ID. Please scan the Guardian's matching ID or go back to Step 2 to correct their name.";
+          err.innerText = "Guardian ID verification failed: The Guardian's Step 2 First Name and Last Name do not match the scanned ID, so birthdate scanning cannot proceed. Please scan the Guardian's matching ID or go back to Step 2 to correct their name.";
           return;
         }
         if (guardDob.status !== "valid") {
-          err.innerText = "Please scan a clear valid ID so the Guardian's Date of Birth can be verified.";
+          err.innerText = "Please ensure the Guardian's Step 2 name matches their ID and scan a clear valid ID so the Guardian's Date of Birth can be verified.";
           return;
         }
         if (guardDob.age < 18) {
@@ -3812,11 +3976,6 @@
         }
         if (!confirmed) {
           err.innerText = "Please confirm that both the Minor's and Guardian's details above are accurate.";
-          return;
-        }
-
-        if (await hasDuplicateActiveIdentityFor(regState.firstName, regState.lastName, minorDob.formattedDOB)) {
-          err.innerText = DUPLICATE_IDENTITY_MSG;
           return;
         }
 
@@ -3890,7 +4049,6 @@
       const prev = previousUsername || "";
       const apiBase = resolveSignupApiBase();
 
-      // Re-verify DOB and Age from active dropdowns if somehow blank
       if (!payload.dob || !payload.age) {
         const isGuard = regState.accountChoice === "MINOR_GUARDIAN";
         const fallbackRes = isGuard
@@ -3919,7 +4077,6 @@
         if (res.ok) {
           const data = await res.json();
           if (data && data.user && typeof data.user === "object") {
-            // Only merge non-empty server values so blank fields never wipe valid DOB/Age/Profile data
             Object.keys(data.user).forEach((key) => {
               const serverVal = data.user[key];
               if (
