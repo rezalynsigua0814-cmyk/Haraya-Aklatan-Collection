@@ -215,9 +215,7 @@ function buildAuthorsDirectoryList() {
       fullName: displayName,
       firstName,
       lastName,
-      era: String(prof.era || a.era || '').trim(),
       genreHint: genreSet.join(', '),
-      bio: String(prof.bio || a.bio || '').trim(),
       featured: Boolean(prof.featured ?? a.featured),
       books: bookGroup.books
     });
@@ -255,9 +253,7 @@ function buildAuthorsDirectoryList() {
       fullName: displayName,
       firstName,
       lastName,
-      era: String(prof.era || '').trim(),
       genreHint: genreSet.join(', '),
-      bio: String(prof.bio || '').trim(),
       featured: Boolean(prof.featured),
       books: bookGroup.books
     });
@@ -339,8 +335,6 @@ window.openEditAuthorBioModal = function (authorName) {
   const entry = list.find((a) => a.name.toLowerCase() === cleanName.toLowerCase()) || {
     authorId: 'AUTH-000',
     name: cleanName,
-    era: '',
-    bio: '',
     featured: false
   };
 
@@ -350,14 +344,6 @@ window.openEditAuthorBioModal = function (authorName) {
       <button type="button" class="close-nav-btn" onclick="closeDevModal()" title="Close">×</button>
     </div>
     <form onsubmit="saveAuthorProfileEdit(event, '${escapeAuthorAttr(entry.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')">
-      <div class="dev-field">
-        <label for="dev-author-era">Era / Period</label>
-        <input type="text" id="dev-author-era" value="${escapeAuthorAttr(entry.era)}" placeholder="e.g., 19th Century, Contemporary">
-      </div>
-      <div class="dev-field">
-        <label for="dev-author-bio">Biography</label>
-        <textarea id="dev-author-bio" rows="4" placeholder="Write author biography...">${escapeAuthorHTML(entry.bio)}</textarea>
-      </div>
       <div class="dev-field" style="flex-direction: row; align-items: center; gap: 8px;">
         <input type="checkbox" id="dev-author-featured" ${entry.featured ? 'checked' : ''} style="width: auto;">
         <label for="dev-author-featured" style="margin: 0;">Featured Author</label>
@@ -382,8 +368,6 @@ window.saveAuthorProfileEdit = function (event, authorName) {
   profiles[key] = {
     ...existing,
     name: cleanName,
-    era: (document.getElementById('dev-author-era')?.value || '').trim(),
-    bio: (document.getElementById('dev-author-bio')?.value || '').trim(),
     featured: Boolean(document.getElementById('dev-author-featured')?.checked)
   };
 
@@ -406,9 +390,7 @@ window.renderAuthorsSection = function () {
     return (
       String(a.authorId || '').toLowerCase().includes(q) ||
       String(a.name || '').toLowerCase().includes(q) ||
-      String(a.era || '').toLowerCase().includes(q) ||
       String(a.genreHint || '').toLowerCase().includes(q) ||
-      String(a.bio || '').toLowerCase().includes(q) ||
       countLabel.includes(q) ||
       bookTitles.includes(q)
     );
@@ -418,7 +400,7 @@ window.renderAuthorsSection = function () {
     <div class="dev-panel">
       <div class="dev-search-box">
         <input type="text" id="dev-author-search" class="dev-search-input"
-               placeholder="Search by Author ID, Author Name, Era, Biography, Book Count, or Book Title..."
+               placeholder="Search by Author ID, Author Name, Genre, Book Count, or Book Title..."
                value="${escapeAuthorAttr(authorSearchQuery)}">
         <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
       </div>
@@ -430,8 +412,7 @@ window.renderAuthorsSection = function () {
           <thead>
             <tr>
               <th>Author ID</th>
-              <th>Author Name & Era</th>
-              <th>Biography</th>
+              <th>Author Name</th>
               <th>Books in Collection</th>
               <th>Status</th>
               <th>Actions</th>
@@ -440,7 +421,7 @@ window.renderAuthorsSection = function () {
           <tbody>
             ${
               filtered.length === 0
-                ? `<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">No authors found.</td></tr>`
+                ? `<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">No authors found.</td></tr>`
                 : filtered
                     .map((a) => {
                       const bookCount = a.books.length;
@@ -448,16 +429,14 @@ window.renderAuthorsSection = function () {
                       const safeNameArg = escapeAuthorAttr(
                         String(a.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
                       );
-                      const subMeta = [a.era || 'Era not specified', a.genreHint].filter(Boolean).join(' • ');
 
                       return `
                         <tr>
                           <td><span class="id-code-pill">${escapeAuthorHTML(a.authorId)}</span></td>
                           <td>
                             <div style="font-weight:700; color:var(--text-cream);">${escapeAuthorHTML(a.name)}</div>
-                            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeAuthorHTML(subMeta)}</div>
+                            ${a.genreHint ? `<div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeAuthorHTML(a.genreHint)}</div>` : ''}
                           </td>
-                          <td style="color: var(--text-muted); max-width: 280px;">${escapeAuthorHTML(a.bio || 'No biography added yet.')}</td>
                           <td>
                             <button type="button" class="tbl-btn" onclick="openAuthorBooksModal('${safeNameArg}')" title="View all books by ${escapeAuthorAttr(a.name)}">
                               ${escapeAuthorHTML(countText)}
@@ -466,7 +445,7 @@ window.renderAuthorsSection = function () {
                           <td><span class="status-badge ${a.featured ? 'ok' : 'neutral'}">${a.featured ? 'FEATURED' : 'STANDARD'}</span></td>
                           <td>
                             <div class="table-action-group">
-                              <button type="button" class="tbl-btn" onclick="openEditAuthorBioModal('${safeNameArg}')">Edit Bio</button>
+                              <button type="button" class="tbl-btn" onclick="openEditAuthorBioModal('${safeNameArg}')">Edit</button>
                             </div>
                           </td>
                         </tr>
