@@ -1227,7 +1227,7 @@ window.renderOrdersSection = function () {
                                   <td>
                                     <div style="font-weight:700;">${escOrderHTML(b.customerName)}</div>
                                     <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">
-                                      ${escOrderHTML(b.customerId)}${b.username ? ` • @${escOrderHTML(b.username)}` : ''}
+                                      ${escOrderHTML(b.customerId)}
                                     </div>
                                   </td>
                                   <td style="white-space:nowrap;">
@@ -1309,11 +1309,11 @@ window.renderOrdersSection = function () {
                           <td><span class="id-code-pill">${escOrderHTML(o.orderId)}</span></td>
                           <td>
                             <div style="font-weight:700;">${escOrderHTML(o.customerName)}</div>
-                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">ID: ${escOrderHTML(o.customerId)}${o.username ? ` (@${escOrderHTML(o.username)})` : ''}</div>
+                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">ID: ${escOrderHTML(o.customerId)}</div>
                           </td>
                           <td>
                             <div style="font-weight:700;">${escOrderHTML(o.bookTitle)}</div>
-                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">${escOrderHTML(o.bookId)}${o.isCustomerUploaded ? ' • Customer Upload' : ' • Developer Upload'}</div>
+                            <div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted);">${escOrderHTML(o.bookId)}</div>
                           </td>
                           <td style="white-space:nowrap;">${escOrderHTML(o.duration)}</td>
                           <td style="white-space:nowrap;">${escOrderHTML(o.date)}</td>
@@ -1323,7 +1323,7 @@ window.renderOrdersSection = function () {
                             ${
                               o.isCustomerUploaded
                                 ? `<div class="order-split-sub">Dev (10%): ₱${Number(o.websiteRevenue).toFixed(2)} • Payout (90%): ₱${Number(o.uploaderPayout).toFixed(2)}</div>`
-                                : `<div class="order-split-sub">Dev (100%): ₱${Number(o.websiteRevenue).toFixed(2)}</div>`
+                                : ''
                             }
                           </td>
                           <td><span class="status-badge ${badgeClass}">${stUpper}</span></td>
