@@ -11,34 +11,46 @@
   style.id = 'haraya-notif-red-dot-styles';
   style.textContent = `
     #notif-unread-dot {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #e53935;
-      border: 1.5px solid #14100d;
-      box-shadow: 0 0 6px rgba(229, 57, 53, 0.85);
-      pointer-events: none;
+      position: absolute !important;
+      top: 5px !important;
+      right: 5px !important;
+      width: 10px !important;
+      height: 10px !important;
+      border-radius: 50% !important;
+      background: #ff3b30 !important;
+      border: 1.5px solid #14100d !important;
+      box-shadow: 0 0 8px rgba(255, 59, 48, 0.95) !important;
+      z-index: 5 !important;
+      pointer-events: none !important;
     }
     #side-notif-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #e53935;
-      box-shadow: 0 0 6px rgba(229, 57, 53, 0.85);
-      margin-left: 8px;
-      vertical-align: middle;
-      flex-shrink: 0;
+      width: 9px !important;
+      height: 9px !important;
+      border-radius: 50% !important;
+      background: #ff3b30 !important;
+      box-shadow: 0 0 8px rgba(255, 59, 48, 0.95) !important;
+      margin-left: 8px !important;
+      vertical-align: middle !important;
+      flex-shrink: 0 !important;
     }
   `;
   document.head.appendChild(style);
 })();
 
+function getNotifStorageKeys() {
+  const raw = (sessionStorage.getItem('loggedInUser') || 'guest').trim().toLowerCase();
+  const clean = raw.replace(/^@+/, '') || 'guest';
+  return Array.from(
+    new Set([
+      `haraya_notifs_v2_${raw}`,
+      `haraya_notifs_v2_${clean}`,
+      `haraya_notifs_v2_@${clean}`
+    ])
+  );
+}
+
 function getNotifStorageKey() {
-  const user = (sessionStorage.getItem('loggedInUser') || 'guest').trim().toLowerCase();
-  return `haraya_notifs_v2_${user}`;
+  return getNotifStorageKeys()[0];
 }
 
 function getKnownBooksKey() {
@@ -141,28 +153,55 @@ function getCurrentUserSignupRecord() {
 }
 
 function loadRawNotifications() {
-  try {
-    const raw = localStorage.getItem(getNotifStorageKey());
-    if (raw) {
+  const keys = getNotifStorageKeys();
+  const map = new Map();
+
+  keys.forEach((key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {}
-  return [];
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const dedupeKey = String(item.eventId || item.id || `${item.title}_${item.createdAt}`);
+        const prev = map.get(dedupeKey);
+        if (!prev) {
+          map.set(dedupeKey, { ...item });
+        } else {
+          // If marked read in either key, keep read: true
+          map.set(dedupeKey, {
+            ...prev,
+            ...item,
+            read: Boolean(prev.read || item.read)
+          });
+        }
+      });
+    } catch (e) {}
+  });
+
+  return Array.from(map.values());
 }
 
 function saveUserNotifications(list) {
-  try {
-    localStorage.setItem(getNotifStorageKey(), JSON.stringify(list));
-  } catch (e) {}
+  const safeList = Array.isArray(list) ? list : [];
+  getNotifStorageKeys().forEach((key) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(safeList));
+    } catch (e) {}
+  });
 }
 
 function applyUnreadRedDots(list) {
-  const hasUnread = Array.isArray(list) && list.some((n) => n && !n.read);
+  const hasUnread = Array.isArray(list) && list.some((n) => n && n.read !== true);
   const dot = document.getElementById('notif-unread-dot');
   const sideDot = document.getElementById('side-notif-dot');
-  if (dot) dot.style.display = hasUnread ? 'block' : 'none';
-  if (sideDot) sideDot.style.display = hasUnread ? 'inline-block' : 'none';
+  if (dot) {
+    dot.style.setProperty('display', hasUnread ? 'block' : 'none', 'important');
+  }
+  if (sideDot) {
+    sideDot.style.setProperty('display', hasUnread ? 'inline-block' : 'none', 'important');
+  }
 }
 
 window.pushUniqueNotification = function ({
