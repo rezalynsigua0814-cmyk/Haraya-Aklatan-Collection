@@ -5,11 +5,12 @@ const bodyParser = require('body-parser');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { MongoClient } = require('mongodb');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ================= DATABASE PATH & PERSISTENCE SETUP =================
+// ================= DATABASE PATH & CLOUD PERSISTENCE SETUP =================
 const DEFAULT_DB = {
   users: [],
   books: [],
@@ -24,6 +25,8 @@ const DEFAULT_DB = {
   lastResetAt: 0
 };
 
+const DB_KEYS = Object.keys(DEFAULT_DB);
+
 function resolveDbFilePath() {
   const configuredDir =
     process.env.HARAYA_DATA_DIR ||
@@ -35,8 +38,6 @@ function resolveDbFilePath() {
       fs.mkdirSync(configuredDir, { recursive: true });
       const persistentFile = path.join(configuredDir, 'database.json');
       const repoSeedFile = path.join(__dirname, 'database.json');
-
-      // Seed the persistent disk once from the repo's database.json if not yet present
       if (!fs.existsSync(persistentFile) && fs.existsSync(repoSeedFile)) {
         fs.copyFileSync(repoSeedFile, persistentFile);
       }
@@ -45,11 +46,16 @@ function resolveDbFilePath() {
       console.error('Failed to initialize persistent data directory, falling back to local file:', err.message);
     }
   }
-
   return path.join(__dirname, 'database.json');
 }
 
 const DB_FILE = resolveDbFilePath();
+const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
+const MONGODB_DB_NAME = (process.env.MONGODB_DB_NAME || 'haraya_aklatan').trim();
+
+let mongoClient = null;
+let mongoCollection = null;
+let dbCache = null;
 
 app.use(cors());
 app.use(bodyParser.json({ limit: '50mb' }));
@@ -94,7 +100,8 @@ app.get('/api/server-time', (req, res) => {
 
 // ================= DATABASE HELPERS =================
 function normalizeDbShape(parsed) {
-  const safeObj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  const safeObj =
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   return {
     ...DEFAULT_DB,
     ...safeObj,
@@ -118,28 +125,24 @@ function normalizeDbShape(parsed) {
   };
 }
 
-function readDB() {
+function readLocalFileDB() {
   try {
     if (!fs.existsSync(DB_FILE)) {
-      const initial = normalizeDbShape(DEFAULT_DB);
-      writeDB(initial);
-      return initial;
+      return normalizeDbShape(DEFAULT_DB);
     }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     if (!raw || !raw.trim()) {
       return normalizeDbShape(DEFAULT_DB);
     }
-    const parsed = JSON.parse(raw);
-    return normalizeDbShape(parsed);
+    return normalizeDbShape(JSON.parse(raw));
   } catch (err) {
-    console.error('Error reading database.json:', err.message);
+    console.error('Error reading local database.json:', err.message);
     return normalizeDbShape(DEFAULT_DB);
   }
 }
 
-function writeDB(data) {
+function writeLocalFileDB(normalized) {
   try {
-    const normalized = normalizeDbShape(data);
     const dir = path.dirname(DB_FILE);
     fs.mkdirSync(dir, { recursive: true });
     const tempFile = `${DB_FILE}.tmp-${process.pid}-${Date.now()}`;
@@ -147,15 +150,86 @@ function writeDB(data) {
     fs.renameSync(tempFile, DB_FILE);
     return true;
   } catch (err) {
-    console.error('Error writing database.json:', err.message);
+    console.error('Error writing local database.json:', err.message);
     return false;
   }
+}
+
+async function initDatabase() {
+  const localSeed = readLocalFileDB();
+
+  if (!MONGODB_URI) {
+    dbCache = localSeed;
+    console.log('MONGODB_URI not set — using local file storage:', DB_FILE);
+    return;
+  }
+
+  try {
+    mongoClient = new MongoClient(MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000
+    });
+    await mongoClient.connect();
+    const database = mongoClient.db(MONGODB_DB_NAME);
+    mongoCollection = database.collection('haraya_store');
+
+    const docs = await mongoCollection.find({ _id: { $in: DB_KEYS } }).toArray();
+    if (docs.length === 0) {
+      // First-time seed into MongoDB Atlas from local database.json
+      dbCache = localSeed;
+      await writeDB(dbCache);
+      console.log('Connected to MongoDB Atlas and seeded initial database.');
+    } else {
+      const assembled = {};
+      docs.forEach((doc) => {
+        assembled[doc._id] = doc.value;
+      });
+      dbCache = normalizeDbShape(assembled);
+      console.log('Connected to MongoDB Atlas and loaded persisted records.');
+    }
+  } catch (err) {
+    console.error('MongoDB Atlas connection failed, falling back to local file:', err.message);
+    mongoCollection = null;
+    dbCache = localSeed;
+  }
+}
+
+function readDB() {
+  if (!dbCache) {
+    dbCache = readLocalFileDB();
+  }
+  return normalizeDbShape(JSON.parse(JSON.stringify(dbCache)));
+}
+
+async function writeDB(data) {
+  const normalized = normalizeDbShape(data);
+  dbCache = JSON.parse(JSON.stringify(normalized));
+
+  // Always update local file as secondary backup
+  writeLocalFileDB(normalized);
+
+  if (mongoCollection) {
+    try {
+      const ops = DB_KEYS.map((key) => ({
+        replaceOne: {
+          filter: { _id: key },
+          replacement: { _id: key, value: normalized[key], updatedAt: Date.now() },
+          upsert: true
+        }
+      }));
+      await mongoCollection.bulkWrite(ops, { ordered: false });
+      return true;
+    } catch (err) {
+      console.error('Error writing to MongoDB Atlas:', err.message);
+      return false;
+    }
+  }
+  return true;
 }
 
 function normalizeUsername(val) {
   return String(val || '')
     .replace(/^@+/, '')
-    .replace(/_/g, '')
+    .replace(/_/g, ' ')
     .trim()
     .toLowerCase();
 }
@@ -209,7 +283,6 @@ function mergeUserFieldsSafe(existingUser = {}, incomingUser = {}) {
   const cleanExisting = Object.fromEntries(
     Object.entries(existingUser || {}).filter(([k]) => k !== '_recordKey')
   );
-
   const merged = {
     ...cleanExisting,
     ...cleanIncoming
@@ -252,6 +325,7 @@ function mergeUserFieldsSafe(existingUser = {}, incomingUser = {}) {
       ...cleanIncGuard
     };
   }
+
   if (existingUser.minor || incomingUser.minor) {
     const cleanIncMinor = Object.fromEntries(
       Object.entries(incomingUser.minor || {}).filter(
@@ -295,7 +369,9 @@ function getManilaYearMonth(dateObj = new Date()) {
     month: '2-digit'
   }).formatToParts(dateObj);
   const year = parts.find((p) => p.type === 'year')?.value || String(dateObj.getFullYear());
-  const month = parts.find((p) => p.type === 'month')?.value || String(dateObj.getMonth() + 1).padStart(2, '0');
+  const month =
+    parts.find((p) => p.type === 'month')?.value ||
+    String(dateObj.getMonth() + 1).padStart(2, '0');
   return `${year}${month}`;
 }
 
@@ -327,7 +403,6 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
   const candidates = [previousUsername, username, normUsername]
     .map(normalizeUsername)
     .filter(Boolean);
-
   return users.findIndex((u) => {
     if (!u) return false;
     const uId = normalizeCustomerId(u.customerId || u.userId);
@@ -342,7 +417,6 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
 function mergeUsersListSafe(existingUsers = [], incomingUsers = []) {
   const existing = Array.isArray(existingUsers) ? existingUsers : [];
   const incoming = Array.isArray(incomingUsers) ? incomingUsers : [];
-
   return incoming.map((u, i) => {
     if (!u || typeof u !== 'object') return u;
     const matchIdx = findUserIndex(existing, {
@@ -371,7 +445,7 @@ app.get('/api/database', (req, res) => {
   });
 });
 
-app.post('/api/reset-all', (req, res) => {
+app.post('/api/reset-all', async (req, res) => {
   const resetAt = Date.now();
   const freshDb = {
     users: [],
@@ -387,7 +461,7 @@ app.post('/api/reset-all', (req, res) => {
     lastResetAt: resetAt
   };
   paymentSessions.clear();
-  writeDB(freshDb);
+  await writeDB(freshDb);
   res.status(200).json({ success: true, wiped: true, resetAt, db: freshDb });
 });
 
@@ -397,12 +471,11 @@ app.get('/api/users', (req, res) => {
   res.status(200).json(db.users || []);
 });
 
-app.post('/api/signup', (req, res) => {
+app.post('/api/signup', async (req, res) => {
   const payload = { ...(req.body || {}) };
   if (!payload.username && !payload.customerId && !payload.userId) {
     return res.status(400).json({ error: 'Username or Customer ID is required.' });
   }
-
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const serverNow = new Date();
@@ -426,9 +499,7 @@ app.post('/api/signup', (req, res) => {
     };
     users[idx] = savedUser;
   } else {
-    // Always generate the next ascending sequence ID for new sign-ups so prior/deleted IDs are never stolen
     const resolvedCid = generateServerCustomerId(users, serverNow);
-
     savedUser = {
       ...mergeUserFieldsSafe({}, payload),
       customerId: resolvedCid,
@@ -440,7 +511,7 @@ app.post('/api/signup', (req, res) => {
   }
 
   db.users = users;
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({
     success: true,
     user: savedUser,
@@ -449,7 +520,7 @@ app.post('/api/signup', (req, res) => {
   });
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
   const { customerId, userId, username, password } = req.body || {};
   const rawIdentifier = String(customerId || userId || username || '').trim();
   const inputId = normalizeCustomerId(rawIdentifier);
@@ -464,7 +535,6 @@ app.post('/api/login', (req, res) => {
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   let matchedIndex = -1;
-
   const user = users.find((u, i) => {
     if (!u) return false;
     const uId = normalizeCustomerId(u.customerId || u.userId);
@@ -474,7 +544,6 @@ app.post('/api/login', (req, res) => {
       (inputId && uId && uId === inputId) ||
       (inputId && uUserRaw && uUserRaw === inputId) ||
       (inputUserNorm && uUserNorm && uUserNorm === inputUserNorm);
-
     if (matchesIdentifier && u.password === password) {
       matchedIndex = i;
       return true;
@@ -496,7 +565,7 @@ app.post('/api/login', (req, res) => {
   if (!user.customerId && matchedIndex > -1) {
     users[matchedIndex] = { ...user, customerId: ensureCustomerId(user, matchedIndex) };
     db.users = users;
-    writeDB(db);
+    await writeDB(db);
   }
 
   res.status(200).json({
@@ -506,18 +575,18 @@ app.post('/api/login', (req, res) => {
 });
 
 // Sync full user list (array) or upsert single user
-app.post('/api/users', (req, res) => {
+app.post('/api/users', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.users = req.body.length === 0 ? [] : mergeUsersListSafe(db.users, req.body);
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: db.users.length });
   }
 
   const payload = { ...(req.body || {}) };
   if (payload.forceWipe === true) {
     db.users = [];
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: 0 });
   }
 
@@ -525,20 +594,26 @@ app.post('/api/users', (req, res) => {
     customerId: payload.customerId || payload.userId,
     username: payload.username
   });
+
   const cid = ensureCustomerId(payload, idx > -1 ? idx : db.users.length);
   payload.customerId = cid;
   payload.userId = cid;
+
   if (idx > -1) {
     db.users[idx] = mergeUserFieldsSafe(db.users[idx], payload);
   } else {
     db.users.push(mergeUserFieldsSafe({}, payload));
   }
-  writeDB(db);
-  res.status(200).json({ success: true, user: idx > -1 ? db.users[idx] : db.users[db.users.length - 1] });
+
+  await writeDB(db);
+  res.status(200).json({
+    success: true,
+    user: idx > -1 ? db.users[idx] : db.users[db.users.length - 1]
+  });
 });
 
 // Update user password / profile (used by Forgot Password & Settings)
-function handleUserUpdate(req, res) {
+async function handleUserUpdate(req, res) {
   const body = req.body || {};
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
@@ -565,7 +640,7 @@ function handleUserUpdate(req, res) {
 
   users[idx] = updated;
   db.users = users;
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, user: updated });
 }
 
@@ -580,7 +655,7 @@ app.get('/api/wishlist/:customerId', (req, res) => {
   res.status(200).json({ wishlist: list });
 });
 
-app.post('/api/wishlist/toggle', (req, res) => {
+app.post('/api/wishlist/toggle', async (req, res) => {
   const { customerId, userId, bookId } = req.body || {};
   const cid = normalizeCustomerId(customerId || userId);
   const bid = String(bookId || '').trim();
@@ -604,7 +679,7 @@ app.post('/api/wishlist/toggle', (req, res) => {
   }
 
   db.wishlists[cid] = list;
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, added, wishlist: list });
 });
 
@@ -614,12 +689,11 @@ app.get('/api/orders', (req, res) => {
   res.status(200).json(db.orders || []);
 });
 
-app.post('/api/orders', (req, res) => {
+app.post('/api/orders', async (req, res) => {
   const db = readDB();
-
   if (Array.isArray(req.body)) {
     db.orders = req.body;
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: db.orders.length });
   }
 
@@ -630,7 +704,7 @@ app.post('/api/orders', (req, res) => {
 
   if (order.forceWipe === true) {
     db.orders = [];
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: 0 });
   }
 
@@ -663,7 +737,7 @@ app.post('/api/orders', (req, res) => {
   }
 
   db.orders = orders;
-  writeDB(db);
+  await writeDB(db);
   res.status(201).json({ success: true, order });
 });
 
@@ -673,7 +747,7 @@ app.get('/api/books', (req, res) => {
   res.status(200).json(db.books || []);
 });
 
-app.post('/api/books', (req, res) => {
+app.post('/api/books', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.books = req.body.length === 0 ? [] : deduplicateBooksServer(req.body);
@@ -684,7 +758,7 @@ app.post('/api/books', (req, res) => {
       db.books = deduplicateBooksServer([...(db.books || []), req.body]);
     }
   }
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, count: db.books.length });
 });
 
@@ -693,7 +767,7 @@ app.get('/api/catalog', (req, res) => {
   res.status(200).json(db);
 });
 
-app.post('/api/catalog', (req, res) => {
+app.post('/api/catalog', async (req, res) => {
   const db = readDB();
   const incoming = req.body && typeof req.body === 'object' ? req.body : {};
   const isWipe = incoming.forceWipe === true;
@@ -723,7 +797,8 @@ app.post('/api/catalog', (req, res) => {
         : db.wishlists,
     lastResetAt: Number(incoming.lastResetAt) || db.lastResetAt || 0
   };
-  writeDB(merged);
+
+  await writeDB(merged);
   res.status(200).json({ success: true });
 });
 
@@ -732,7 +807,7 @@ app.get('/api/submissions', (req, res) => {
   res.status(200).json(db.submissions || []);
 });
 
-app.post('/api/submissions', (req, res) => {
+app.post('/api/submissions', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.submissions = req.body;
@@ -743,7 +818,7 @@ app.post('/api/submissions', (req, res) => {
       db.submissions = Array.isArray(db.submissions) ? [...db.submissions, req.body] : [req.body];
     }
   }
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, count: db.submissions.length });
 });
 
@@ -753,23 +828,25 @@ app.get('/api/notifications', (req, res) => {
   res.status(200).json(Array.isArray(db.notifications) ? db.notifications : []);
 });
 
-app.post('/api/notifications', (req, res) => {
+app.post('/api/notifications', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.notifications = req.body;
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: db.notifications.length });
   }
+
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
     db.notifications = [];
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: 0 });
   }
+
   const list = Array.isArray(db.notifications) ? db.notifications : [];
   list.push(payload);
   db.notifications = list;
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, count: db.notifications.length, notification: payload });
 });
 
@@ -779,19 +856,21 @@ app.get('/api/incidents', (req, res) => {
   res.status(200).json(Array.isArray(db.incidents) ? db.incidents : []);
 });
 
-app.post('/api/incidents', (req, res) => {
+app.post('/api/incidents', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.incidents = req.body;
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: db.incidents.length });
   }
+
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
     db.incidents = [];
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true, count: 0 });
   }
+
   const list = Array.isArray(db.incidents) ? db.incidents : [];
   const idx = payload.reportId
     ? list.findIndex((r) => r && String(r.reportId) === String(payload.reportId))
@@ -802,7 +881,7 @@ app.post('/api/incidents', (req, res) => {
     list.unshift(payload);
   }
   db.incidents = list;
-  writeDB(db);
+  await writeDB(db);
   res.status(200).json({ success: true, count: db.incidents.length, incident: payload });
 });
 
@@ -815,21 +894,21 @@ app.get('/api/reviews', (req, res) => {
   );
 });
 
-app.post('/api/reviews', (req, res) => {
+app.post('/api/reviews', async (req, res) => {
   const db = readDB();
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
     if (req.body.forceWipe === true) {
       db.reviews = {};
-      writeDB(db);
+      await writeDB(db);
       return res.status(200).json({ success: true, wiped: true });
     }
     if (req.body.reviews && typeof req.body.reviews === 'object' && !Array.isArray(req.body.reviews)) {
       db.reviews = req.body.reviews;
-      writeDB(db);
+      await writeDB(db);
       return res.status(200).json({ success: true });
     }
     db.reviews = req.body;
-    writeDB(db);
+    await writeDB(db);
     return res.status(200).json({ success: true });
   }
   res.status(400).json({ error: 'Invalid reviews payload.' });
@@ -838,7 +917,6 @@ app.post('/api/reviews', (req, res) => {
 // ================= CROSS-DEVICE QR PAYMENT SESSIONS =================
 const paymentSessions = new Map();
 
-// Device A registers a pending QR payment session
 app.post('/api/payment-sessions', (req, res) => {
   const { ref, amount, channel, itemCount } = req.body || {};
   if (!ref) {
@@ -858,7 +936,6 @@ app.post('/api/payment-sessions', (req, res) => {
   res.status(200).json({ success: true, session });
 });
 
-// Device A polls this endpoint to detect CONFIRMED or CANCELLED from Device B
 app.get('/api/payment-sessions/:ref', (req, res) => {
   const ref = req.params.ref;
   const session = paymentSessions.get(ref);
@@ -868,7 +945,6 @@ app.get('/api/payment-sessions/:ref', (req, res) => {
   res.status(200).json(session);
 });
 
-// Device B confirms payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   const ref = req.params.ref;
   const { amount, channel, itemCount } = req.body || {};
@@ -891,7 +967,6 @@ app.post('/api/payment-sessions/:ref/confirm', (req, res) => {
   res.status(200).json({ success: true, session: confirmed });
 });
 
-// Device B cancels payment from frontend/pay.html
 app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
   const ref = req.params.ref;
   const existing = paymentSessions.get(ref) || {
@@ -908,10 +983,12 @@ app.post('/api/payment-sessions/:ref/cancel', (req, res) => {
 });
 
 // ================= START SERVER =================
-app.listen(PORT, '0.0.0.0', () => {
-  const lanIp = getLocalIPv4();
-  console.log('Haraya Aklatan Server running:');
-  console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
-  console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
-  console.log(`  DB File: ${DB_FILE}`);
+initDatabase().then(() => {
+  app.listen(PORT, '0.0.0.0', () => {
+    const lanIp = getLocalIPv4();
+    console.log('Haraya Aklatan Server running:');
+    console.log(`  Local:   http://localhost:${PORT}/main/index.html`);
+    console.log(`  Network: http://${lanIp}:${PORT}/main/index.html`);
+    console.log(`  Storage: ${mongoCollection ? 'MongoDB Atlas (' + MONGODB_DB_NAME + ')' : DB_FILE}`);
+  });
 });
