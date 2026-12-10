@@ -62,15 +62,7 @@ const DEFAULT_PRICING_TIERS = [
   { duration: '90 Days', days: 90, price: 600 }
 ];
 
-const DEFAULT_SHARED_CATEGORIES = [
-  'Classic',
-  'Poetry',
-  'Folklore',
-  'Historical Fiction',
-  'History',
-  'Mystery',
-  'Contemporary'
-];
+const DEFAULT_SHARED_CATEGORIES = [];
 
 // ================= SAFE NON-DESTRUCTIVE SYNC HELPERS =================
 function readLocalJSONArray(key) {
@@ -330,10 +322,10 @@ window.getCategories = function () {
     const raw = localStorage.getItem('haraya_categories');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {}
-  return [...DEFAULT_SHARED_CATEGORIES];
+  return [];
 };
 
 window.saveCategories = async function (categoriesArray) {
