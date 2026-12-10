@@ -2,7 +2,39 @@
 // Handles all 5 Notification Rules (including exact 24h-before rental expiration warning with One-Click Renewal),
 // Annual Account Re-Activation Form, 3-Day Grace Margin Auto-Deletion (customer end),
 // Monthly End-of-Month Payout processing for customer-uploaders,
+// Unread Red Dot indicators (notification icon + notification sidebar),
 // and Notification Dropdown + Full Notification Portal UI.
+
+(function injectNotifRedDotStyles() {
+  if (document.getElementById('haraya-notif-red-dot-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'haraya-notif-red-dot-styles';
+  style.textContent = `
+    #notif-unread-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #e53935;
+      border: 1.5px solid #14100d;
+      box-shadow: 0 0 6px rgba(229, 57, 53, 0.85);
+      pointer-events: none;
+    }
+    #side-notif-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e53935;
+      box-shadow: 0 0 6px rgba(229, 57, 53, 0.85);
+      margin-left: 8px;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+  `;
+  document.head.appendChild(style);
+})();
 
 function getNotifStorageKey() {
   const user = (sessionStorage.getItem('loggedInUser') || 'guest').trim().toLowerCase();
@@ -125,6 +157,14 @@ function saveUserNotifications(list) {
   } catch (e) {}
 }
 
+function applyUnreadRedDots(list) {
+  const hasUnread = Array.isArray(list) && list.some((n) => n && !n.read);
+  const dot = document.getElementById('notif-unread-dot');
+  const sideDot = document.getElementById('side-notif-dot');
+  if (dot) dot.style.display = hasUnread ? 'block' : 'none';
+  if (sideDot) sideDot.style.display = hasUnread ? 'inline-block' : 'none';
+}
+
 window.pushUniqueNotification = function ({
   eventId,
   title,
@@ -150,6 +190,7 @@ window.pushUniqueNotification = function ({
     bookId: bookId
   });
   saveUserNotifications(list);
+  applyUnreadRedDots(list);
   return true;
 };
 
@@ -902,18 +943,14 @@ window.getUserNotifications = function () {
 
 window.updateNotifBadge = function () {
   const list = window.getUserNotifications();
-  const hasUnread = list.some((n) => !n.read);
-  const dot = document.getElementById('notif-unread-dot');
-  const sideDot = document.getElementById('side-notif-dot');
-  if (dot) dot.style.display = hasUnread ? 'block' : 'none';
-  if (sideDot) sideDot.style.display = hasUnread ? 'inline-block' : 'none';
+  applyUnreadRedDots(list);
 };
 
 window.markAllNotificationsRead = function (event) {
   if (event) event.stopPropagation();
   const list = loadRawNotifications().map((n) => ({ ...n, read: true }));
   saveUserNotifications(list);
-  window.updateNotifBadge();
+  applyUnreadRedDots(list);
   const drop = document.getElementById('notif-dropdown');
   if (drop && drop.classList.contains('open')) {
     renderNotifDropdownContent();
@@ -932,7 +969,7 @@ window.handleNotificationClick = function (notifId) {
     String(n.id) === String(notifId) ? { ...n, read: true } : n
   );
   saveUserNotifications(updated);
-  window.updateNotifBadge();
+  applyUnreadRedDots(updated);
 
   const drop = document.getElementById('notif-dropdown');
   if (drop) drop.classList.remove('open');
@@ -1016,6 +1053,7 @@ window.renderNotificationPortal = function () {
   if (!container) return;
   const notifs = window.getUserNotifications();
   const unreadCount = notifs.filter((n) => !n.read).length;
+  applyUnreadRedDots(notifs);
 
   container.innerHTML = `
     <div class="section-header-row" style="margin-top: 8px;">
@@ -1061,3 +1099,17 @@ window.renderNotificationPortal = function () {
         </div>`}
   `;
 };
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.updateNotifBadge();
+});
+
+window.addEventListener('storage', (e) => {
+  if (e && e.key && String(e.key).startsWith('haraya_notifs_v2_')) {
+    window.updateNotifBadge();
+  }
+});
+
+window.addEventListener('harayaDataSynced', () => {
+  window.updateNotifBadge();
+});
