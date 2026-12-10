@@ -1043,8 +1043,10 @@ window.addInlineCategory = async function (groupId) {
     const spanEl = document.createElement('span');
     spanEl.textContent = val;
 
-    labelEl.appendChild(cbEl);
+   labelEl.appendChild(cbEl);
     labelEl.appendChild(spanEl);
+    const emptyMsg = groupEl.querySelector('.genre-empty-msg');
+    if (emptyMsg) emptyMsg.remove();
     groupEl.appendChild(labelEl);
     matchedCb = cbEl;
   } else {
@@ -1165,7 +1167,7 @@ window.submitEditedBook = async function (event, cleanId) {
   const title = document.getElementById('edit-book-title').value.trim();
   const author = document.getElementById('edit-book-author').value.trim();
   const chosenGenres = getSelectedGenresFromGroup('edit-book-genre-group');
-  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Classic'];
+  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Uncategorized'];
   const genre = genreList.join(', ');
   const published = document.getElementById('edit-book-published').value.trim() || 'N/A';
   const mature = document.getElementById('edit-book-mature').value === 'true';
@@ -1355,7 +1357,7 @@ window.submitNewUploadedBook = async function (event) {
   const title = document.getElementById('new-book-title').value.trim();
   const author = document.getElementById('new-book-author').value.trim();
   const chosenGenres = getSelectedGenresFromGroup('new-book-genre-group');
-  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Classic'];
+  const genreList = chosenGenres.length > 0 ? chosenGenres : ['Uncategorized'];
   const genre = genreList.join(', ');
   const published = document.getElementById('new-book-published').value.trim() || 'N/A';
   const mature = document.getElementById('new-book-mature').value === 'true';
