@@ -210,6 +210,7 @@ const ORDER_STATE = {
       font-size: 0.7rem;
       color: var(--text-muted);
       margin-top: 2px;
+      line-height: 1.35;
       white-space: nowrap;
     }
   `;
@@ -1322,7 +1323,7 @@ window.renderOrdersSection = function () {
                             <span class="price-text-cream">₱${Number(o.totalAmount).toFixed(2)}</span>
                             ${
                               o.isCustomerUploaded
-                                ? `<div class="order-split-sub">Dev (10%): ₱${Number(o.websiteRevenue).toFixed(2)} • Payout (90%): ₱${Number(o.uploaderPayout).toFixed(2)}</div>`
+                                ? `<div class="order-split-sub">Dev (10%): ₱${Number(o.websiteRevenue).toFixed(2)}<br>Payout (90%): ₱${Number(o.uploaderPayout).toFixed(2)}</div>`
                                 : ''
                             }
                           </td>
