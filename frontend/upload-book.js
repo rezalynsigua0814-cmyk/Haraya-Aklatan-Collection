@@ -1,10 +1,12 @@
 // frontend/upload-book.js
 // Customer Book Upload Portal with line-by-line .txt chapter parsing, 2-row stacked layout,
 // clickable submitted books modal viewer, warm brown glass theme,
+// inline + Category creation (maps to existing system genres if matched, or creates new ones),
 // live cover preview, automatic image compression, and localStorage/API sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
+  const CUSTOM_CATEGORIES_FALLBACK_KEY = 'haraya_custom_categories_v1';
   const FALLBACK_COVER =
     'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400';
 
@@ -79,6 +81,34 @@
     } catch (e) {
       return [];
     }
+  }
+
+  function normalizeCategoryText(str) {
+    return String(str || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function readLocalFallbackCategories() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CATEGORIES_FALLBACK_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalFallbackCategory(categoryName) {
+    const clean = normalizeCategoryText(categoryName);
+    if (!clean) return;
+    try {
+      const existing = readLocalFallbackCategories();
+      if (!existing.some((c) => normalizeCategoryText(c).toLowerCase() === clean.toLowerCase())) {
+        existing.push(clean);
+        localStorage.setItem(CUSTOM_CATEGORIES_FALLBACK_KEY, JSON.stringify(existing));
+      }
+    } catch (e) {}
   }
 
   // Splits .txt content line-by-line so each non-empty line is a chapter row
@@ -333,6 +363,43 @@
         font-size: 0.76rem;
         font-weight: 600;
         color: #dfc6a9;
+      }
+      .upload-genre-label-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .upload-inline-cat-btn {
+        padding: 3px 9px;
+        font-size: 0.71rem;
+        font-weight: 700;
+        font-family: 'Montserrat', sans-serif;
+        border-radius: 5px;
+        border: 1px solid var(--border-brown, #8c6239);
+        background: rgba(48, 34, 24, 0.9);
+        color: var(--text-cream, #f5f2eb);
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .upload-inline-cat-btn:hover {
+        border-color: var(--accent-primary, #f5f2eb);
+        background: rgba(92, 64, 51, 0.95);
+      }
+      .upload-inline-cat-wrap {
+        display: none;
+        margin-top: 6px;
+        gap: 6px;
+        align-items: center;
+      }
+      .upload-inline-cat-wrap.open {
+        display: flex;
+      }
+      .upload-inline-cat-msg {
+        font-size: 0.73rem;
+        margin-top: 4px;
+        min-height: 14px;
+        line-height: 1.35;
       }
       .upload-field input,
       .upload-field select,
@@ -615,25 +682,130 @@
 
   function getAvailableUploadGenres() {
     const dbCats = typeof getCategories === 'function' ? getCategories() : [];
+    const fallbackCats = readLocalFallbackCategories();
     const catalog = typeof getCatalog === 'function' ? getCatalog() : [];
     const bookGenres = (Array.isArray(catalog) ? catalog : [])
-      .map((b) => b && (b.genre || b.category))
+      .flatMap((b) => {
+        if (!b) return [];
+        const out = [];
+        if (Array.isArray(b.genres)) out.push(...b.genres);
+        if (typeof b.genre === 'string') out.push(...b.genre.split(','));
+        if (typeof b.category === 'string') out.push(...b.category.split(','));
+        return out;
+      })
       .filter(Boolean);
 
-    return Array.from(
-      new Set([
-        'Classic',
-        'Poetry',
-        'Folklore',
-        'Historical Fiction',
-        'History',
-        'Mystery',
-        'Contemporary',
-        ...dbCats,
-        ...bookGenres
-      ])
-    );
+    const merged = [];
+    const seen = new Set();
+    [
+      'Classic',
+      'Poetry',
+      'Folklore',
+      'Historical Fiction',
+      'History',
+      'Mystery',
+      'Contemporary',
+      ...(Array.isArray(dbCats) ? dbCats : []),
+      ...fallbackCats,
+      ...bookGenres
+    ].forEach((g) => {
+      const clean = normalizeCategoryText(g);
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(clean);
+      }
+    });
+
+    return merged;
   }
+
+  function findMatchingSystemGenre(inputGenre, genresList) {
+    const clean = normalizeCategoryText(inputGenre);
+    if (!clean) return null;
+    const list = Array.isArray(genresList) ? genresList : getAvailableUploadGenres();
+    return list.find((g) => normalizeCategoryText(g).toLowerCase() === clean.toLowerCase()) || null;
+  }
+
+  window.toggleCustomerCategoryInput = function (forceState) {
+    const wrap = document.getElementById('cust-inline-cat-wrap');
+    const inp = document.getElementById('cust-inline-cat-input');
+    const msg = document.getElementById('cust-inline-cat-msg');
+    if (!wrap) return;
+    const isVisible = wrap.classList.contains('open');
+    const nextVisible = typeof forceState === 'boolean' ? forceState : !isVisible;
+    wrap.classList.toggle('open', nextVisible);
+    if (msg) msg.textContent = '';
+    if (nextVisible && inp) {
+      inp.value = '';
+      inp.focus();
+    }
+  };
+
+  window.addCustomerUploadCategory = function () {
+    const selectEl = document.getElementById('cust-upload-genre');
+    const inp = document.getElementById('cust-inline-cat-input');
+    const msg = document.getElementById('cust-inline-cat-msg');
+    if (!selectEl || !inp) return;
+
+    const rawVal = normalizeCategoryText(inp.value);
+    if (!rawVal) {
+      if (msg) {
+        msg.style.color = '#ffb3b0';
+        msg.textContent = 'Please enter a genre or category name.';
+      }
+      inp.focus();
+      return;
+    }
+
+    const systemGenres = getAvailableUploadGenres();
+    const matchedSystemGenre = findMatchingSystemGenre(rawVal, systemGenres);
+
+    if (matchedSystemGenre) {
+      // Falls into the existing system genre
+      let matchedOpt = Array.from(selectEl.options).find(
+        (opt) => normalizeCategoryText(opt.value).toLowerCase() === matchedSystemGenre.toLowerCase()
+      );
+      if (!matchedOpt) {
+        matchedOpt = document.createElement('option');
+        matchedOpt.value = matchedSystemGenre;
+        matchedOpt.textContent = matchedSystemGenre;
+        selectEl.appendChild(matchedOpt);
+      }
+      selectEl.value = matchedOpt.value;
+      writeUploadDraft({ genre: matchedOpt.value });
+      window.toggleCustomerCategoryInput(false);
+      if (msg) {
+        msg.style.color = '#f7c38a';
+        msg.textContent = `Matched existing system category "${matchedSystemGenre}" and selected it.`;
+      }
+      return;
+    }
+
+    // Does not exist in system -> create a new category
+    if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
+      const currentCats = getCategories();
+      if (!currentCats.some((c) => normalizeCategoryText(c).toLowerCase() === rawVal.toLowerCase())) {
+        currentCats.push(rawVal);
+        Promise.resolve(saveCategories(currentCats)).catch(() => {});
+      }
+    }
+    saveLocalFallbackCategory(rawVal);
+
+    const newOpt = document.createElement('option');
+    newOpt.value = rawVal;
+    newOpt.textContent = rawVal;
+    selectEl.appendChild(newOpt);
+    selectEl.value = rawVal;
+
+    writeUploadDraft({ genre: rawVal });
+    window.toggleCustomerCategoryInput(false);
+    if (msg) {
+      msg.style.color = '#9be894';
+      msg.textContent = `New category "${rawVal}" created and selected.`;
+    }
+  };
 
   function compressBookCoverImage(file) {
     return new Promise((resolve) => {
@@ -830,7 +1002,22 @@
     const draft = readUploadDraft();
     const title = (document.getElementById('cust-upload-title')?.value || '').trim();
     const author = (document.getElementById('cust-upload-author')?.value || '').trim();
-    const genre = (document.getElementById('cust-upload-genre')?.value || 'Classic').trim();
+    const rawGenre = normalizeCategoryText(document.getElementById('cust-upload-genre')?.value || 'Classic');
+    const systemGenres = getAvailableUploadGenres();
+    const matchedSystemGenre = findMatchingSystemGenre(rawGenre, systemGenres);
+    const genre = matchedSystemGenre || rawGenre || 'Classic';
+
+    if (!matchedSystemGenre && genre) {
+      if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
+        const currentCats = getCategories();
+        if (!currentCats.some((c) => normalizeCategoryText(c).toLowerCase() === genre.toLowerCase())) {
+          currentCats.push(genre);
+          Promise.resolve(saveCategories(currentCats)).catch(() => {});
+        }
+      }
+      saveLocalFallbackCategory(genre);
+    }
+
     const published = (document.getElementById('cust-upload-year')?.value || '').trim() || 'N/A';
     const mature = document.getElementById('cust-upload-mature')?.value === 'true';
     const desc = (document.getElementById('cust-upload-desc')?.value || '').trim();
@@ -985,12 +1172,18 @@
     }
 
     const genres = getAvailableUploadGenres();
+    const cleanDraftGenre = normalizeCategoryText(draft.genre);
+    if (cleanDraftGenre && !findMatchingSystemGenre(cleanDraftGenre, genres)) {
+      genres.push(cleanDraftGenre);
+    }
+
     const mySubs = getMyBookSubmissions();
     const pendingCount = mySubs.filter(
       (s) => String(s.status || 'Pending').toLowerCase() === 'pending'
     ).length;
 
-    const selectedGenre = draft.genre || genres[0] || 'Classic';
+    const selectedGenre =
+      findMatchingSystemGenre(cleanDraftGenre, genres) || cleanDraftGenre || genres[0] || 'Classic';
     const selectedMature = draft.mature === 'true';
     const previewCoverSrc = uploadedCoverDataUrl || draft.coverDataUrl || FALLBACK_COVER;
     const activeTxtName = uploadedTxtFileName || draft.txtFileName || '';
@@ -1100,7 +1293,10 @@
 
             <div class="upload-form-row">
               <div class="upload-field">
-                <label for="cust-upload-genre">Genre / Category *</label>
+                <div class="upload-genre-label-row">
+                  <label for="cust-upload-genre" style="margin: 0;">Genre / Category *</label>
+                  <button type="button" class="upload-inline-cat-btn" onclick="toggleCustomerCategoryInput()">+ Category</button>
+                </div>
                 <select id="cust-upload-genre" required>
                   ${genres
                     .map(
@@ -1109,6 +1305,12 @@
                     )
                     .join('')}
                 </select>
+                <div id="cust-inline-cat-wrap" class="upload-inline-cat-wrap">
+                  <input type="text" id="cust-inline-cat-input" placeholder="Enter genre (e.g., Sci-Fi, Biography)" style="flex: 1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomerUploadCategory(); }">
+                  <button type="button" class="upload-inline-cat-btn" onclick="addCustomerUploadCategory()">Add</button>
+                  <button type="button" class="upload-inline-cat-btn" onclick="toggleCustomerCategoryInput(false)">Cancel</button>
+                </div>
+                <div id="cust-inline-cat-msg" class="upload-inline-cat-msg"></div>
               </div>
               <div class="upload-field">
                 <label for="cust-upload-year">Published Year</label>
