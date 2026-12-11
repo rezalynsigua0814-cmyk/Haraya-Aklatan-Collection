@@ -333,6 +333,7 @@
       (o) => o && typeof o === 'object'
     );
     const candidates = [
+      book.published,
       book.publishedYear,
       book.published_year,
       book.yearPublished,
@@ -345,6 +346,7 @@
       book.copyrightYear,
       book.datePublished,
       ...nestedObjs.flatMap((n) => [
+        n.published,
         n.publishedYear,
         n.published_year,
         n.yearPublished,
@@ -358,7 +360,7 @@
     for (const c of candidates) {
       if (c === undefined || c === null) continue;
       const str = String(c).trim();
-      if (!str) continue;
+      if (!str || /^n\/a$/i.test(str)) continue;
       const yrMatch = str.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
       if (yrMatch) return yrMatch[1];
       return str;
@@ -501,17 +503,18 @@
     };
   }
 
-  // 1. Book Collection -> books.csv (only Available books; no Author_ID, no Duration column, no 3 Days; price for every duration)
+  // 1. Book Collection -> books.csv (uses live synced catalog; only Available books)
   function buildBooksCSVData() {
-    const booksRaw = safeParseJSON('haraya_catalog_data', null);
-    const booksAlt = safeParseJSON('haraya_books', []);
-    const books = (
-      Array.isArray(booksRaw) && booksRaw.length
-        ? booksRaw
-        : Array.isArray(booksAlt)
-          ? booksAlt
-          : []
-    ).filter((b) => b && b.available !== false && !b.logicallyDeleted);
+    const liveBooks =
+      typeof window.getAllBackendBooks === 'function'
+        ? window.getAllBackendBooks()
+        : typeof window.getCatalog === 'function'
+          ? window.getCatalog()
+          : safeParseJSON('haraya_catalog_data', null) || safeParseJSON('haraya_books', []);
+
+    const books = (Array.isArray(liveBooks) ? liveBooks : []).filter(
+      (b) => b && b.available !== false && !b.logicallyDeleted
+    );
 
     const bookEntries = books.map((b) => ({
       book: b,
@@ -556,7 +559,7 @@
         b.author || b.authorName || '',
         pubYear,
         ...perDurationCells,
-        b.targetAudience || b.ageRating || 'ALL AGE'
+        b.mature ? '18+' : (b.targetAudience || b.ageRating || 'ALL AGE')
       ];
     });
 
@@ -620,6 +623,7 @@
 
   function collectAllFeedbackRecords() {
     const fnNames = [
+      'getAllCustomerBookFeedback',
       'getAllBookFeedback',
       'getAllSystemFeedback',
       'getAllFeedback',
@@ -637,14 +641,14 @@
       }
     }
 
-    const booksRaw = safeParseJSON('haraya_catalog_data', null);
-    const booksAlt = safeParseJSON('haraya_books', []);
-    const books =
-      Array.isArray(booksRaw) && booksRaw.length
-        ? booksRaw
-        : Array.isArray(booksAlt)
-          ? booksAlt
-          : [];
+    const liveBooks =
+      typeof window.getAllBackendBooks === 'function'
+        ? window.getAllBackendBooks()
+        : typeof window.getCatalog === 'function'
+          ? window.getCatalog()
+          : safeParseJSON('haraya_catalog_data', null) || safeParseJSON('haraya_books', []);
+    const books = Array.isArray(liveBooks) ? liveBooks : [];
+
     const titleByBookId = new Map();
     books.forEach((b) => {
       const bid = String(b.bookId || b.id || '').trim();
@@ -683,6 +687,7 @@
     }
 
     const staticKeys = [
+      'haraya_book_reviews_v1',
       'haraya_book_feedback',
       'haraya_book_reviews',
       'haraya_feedback',
@@ -748,9 +753,10 @@
 
     const rows = reviews.map((r) => {
       const bookTitle = r.bookTitle || r.book || r.bookId || '';
-      const bookSub = r.bookId && r.bookTitle && String(r.bookId) !== String(r.bookTitle)
-        ? `${r.bookTitle} (${r.bookId})`
-        : bookTitle;
+      const bookSub =
+        r.bookId && r.bookTitle && String(r.bookId) !== String(r.bookTitle)
+          ? `${r.bookTitle} (${r.bookId})`
+          : bookTitle;
 
       const customerName = r.customerName || r.fullName || r.customer || '';
       const rawUsername = r.username || r.userName || r.handle || '';
@@ -768,7 +774,7 @@
 
       let moderationLabel = r.moderation || r.moderationStatus || r.status || '';
       if (!moderationLabel) {
-        if (r.removed || r.isRemoved) moderationLabel = 'Removed';
+        if (r.removedByDev || r.deletedByCustomer || r.removed || r.isRemoved) moderationLabel = 'Removed';
         else if (r.flagged || r.isFlagged) moderationLabel = 'Flagged';
         else moderationLabel = 'Visible';
       }
@@ -793,7 +799,7 @@
     const incidents =
       typeof window.getAllIncidentReports === 'function'
         ? window.getAllIncidentReports()
-        : safeParseJSON('haraya_incident_reports', []);
+        : safeParseJSON('haraya_incident_reports_v1', []);
 
     const headers = [
       'Report_ID',
@@ -815,32 +821,28 @@
       inc.category || '',
       inc.subject || '',
       inc.description || inc.details || '',
-      formatDateTimeShort(inc.date || inc.createdAt || ''),
+      formatDateTimeShort(inc.submittedAt || inc.date || inc.createdAt || ''),
       inc.status || 'Open'
     ]);
 
     return { label: 'Report CSV', filename: 'incident-reports.csv', headers, rows };
   }
 
-  // 5. Author Directory -> authors.csv (only Author_ID, Author_Name, Number_of_Books)
+  // 5. Author Directory -> authors.csv (uses live synced authors & books)
   function buildAuthorsCSVData() {
-    const authorsRaw = safeParseJSON('haraya_authors', null);
-    const authorsAlt = safeParseJSON('haraya_authors_data', []);
-    const booksRaw = safeParseJSON('haraya_catalog_data', null);
-    const booksAlt = safeParseJSON('haraya_books', []);
-    const books =
-      Array.isArray(booksRaw) && booksRaw.length
-        ? booksRaw
-        : Array.isArray(booksAlt)
-          ? booksAlt
-          : [];
+    const liveBooks =
+      typeof window.getAllBackendBooks === 'function'
+        ? window.getAllBackendBooks()
+        : typeof window.getCatalog === 'function'
+          ? window.getCatalog()
+          : safeParseJSON('haraya_catalog_data', null) || safeParseJSON('haraya_books', []);
+    const books = Array.isArray(liveBooks) ? liveBooks : [];
 
-    const list =
-      Array.isArray(authorsRaw) && authorsRaw.length
-        ? authorsRaw
-        : Array.isArray(authorsAlt)
-          ? authorsAlt
-          : [];
+    const liveAuthors =
+      typeof window.getAllSystemAuthors === 'function'
+        ? window.getAllSystemAuthors()
+        : safeParseJSON('haraya_authors_data', null) || safeParseJSON('haraya_authors', []);
+    const list = Array.isArray(liveAuthors) ? liveAuthors : [];
 
     const headers = [
       'Author_ID',
@@ -850,18 +852,18 @@
 
     const rows = list.map((a) => {
       const aid = a.authorId || a.id || '';
-      const name = a.name || a.authorName || '';
+      const name = a.name || a.fullName || a.authorName || '';
+      const count = Array.isArray(a.books)
+        ? a.books.length
+        : books.filter((b) => {
+            if (aid && b.authorId && String(b.authorId) === String(aid)) return true;
+            return (
+              name &&
+              String(b.author || '').trim().toLowerCase() === String(name).trim().toLowerCase()
+            );
+          }).length;
 
-      const count = books.filter((b) => {
-        if (aid && b.authorId && String(b.authorId) === String(aid)) return true;
-        return name && String(b.author || '').trim().toLowerCase() === String(name).trim().toLowerCase();
-      }).length;
-
-      return [
-        aid,
-        name,
-        count
-      ];
+      return [aid, name, count];
     });
 
     return { filename: 'authors.csv', label: 'Author CSV', headers, rows };
@@ -981,12 +983,14 @@
     const totalRevenue = devBookRevenue + custBookDevShare;
     const uploaderPayouts = orders.reduce((s, o) => s + (parseNumericAmount(o.uploaderPayout) || 0), 0);
 
-    const pendingSubs = typeof window.getPendingBookSubmissionsCount === 'function'
-      ? window.getPendingBookSubmissionsCount()
-      : 0;
-    const openIncidents = typeof window.getOpenIncidentReportsCount === 'function'
-      ? window.getOpenIncidentReportsCount()
-      : 0;
+    const pendingSubs =
+      typeof window.getPendingBookSubmissionsCount === 'function'
+        ? window.getPendingBookSubmissionsCount()
+        : 0;
+    const openIncidents =
+      typeof window.getOpenIncidentReportsCount === 'function'
+        ? window.getOpenIncidentReportsCount()
+        : 0;
 
     const titleMap = new Map();
     orders.forEach((o) => {
