@@ -33,7 +33,9 @@
       --status-err: #d9534f;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -47,7 +49,7 @@
       margin: 0;
       padding: 0 !important;
       display: block !important;
-      overflow-x: hidden;
+      overflow-x: clip;
       background-image: url('../shared/dashboard-bg.jpg');
       background-size: cover;
       background-position: center;
@@ -144,16 +146,7 @@
       display: grid;
       grid-template-columns: 240px minmax(0, 1fr);
       min-height: calc(100vh - 78px);
-      align-items: stretch;
-    }
-
-    @media (max-width: 900px) {
-      .dev-layout {
-        grid-template-columns: 1fr;
-      }
-      .dev-sidebar {
-        width: 100% !important;
-      }
+      align-items: start;
     }
 
     .dev-sidebar {
@@ -164,6 +157,23 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      position: sticky;
+      top: 78px;
+      height: calc(100vh - 78px);
+      overflow-y: auto;
+      align-self: start;
+    }
+
+    @media (max-width: 900px) {
+      .dev-layout {
+        grid-template-columns: 1fr;
+      }
+      .dev-sidebar {
+        width: 100% !important;
+        position: static;
+        height: auto;
+        overflow-y: visible;
+      }
     }
 
     .dev-nav-item {
@@ -667,7 +677,7 @@
         };
         if (statusEl) {
           statusEl.style.color = '#7ee276';
-          statusEl.textContent = `file.nameloaded({chapters.length} chapter${chapters.length === 1 ? '' : 's'})`;
+          statusEl.textContent = `${file.name} loaded (${chapters.length} chapter${chapters.length === 1 ? '' : 's'})`;
         }
       };
       reader.readAsText(file);
@@ -767,5 +777,4 @@
   </script>
 </body>
 </html>
-
-
+* **Fixed sticky sidebar + `overflow-x`:** Switched `body.dev-mode` to `overflow-x: clip` (since `overflow-x: hidden` can break `position: sticky` in browsers) and made `.dev-sidebar` sticky at `top: 78px` with `height: calc(100vh - 78px)` on desktop[cite: 95, 97, 98].
