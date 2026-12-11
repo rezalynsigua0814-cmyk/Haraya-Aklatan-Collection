@@ -1186,13 +1186,45 @@ var selectedTierIndex = 0;
     window.openBookChaptersOnlyView();
   };
 
-  window.openBookChaptersOnlyView = function () {
+  window.openBookChaptersOnlyView = async function () {
     const leftPanel = document.querySelector('#book-split-modal .book-split-left');
     if (!leftPanel || !activeModalBook) return;
 
     const b = activeModalBook;
     const bookTitle = b.title || 'Untitled Book';
-    const chapters = getChaptersForBook(b);
+    let chapters = getChaptersForBook(b);
+
+    // Fetch full chapters on demand from server if not yet loaded on this lightweight catalog record
+    if (
+      chapters.length === 0 &&
+      !b._chaptersFetched &&
+      typeof window.fetchBookChapters === 'function'
+    ) {
+      leftPanel.innerHTML = `
+        <div class="book-detail-scroll">
+          <div class="receipt-top-bar">
+            <button type="button" class="receipt-back-btn" onclick="renderBookModalContent()">← Back to Book Details</button>
+            <span class="receipt-step-tag">LOADING CHAPTERS...</span>
+          </div>
+          <h2 class="receipt-heading">${escapeReviewHTML(bookTitle)}</h2>
+          <p class="receipt-subtext">Fetching chapters from server...</p>
+        </div>
+      `;
+      syncBookNavArrowsVisibility();
+
+      const fetched = await window.fetchBookChapters(b.bookId || b.id);
+      b._chaptersFetched = true;
+      if (fetched) {
+        if (Array.isArray(fetched.chapters) && fetched.chapters.length > 0) {
+          b.chapters = fetched.chapters;
+        }
+        if (fetched.txtContent) {
+          b.txtContent = fetched.txtContent;
+        }
+      }
+      if (!activeModalBook || activeModalBook !== b) return;
+      chapters = getChaptersForBook(b);
+    }
 
     if (activeChapterReaderIndex !== null && chapters[activeChapterReaderIndex]) {
       const ch = chapters[activeChapterReaderIndex];
