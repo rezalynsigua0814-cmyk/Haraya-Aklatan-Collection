@@ -2,7 +2,7 @@
 // Manages the Book Collection section: unique ascending Book IDs, newest-to-oldest display,
 // Author ID below Author Name, multi-genre checkboxes, inline + Category creation,
 // Available / Unavailable status control, submission status sync,
-// and automatic Authors Directory sync/pruning.
+// single-book server upserts for 250+ books, and automatic Authors Directory sync/pruning.
 
 let bookSearchQuery = '';
 let selectedGenreFilter = 'ALL';
@@ -26,16 +26,6 @@ const DEFAULT_TIERS_LIST = [
   { duration: '90 Days', days: 90, price: 600 }
 ];
 
-const DEFAULT_FRONTEND_CATEGORIES = [
-  'Classic',
-  'Poetry',
-  'Folklore',
-  'Historical Fiction',
-  'History',
-  'Mystery',
-  'Contemporary'
-];
-
 const DEFAULT_BACKEND_BOOKS = [];
 
 (function injectBackendBooksTableStyles() {
@@ -49,6 +39,7 @@ const DEFAULT_BACKEND_BOOKS = [];
     .books-panel-wide .dev-toolbar-actions { gap: 8px; }
     .books-panel-wide .dev-toolbar-actions .dev-select,
     .books-panel-wide .dev-toolbar-actions .dev-btn { padding: 7px 10px; font-size: 0.78rem; }
+
     .dev-table.books-collection-table { width: 100%; table-layout: auto; border-collapse: collapse; }
     .dev-table.books-collection-table th {
       text-align: center !important;
@@ -59,20 +50,32 @@ const DEFAULT_BACKEND_BOOKS = [];
       font-size: 0.7rem;
     }
     .dev-table.books-collection-table td { padding: 10px 6px; vertical-align: middle; font-size: 0.82rem; }
-    .books-collection-table th.col-book-id, .books-collection-table td.col-book-id { width: 8.5%; min-width: 96px; white-space: nowrap; text-align: center; }
-    .books-collection-table th.col-book-title, .books-collection-table td.col-book-title { width: 22.5%; min-width: 210px; }
-    .books-collection-table th.col-book-genre, .books-collection-table td.col-book-genre { width: 10.5%; min-width: 92px; text-align: center; }
-    .books-collection-table th.col-book-author, .books-collection-table td.col-book-author { width: 13%; min-width: 122px; text-align: center; }
+
+    .books-collection-table th.col-book-id,
+    .books-collection-table td.col-book-id { width: 8.5%; min-width: 96px; white-space: nowrap; text-align: center; }
+    .books-collection-table th.col-book-title,
+    .books-collection-table td.col-book-title { width: 22.5%; min-width: 210px; }
+    .books-collection-table th.col-book-genre,
+    .books-collection-table td.col-book-genre { width: 10.5%; min-width: 92px; text-align: center; }
+    .books-collection-table th.col-book-author,
+    .books-collection-table td.col-book-author { width: 13%; min-width: 122px; text-align: center; }
     .book-author-name { color: var(--text-cream); font-weight: 600; line-height: 1.3; }
     .book-author-id { font-family: monospace; font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
-    .books-collection-table th.col-book-year, .books-collection-table td.col-book-year { width: 8%; min-width: 72px; text-align: center; white-space: nowrap; }
-    .books-collection-table th.col-book-price, .books-collection-table td.col-book-price { width: 13.5%; min-width: 142px; white-space: nowrap; text-align: center; }
-    .books-collection-table th.col-book-audience, .books-collection-table td.col-book-audience { width: 10%; min-width: 104px; white-space: nowrap; text-align: center; }
-    .books-collection-table th.col-book-status, .books-collection-table td.col-book-status { width: 11.5%; min-width: 132px; white-space: nowrap; text-align: center; }
-    .books-collection-table th.col-book-edit, .books-collection-table td.col-book-edit { width: 2.5%; min-width: 40px; text-align: center; }
+    .books-collection-table th.col-book-year,
+    .books-collection-table td.col-book-year { width: 8%; min-width: 72px; text-align: center; white-space: nowrap; }
+    .books-collection-table th.col-book-price,
+    .books-collection-table td.col-book-price { width: 13.5%; min-width: 142px; white-space: nowrap; text-align: center; }
+    .books-collection-table th.col-book-audience,
+    .books-collection-table td.col-book-audience { width: 10%; min-width: 104px; white-space: nowrap; text-align: center; }
+    .books-collection-table th.col-book-status,
+    .books-collection-table td.col-book-status { width: 11.5%; min-width: 132px; white-space: nowrap; text-align: center; }
+    .books-collection-table th.col-book-edit,
+    .books-collection-table td.col-book-edit { width: 2.5%; min-width: 40px; text-align: center; }
+
     .book-title-cell-wrap { display: flex; align-items: center; gap: 12px; text-align: left; }
     .book-title-cell-text { font-weight: 700; color: var(--text-cream); line-height: 1.35; word-break: break-word; }
     .price-tier-select-compact { padding: 4px 5px !important; font-size: 0.74rem !important; }
+
     .inline-status-select {
       font-family: 'Montserrat', sans-serif;
       font-size: 0.71rem;
@@ -89,6 +92,7 @@ const DEFAULT_BACKEND_BOOKS = [];
     .inline-status-select.ok { background: rgba(24, 42, 22, 0.92); border: 1px solid var(--status-ok); color: #7ee276; }
     .inline-status-select.err { background: rgba(54, 20, 20, 0.92); border: 1px solid var(--status-err); color: #ff9c99; }
     .inline-status-select option { background: #14100d; color: #f5f2eb; font-weight: 600; text-transform: none; }
+
     .book-edit-icon-btn {
       width: 32px; height: 32px; border-radius: 6px;
       background: rgba(38, 29, 23, 0.95); border: 1px solid var(--border-brown); color: var(--text-cream);
@@ -129,6 +133,7 @@ const DEFAULT_BACKEND_BOOKS = [];
       max-width: 100%;
       box-sizing: border-box;
     }
+
     .genre-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -157,6 +162,7 @@ const DEFAULT_BACKEND_BOOKS = [];
       cursor: pointer;
       flex-shrink: 0;
     }
+
     @media (max-width: 680px) {
       .book-modal-wide-form .dev-form-grid,
       .book-media-split-grid,
@@ -187,7 +193,6 @@ function escapeBookAttr(str) {
 function fallbackParseChaptersFromTxt(rawText, fallbackTitle = 'Book') {
   const normalized = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
   if (!normalized) return [];
-
   const headingRegex = /^(?:chapter|episode|part|prologue|epilogue)\s+(?:\d+|[ivxlcdm]+)\b[^\n]*/gim;
   const matches = [];
   let m;
@@ -198,24 +203,22 @@ function fallbackParseChaptersFromTxt(rawText, fallbackTitle = 'Book') {
       endOfHeading: headingRegex.lastIndex
     });
   }
-
   if (matches.length === 0) {
     return [
       {
         number: 1,
         title: String(fallbackTitle || 'Full Text').trim() || 'Full Text',
-        content: normalized
+        body: normalized
       }
     ];
   }
-
   return matches.map((match, idx) => {
     const nextStart = idx + 1 < matches.length ? matches[idx + 1].index : normalized.length;
     const body = normalized.slice(match.endOfHeading, nextStart).trim();
     return {
       number: idx + 1,
       title: match.title,
-      content: body
+      body
     };
   });
 }
@@ -248,9 +251,9 @@ function compressCoverImageFile(file, fallbackSrc = FALLBACK_BOOK_COVER) {
       img.onerror = () => resolve(rawDataUrl);
       img.onload = () => {
         try {
-          const maxSide = 720;
-          let w = img.width || 400;
-          let h = img.height || 600;
+          const maxSide = 460;
+          let w = img.width || 320;
+          let h = img.height || 460;
           if (w > maxSide || h > maxSide) {
             if (w >= h) {
               h = Math.max(1, Math.round((h * maxSide) / w));
@@ -266,11 +269,7 @@ function compressCoverImageFile(file, fallbackSrc = FALLBACK_BOOK_COVER) {
           const ctx = canvas.getContext('2d');
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, w, h);
-          const isPng = /^image\/png$/i.test(file.type || '');
-          const compressed = canvas.toDataURL(
-            isPng ? 'image/png' : 'image/jpeg',
-            isPng ? undefined : 0.84
-          );
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
           resolve(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
         } catch (e) {
           resolve(rawDataUrl);
@@ -286,30 +285,26 @@ async function handleBookTxtFileInput(event, titleInputId, statusElId, existingB
   const file = event && event.target && event.target.files && event.target.files[0];
   const statusEl = document.getElementById(statusElId);
   const titleEl = document.getElementById(titleInputId);
-  const bookTitle = (titleEl && titleEl.value.trim()) || (existingBook && existingBook.title) || 'Book';
-
+  const bookTitle =
+    (titleEl && titleEl.value.trim()) || (existingBook && existingBook.title) || 'Book';
   if (!file) {
     if (typeof window.handleDevBookTxtFileChange === 'function') {
       window.handleDevBookTxtFileChange(event, titleInputId, statusElId);
     }
     return;
   }
-
   const text = await new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => resolve('');
     reader.readAsText(file);
   });
-
   const chapters = parseBookFileChapters(text, bookTitle);
-  const txtPayload = {
+  window.devPendingBookTxtData = {
     fileName: file.name,
     rawText: text,
     chapters
   };
-
-  window.devPendingBookTxtData = txtPayload;
   if (statusEl) {
     statusEl.style.color = '#7ee276';
     statusEl.textContent = `${file.name} (${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'})`;
@@ -375,9 +370,7 @@ function getBookGenreList(book) {
 function getSelectedGenresFromGroup(groupId, fallbackGenre = 'Uncategorized') {
   const groupEl = document.getElementById(groupId);
   if (!groupEl) return [fallbackGenre];
-  const checked = Array.from(
-    groupEl.querySelectorAll('input[type="checkbox"]:checked')
-  )
+  const checked = Array.from(groupEl.querySelectorAll('input[type="checkbox"]:checked'))
     .map((cb) => String(cb.value || '').trim())
     .filter(Boolean);
   return Array.from(new Set(checked));
@@ -397,7 +390,10 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
   }
   if (existingAuthors.length === 0) {
     try {
-      const raw = localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]';
+      const raw =
+        localStorage.getItem('haraya_authors_data') ||
+        localStorage.getItem('haraya_authors') ||
+        '[]';
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) existingAuthors = parsed;
     } catch (e) {}
@@ -479,7 +475,6 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
   if (typeof saveAuthors === 'function') {
     Promise.resolve(saveAuthors(nextAuthors)).catch(() => {});
   }
-
   return nextAuthors;
 };
 
@@ -488,13 +483,17 @@ function buildAuthorIdLookup(allBooks) {
   const storedAuthors = typeof getAuthors === 'function' ? getAuthors() : [];
   let localAuthors = [];
   try {
-    localAuthors = JSON.parse(localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]');
+    localAuthors = JSON.parse(
+      localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]'
+    );
     if (!Array.isArray(localAuthors)) localAuthors = [];
   } catch (e) {}
 
   const combined = [...(Array.isArray(storedAuthors) ? storedAuthors : []), ...localAuthors];
   combined.forEach((a, idx) => {
-    const fullName = String(a && (a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`)).trim();
+    const fullName = String(
+      a && (a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`)
+    ).trim();
     if (!fullName) return;
     const key = fullName.toLowerCase();
     if (!map.has(key)) {
@@ -535,20 +534,7 @@ function getAllAvailableGenres(allBooks) {
   const bookGenres = (allBooks || [])
     .flatMap((b) => getBookGenreList(b))
     .filter((g) => g && g !== 'General');
-
-  const merged = [];
-  const seen = new Set();
-  [...DEFAULT_FRONTEND_CATEGORIES, ...(Array.isArray(dbCategories) ? dbCategories : []), ...bookGenres].forEach((g) => {
-    const clean = String(g || '').trim();
-    if (!clean) return;
-    const key = clean.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      merged.push(clean);
-    }
-  });
-
-  return merged;
+  return Array.from(new Set([...dbCategories, ...bookGenres]));
 }
 
 function mergeBooksById(existingList, incomingList) {
@@ -572,6 +558,12 @@ function mergeBooksById(existingList, incomingList) {
 }
 
 window.getAllBackendBooks = function () {
+  if (typeof window.getCatalog === 'function') {
+    const fromCatalog = window.getCatalog();
+    if (Array.isArray(fromCatalog)) {
+      return mergeBooksById([], fromCatalog);
+    }
+  }
   let list = [];
   try {
     const raw = localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
@@ -580,41 +572,47 @@ window.getAllBackendBooks = function () {
       if (Array.isArray(parsed)) list = parsed;
     }
   } catch (e) {}
-
   return mergeBooksById([], list);
 };
 
-async function persistBackendBooks(booksArray, options = {}) {
-  const replaceMode = Boolean(options.replaceMode);
-  const currentStored = replaceMode ? [] : getAllBackendBooks();
-  const mergedArray = replaceMode
-    ? mergeBooksById([], Array.isArray(booksArray) ? booksArray : [])
-    : mergeBooksById(currentStored, booksArray);
-
+function updateLocalCatalogMemoryAndCache(booksArray) {
+  const lightList = (Array.isArray(booksArray) ? booksArray : []).map((b) =>
+    typeof window.stripBookHeavyTextForCache === 'function'
+      ? window.stripBookHeavyTextForCache(b)
+      : b
+  );
+  window._HARAYA_MEMORY_CATALOG = lightList;
   try {
-    localStorage.setItem('haraya_catalog_data', JSON.stringify(mergedArray));
-    localStorage.setItem('haraya_books', JSON.stringify(mergedArray));
+    localStorage.removeItem('haraya_books');
+    localStorage.setItem('haraya_catalog_data', JSON.stringify(lightList));
   } catch (e) {}
-
-  const apiBase = window.HARAYA_API_BASE || '';
-  try {
-    await fetch(`${apiBase}/api/books`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(mergedArray)
-    });
-  } catch (e) {}
-
-  if (typeof saveCatalog === 'function') {
-    try {
-      await saveCatalog(mergedArray);
-    } catch (e) {}
-  }
-
-  return mergedArray;
+  return lightList;
 }
 
-function showUploadNotice(message) {
+async function persistSingleBookBackend(bookRecord, fullBooksList) {
+  let serverResult = { ok: false, error: 'Server unavailable' };
+  if (typeof window.saveSingleBookToServer === 'function') {
+    serverResult = await window.saveSingleBookToServer(bookRecord);
+  } else {
+    try {
+      const apiBase = window.HARAYA_API_BASE || '';
+      const res = await fetch(`${apiBase}/api/books/upsert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bookRecord)
+      });
+      serverResult = { ok: res.ok, error: res.ok ? '' : `HTTP ${res.status}` };
+    } catch (e) {
+      serverResult = { ok: false, error: e.message || 'Network error' };
+    }
+  }
+
+  updateLocalCatalogMemoryAndCache(fullBooksList);
+  window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+  return serverResult;
+}
+
+function showUploadNotice(message, isError = false) {
   const existing = document.getElementById('dev-upload-toast');
   if (existing) existing.remove();
   const toast = document.createElement('div');
@@ -625,8 +623,8 @@ function showUploadNotice(message) {
     bottom: 24px;
     right: 24px;
     z-index: 4000;
-    background: rgba(24, 46, 22, 0.96);
-    border: 1.5px solid #4bb543;
+    background: ${isError ? 'rgba(54, 20, 20, 0.96)' : 'rgba(24, 46, 22, 0.96)'};
+    border: 1.5px solid ${isError ? '#d9534f' : '#4bb543'};
     color: #f5f2eb;
     padding: 12px 18px;
     border-radius: 8px;
@@ -638,12 +636,13 @@ function showUploadNotice(message) {
   document.body.appendChild(toast);
   setTimeout(() => {
     if (toast && toast.parentNode) toast.remove();
-  }, 4000);
+  }, isError ? 6000 : 4000);
 }
 
 window.renderBooksSection = function () {
   const view = document.getElementById('dev-main-view');
   if (!view) return;
+
   const allBooks = getAllBackendBooks();
   const allGenres = getAllAvailableGenres(allBooks);
   const authorIdMap = buildAuthorIdLookup(allBooks);
@@ -697,7 +696,12 @@ window.renderBooksSection = function () {
     ) {
       return false;
     }
-    if (selectedAuthorFilter !== 'ALL' && item.author.toLowerCase() !== selectedAuthorFilter.toLowerCase()) return false;
+    if (
+      selectedAuthorFilter !== 'ALL' &&
+      item.author.toLowerCase() !== selectedAuthorFilter.toLowerCase()
+    ) {
+      return false;
+    }
     if (selectedYearFilter !== 'ALL' && item.pubYear !== selectedYearFilter) return false;
     if (selectedAgeFilter === 'GENERAL' && b.mature) return false;
     if (selectedAgeFilter === 'MATURE' && !b.mature) return false;
@@ -730,34 +734,66 @@ window.renderBooksSection = function () {
           value="${escapeBookAttr(bookSearchQuery)}">
         <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
       </div>
+
       <div class="dev-toolbar">
         <div class="dev-panel-title">Book Collection Database</div>
         <div class="dev-toolbar-actions">
           <select class="dev-select" onchange="setBackendGenreFilter(this.value)" title="Filter by Genre">
             <option value="ALL" ${selectedGenreFilter === 'ALL' ? 'selected' : ''}>All Genres</option>
-            ${allGenres.map((g) => `<option value="${escapeBookAttr(g)}" ${selectedGenreFilter === g ? 'selected' : ''}>${escapeBookHTML(g)}</option>`).join('')}
+            ${allGenres
+              .map(
+                (g) =>
+                  `<option value="${escapeBookAttr(g)}" ${
+                    selectedGenreFilter === g ? 'selected' : ''
+                  }>${escapeBookHTML(g)}</option>`
+              )
+              .join('')}
           </select>
+
           <select class="dev-select" onchange="setBackendAuthorFilter(this.value)" title="Filter by Author">
             <option value="ALL" ${selectedAuthorFilter === 'ALL' ? 'selected' : ''}>All Authors</option>
-            ${uniqueAuthors.map((a) => `<option value="${escapeBookAttr(a)}" ${selectedAuthorFilter === a ? 'selected' : ''}>${escapeBookHTML(a)}</option>`).join('')}
+            ${uniqueAuthors
+              .map(
+                (a) =>
+                  `<option value="${escapeBookAttr(a)}" ${
+                    selectedAuthorFilter === a ? 'selected' : ''
+                  }>${escapeBookHTML(a)}</option>`
+              )
+              .join('')}
           </select>
+
           <select class="dev-select" onchange="setBackendYearFilter(this.value)" title="Filter by Published Year">
             <option value="ALL" ${selectedYearFilter === 'ALL' ? 'selected' : ''}>All Years</option>
-            ${uniqueYears.map((y) => `<option value="${escapeBookAttr(y)}" ${selectedYearFilter === y ? 'selected' : ''}>${escapeBookHTML(y)}</option>`).join('')}
+            ${uniqueYears
+              .map(
+                (y) =>
+                  `<option value="${escapeBookAttr(y)}" ${
+                    selectedYearFilter === y ? 'selected' : ''
+                  }>${escapeBookHTML(y)}</option>`
+              )
+              .join('')}
           </select>
+
           <select class="dev-select" onchange="setBackendAgeFilter(this.value)" title="Filter by Target Audience">
             <option value="ALL" ${selectedAgeFilter === 'ALL' ? 'selected' : ''}>All Audiences</option>
             <option value="GENERAL" ${selectedAgeFilter === 'GENERAL' ? 'selected' : ''}>All Age</option>
             <option value="MATURE" ${selectedAgeFilter === 'MATURE' ? 'selected' : ''}>18+</option>
           </select>
+
           <select class="dev-select" onchange="setBackendStatusFilter(this.value)" title="Filter by Status">
             <option value="ALL" ${selectedStatusFilter === 'ALL' ? 'selected' : ''}>All Statuses</option>
             <option value="AVAILABLE" ${selectedStatusFilter === 'AVAILABLE' ? 'selected' : ''}>Available</option>
             <option value="UNAVAILABLE" ${selectedStatusFilter === 'UNAVAILABLE' ? 'selected' : ''}>Unavailable</option>
           </select>
-          ${hasActiveFilters ? `<button type="button" class="dev-btn" onclick="resetBackendBookFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>` : ''}
+
+          ${
+            hasActiveFilters
+              ? `<button type="button" class="dev-btn" onclick="resetBackendBookFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>`
+              : ''
+          }
         </div>
       </div>
+
       <div class="dev-table-wrap">
         <table class="dev-table books-collection-table">
           <thead>
@@ -776,7 +812,15 @@ window.renderBooksSection = function () {
           <tbody>
             ${
               filtered.length === 0
-                ? `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">${allBooks.length === 0 ? 'No books uploaded yet.' : 'No books matched your active filters.'}${hasActiveFilters ? '<button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetBackendBookFilters()">Reset Filters</button>' : ''}</td></tr>`
+                ? `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">${
+                    allBooks.length === 0
+                      ? 'No books uploaded yet.'
+                      : 'No books matched your active filters.'
+                  }${
+                    hasActiveFilters
+                      ? ' <button type="button" class="tbl-btn" style="margin-left:10px;" onclick="resetBackendBookFilters()">Reset Filters</button>'
+                      : ''
+                  }</td></tr>`
                 : filtered
                     .map((item) => {
                       const b = item.book;
@@ -789,7 +833,9 @@ window.renderBooksSection = function () {
                           <td class="col-book-id"><span class="id-code-pill">${escapeBookHTML(cleanId)}</span></td>
                           <td class="col-book-title">
                             <div class="book-title-cell-wrap">
-                              <img src="${escapeBookAttr(b.cover || FALLBACK_BOOK_COVER)}" alt="${escapeBookAttr(b.title)}" style="width:36px; height:50px; object-fit:cover; border-radius:4px; border:1px solid var(--border-brown); flex-shrink:0;">
+                              <img src="${escapeBookAttr(b.cover || FALLBACK_BOOK_COVER)}" alt="${escapeBookAttr(b.title)}"
+                                style="width:36px; height:50px; object-fit:cover; border-radius:4px; border:1px solid var(--border-brown); flex-shrink:0;"
+                                onerror="this.src='${FALLBACK_BOOK_COVER}'">
                               <div class="book-title-cell-text">${escapeBookHTML(b.title)}</div>
                             </div>
                           </td>
@@ -802,25 +848,35 @@ window.renderBooksSection = function () {
                           <td class="col-book-price">
                             <div style="display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;">
                               <select class="dev-select price-tier-select-compact" onchange="changeBookTierPreview('${escapeBookAttr(cleanId)}', this.value)">
-                                ${tiers.map((t, tIndex) => `<option value="${tIndex}" ${tIndex === tierIdx ? 'selected' : ''}>${escapeBookHTML(t.duration)}</option>`).join('')}
+                                ${tiers
+                                  .map(
+                                    (t, tIndex) =>
+                                      `<option value="${tIndex}" ${
+                                        tIndex === tierIdx ? 'selected' : ''
+                                      }>${escapeBookHTML(t.duration)}</option>`
+                                  )
+                                  .join('')}
                               </select>
                               <span class="price-text-cream">₱${Number(activeTier.price).toFixed(2)}</span>
                             </div>
                           </td>
                           <td class="col-book-audience">
-                            <select class="inline-status-select audience-select ${b.mature ? 'err' : 'ok'}" onchange="setBookTargetAudience('${escapeBookAttr(cleanId)}', this.value)">
+                            <select class="inline-status-select audience-select ${b.mature ? 'err' : 'ok'}"
+                              onchange="setBookTargetAudience('${escapeBookAttr(cleanId)}', this.value)">
                               <option value="false" ${!b.mature ? 'selected' : ''}>All Age</option>
                               <option value="true" ${b.mature ? 'selected' : ''}>18+</option>
                             </select>
                           </td>
                           <td class="col-book-status">
-                            <select class="inline-status-select availability-select ${item.isAvailable ? 'ok' : 'err'}" onchange="setBookAvailabilityStatus('${escapeBookAttr(cleanId)}', this.value)">
+                            <select class="inline-status-select availability-select ${item.isAvailable ? 'ok' : 'err'}"
+                              onchange="setBookAvailabilityStatus('${escapeBookAttr(cleanId)}', this.value)">
                               <option value="true" ${item.isAvailable ? 'selected' : ''}>Available</option>
                               <option value="false" ${!item.isAvailable ? 'selected' : ''}>Unavailable</option>
                             </select>
                           </td>
                           <td class="col-book-edit">
-                            <button type="button" class="book-edit-icon-btn" onclick="openEditBookModal('${escapeBookAttr(cleanId)}')" title="Edit Book Information">✎</button>
+                            <button type="button" class="book-edit-icon-btn"
+                              onclick="openEditBookModal('${escapeBookAttr(cleanId)}')" title="Edit Book Information">✎</button>
                           </td>
                         </tr>
                       `;
@@ -847,11 +903,26 @@ window.renderBooksSection = function () {
   }
 };
 
-window.setBackendGenreFilter = function (genre) { selectedGenreFilter = genre; renderBooksSection(); };
-window.setBackendAuthorFilter = function (author) { selectedAuthorFilter = author; renderBooksSection(); };
-window.setBackendYearFilter = function (year) { selectedYearFilter = year; renderBooksSection(); };
-window.setBackendAgeFilter = function (ageFilter) { selectedAgeFilter = ageFilter; renderBooksSection(); };
-window.setBackendStatusFilter = function (statusFilter) { selectedStatusFilter = statusFilter; renderBooksSection(); };
+window.setBackendGenreFilter = function (genre) {
+  selectedGenreFilter = genre;
+  renderBooksSection();
+};
+window.setBackendAuthorFilter = function (author) {
+  selectedAuthorFilter = author;
+  renderBooksSection();
+};
+window.setBackendYearFilter = function (year) {
+  selectedYearFilter = year;
+  renderBooksSection();
+};
+window.setBackendAgeFilter = function (ageFilter) {
+  selectedAgeFilter = ageFilter;
+  renderBooksSection();
+};
+window.setBackendStatusFilter = function (statusFilter) {
+  selectedStatusFilter = statusFilter;
+  renderBooksSection();
+};
 window.resetBackendBookFilters = function () {
   bookSearchQuery = '';
   selectedGenreFilter = 'ALL';
@@ -861,24 +932,33 @@ window.resetBackendBookFilters = function () {
   selectedStatusFilter = 'ALL';
   renderBooksSection();
 };
+
 window.changeBookTierPreview = function (cleanId, tierIdx) {
   selectedTierPreviewByBook[cleanId] = parseInt(tierIdx, 10) || 0;
   renderBooksSection();
 };
+
 window.setBookTargetAudience = async function (cleanId, isMatureVal) {
   const isMature = String(isMatureVal) === 'true';
   const books = getAllBackendBooks();
+  let matchedBook = null;
   books.forEach((b, idx) => {
-    if (formatBookIdBadge(b, idx) === cleanId) b.mature = isMature;
+    if (formatBookIdBadge(b, idx) === cleanId) {
+      b.mature = isMature;
+      matchedBook = b;
+    }
   });
-  await persistBackendBooks(books, { replaceMode: true });
+  if (matchedBook) {
+    const res = await persistSingleBookBackend(matchedBook, books);
+    if (!res.ok) showUploadNotice(`Warning: Audience update did not sync (${res.error}).`, true);
+  }
   if (typeof renderActiveDevTab === 'function') renderActiveDevTab();
 };
+
 window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
   const isAvailable = String(isAvailableVal) === 'true';
   const books = getAllBackendBooks();
   let matchedBook = null;
-
   books.forEach((b, idx) => {
     if (formatBookIdBadge(b, idx) === cleanId) {
       b.available = isAvailable;
@@ -893,9 +973,10 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
     }
   });
 
-  await persistBackendBooks(books, { replaceMode: true });
-
   if (matchedBook) {
+    const res = await persistSingleBookBackend(matchedBook, books);
+    if (!res.ok) showUploadNotice(`Warning: Status update did not sync (${res.error}).`, true);
+
     try {
       const rawSubs =
         localStorage.getItem('haraya_book_submissions_v1') ||
@@ -907,7 +988,6 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
         const subIdUpper = String(matchedBook.submissionId || '').trim().toUpperCase();
         const titleLower = String(matchedBook.title || '').trim().toLowerCase();
         let subChanged = false;
-
         const nextSubs = subs.map((s) => {
           if (!s) return s;
           const sPub = String(s.publishedBookId || '').trim().toUpperCase();
@@ -919,7 +999,6 @@ window.setBookAvailabilityStatus = async function (cleanId, isAvailableVal) {
             (String(matchedBook.uploadedBy || '').toLowerCase() === 'customer' &&
               titleLower &&
               sTitle === titleLower);
-
           if (!isMatch) return s;
           const stLower = String(s.status || '').toLowerCase();
           if (!isAvailable && stLower === 'approved') {
@@ -963,18 +1042,22 @@ function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = [])
   const selectedLower = Array.isArray(selectedGenres)
     ? selectedGenres.map((g) => String(g || '').trim().toLowerCase()).filter(Boolean)
     : [];
-  const defaultChecked = selectedLower.length === 0 && genres.length > 0 ? [String(genres[0]).toLowerCase()] : selectedLower;
+  const defaultChecked =
+    selectedLower.length === 0 && genres.length > 0
+      ? [String(genres[0]).toLowerCase()]
+      : selectedLower;
 
   return `
     <div class="dev-field">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <label style="margin:0;">Genre / Category (Select one or more)</label>
-        <button type="button" class="dev-btn" style="padding:4px 9px; font-size:0.72rem;" onclick="toggleInlineCategoryInput('${safeGroupId}')">+ Category</button>
+        <button type="button" class="dev-btn" style="padding:4px 9px; font-size:0.72rem;"
+          onclick="toggleInlineCategoryInput('${safeGroupId}')">+ Category</button>
       </div>
       <div id="${safeGroupId}" class="genre-checkbox-grid">
         ${
           genres.length === 0
-            ? `<div class="genre-empty-msg" style="grid-column: 1 / -1; font-size: 0.78rem; color: var(--text-muted); padding: 4px 2px;">No categories yet. Click <strong>+ Category</strong> to add one.</div>`
+            ? `<div class="genre-empty-msg" style="grid-column:1 / -1; font-size:0.78rem; color:var(--text-muted); padding:4px 2px;">No categories yet. Click <strong>+ Category</strong> to add one.</div>`
             : genres
                 .map((g, i) => {
                   const gLower = String(g).toLowerCase();
@@ -982,7 +1065,8 @@ function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = [])
                   const cbId = `${safeGroupId}-cb-${i}`;
                   return `
                     <label class="genre-checkbox-item" for="${escapeBookAttr(cbId)}">
-                      <input type="checkbox" id="${escapeBookAttr(cbId)}" name="${safeGroupId}-genre" value="${escapeBookAttr(g)}" ${isChecked ? 'checked' : ''}>
+                      <input type="checkbox" id="${escapeBookAttr(cbId)}" name="${safeGroupId}-genre"
+                        value="${escapeBookAttr(g)}" ${isChecked ? 'checked' : ''}>
                       <span>${escapeBookHTML(g)}</span>
                     </label>
                   `;
@@ -991,7 +1075,8 @@ function buildGenreFieldWithInlineCategory(groupId, genres, selectedGenres = [])
         }
       </div>
       <div id="inline-cat-wrap-${safeGroupId}" style="display:none; margin-top:8px; gap:8px; align-items:center;">
-        <input type="text" id="inline-cat-input-${safeGroupId}" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex:1;" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addInlineCategory('${safeGroupId}'); }">
+        <input type="text" id="inline-cat-input-${safeGroupId}" placeholder="New genre (e.g., Sci-Fi, Biography)" style="flex:1;"
+          onkeydown="if (event.key === 'Enter') { event.preventDefault(); addInlineCategory('${safeGroupId}'); }">
         <button type="button" class="dev-btn primary" onclick="addInlineCategory('${safeGroupId}')">Add</button>
         <button type="button" class="dev-btn" onclick="toggleInlineCategoryInput('${safeGroupId}', false)">Cancel</button>
       </div>
@@ -1022,15 +1107,22 @@ window.addInlineCategory = async function (groupId) {
   if (!groupEl || !inp) return;
   const val = inp.value.trim();
   if (!val) {
-    if (msg) { msg.style.color = 'var(--status-err)'; msg.innerText = 'Please enter a category name.'; }
+    if (msg) {
+      msg.style.color = 'var(--status-err)';
+      msg.innerText = 'Please enter a category name.';
+    }
     inp.focus();
     return;
   }
+
   const current = typeof getCategories === 'function' ? getCategories() : [];
   if (!current.some((c) => c.toLowerCase() === val.toLowerCase())) {
     current.push(val);
-    if (typeof saveCategories === 'function') Promise.resolve(saveCategories(current)).catch(() => {});
+    if (typeof saveCategories === 'function') {
+      Promise.resolve(saveCategories(current)).catch(() => {});
+    }
   }
+
   let matchedCb = Array.from(groupEl.querySelectorAll('input[type="checkbox"]')).find(
     (cb) => String(cb.value).toLowerCase() === val.toLowerCase()
   );
@@ -1053,6 +1145,7 @@ window.addInlineCategory = async function (groupId) {
 
     labelEl.appendChild(cbEl);
     labelEl.appendChild(spanEl);
+
     const emptyMsg = groupEl.querySelector('.genre-empty-msg');
     if (emptyMsg) emptyMsg.remove();
     groupEl.appendChild(labelEl);
@@ -1060,8 +1153,12 @@ window.addInlineCategory = async function (groupId) {
   } else {
     matchedCb.checked = true;
   }
+
   window.toggleInlineCategoryInput(groupId, false);
-  if (msg) { msg.style.color = '#7ee276'; msg.innerText = `Category "${matchedCb.value}" added and checked.`; }
+  if (msg) {
+    msg.style.color = '#7ee276';
+    msg.innerText = `Category "${matchedCb.value}" added and checked.`;
+  }
 };
 
 window.handleEditCoverPreview = function (event) {
@@ -1087,6 +1184,7 @@ window.openEditBookModal = function (cleanId) {
   const allBooks = getAllBackendBooks();
   const bookIndex = allBooks.findIndex((b, idx) => formatBookIdBadge(b, idx) === cleanId);
   if (bookIndex === -1) return;
+
   const b = allBooks[bookIndex];
   const genres = getAllAvailableGenres(allBooks);
   const currentGenres = getBookGenreList(b);
@@ -1097,11 +1195,19 @@ window.openEditBookModal = function (cleanId) {
     return found ? Number(found.price) : fallback;
   };
   const isAvailable = b.available !== false;
-  const existingChaptersCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
-  const hasStoredTxt = Boolean(b.bookFileName) || existingChaptersCount > 0 || Boolean(b.txtContent || b.fullText);
-  const storedFileDisplay = b.bookFileName || (existingChaptersCount > 0 ? 'Stored Book Text' : '');
+  const existingChaptersCount = Array.isArray(b.chapters)
+    ? b.chapters.length
+    : Number(b.chapterCount) || 0;
+  const hasStoredTxt =
+    Boolean(b.bookFileName) ||
+    existingChaptersCount > 0 ||
+    Boolean(b.hasTxtContent) ||
+    Boolean(b.txtContent || b.fullText);
+  const storedFileDisplay =
+    b.bookFileName || (existingChaptersCount > 0 || b.hasTxtContent ? 'Stored Book Text' : '');
   const hasCustomCover = Boolean(b.cover && b.cover !== FALLBACK_BOOK_COVER);
-  const coverLabelDisplay = b.coverFileName || (hasCustomCover ? 'Saved cover image' : 'No cover uploaded');
+  const coverLabelDisplay =
+    b.coverFileName || (hasCustomCover ? 'Saved cover image' : 'No cover uploaded');
 
   openDevModal(`
     <div class="dev-modal-header">
@@ -1119,6 +1225,7 @@ window.openEditBookModal = function (cleanId) {
           <input type="text" id="edit-book-author" required value="${escapeBookAttr(b.author || '')}">
         </div>
       </div>
+
       <div class="dev-form-grid">
         ${buildGenreFieldWithInlineCategory('edit-book-genre-group', genres, currentGenres)}
         <div class="dev-field">
@@ -1126,6 +1233,7 @@ window.openEditBookModal = function (cleanId) {
           <input type="text" id="edit-book-published" value="${escapeBookAttr(currentYear === 'N/A' ? '' : currentYear)}" placeholder="e.g., 1972">
         </div>
       </div>
+
       <div class="dev-form-grid">
         <div class="dev-field">
           <label>Target Audience</label>
@@ -1142,38 +1250,54 @@ window.openEditBookModal = function (cleanId) {
           </select>
         </div>
       </div>
+
       <div class="book-media-split-grid">
         <div class="dev-field">
           <label>Book File (.txt)</label>
-          <input type="file" id="edit-book-txt-file" accept=".txt" style="display:none;" onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
+          <input type="file" id="edit-book-txt-file" accept=".txt" style="display:none;"
+            onchange="handleBookTxtFileInput(event, 'edit-book-title', 'edit-book-txt-status')">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; background:rgba(24,20,17,0.96); border:1px solid var(--border-brown); border-radius:6px;">
             <span id="edit-book-txt-status" style="font-size:0.78rem; color:${hasStoredTxt ? '#7ee276' : 'var(--text-muted)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-              ${escapeBookHTML(hasStoredTxt ? `${storedFileDisplay}${existingChaptersCount > 0 ? ` (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})` : ''}` : 'No .txt file attached')}
+              ${escapeBookHTML(
+                hasStoredTxt
+                  ? `${storedFileDisplay}${
+                      existingChaptersCount > 0
+                        ? ` (${existingChaptersCount} ${existingChaptersCount === 1 ? 'chapter' : 'chapters'})`
+                        : ''
+                    }`
+                  : 'No .txt file attached'
+              )}
             </span>
-            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;" onclick="document.getElementById('edit-book-txt-file').click()">
+            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;"
+              onclick="document.getElementById('edit-book-txt-file').click()">
               ${hasStoredTxt ? 'Replace .txt' : 'Choose .txt'}
             </button>
           </div>
         </div>
+
         <div class="dev-field">
           <label>Cover Photo File</label>
-          <input type="file" id="edit-book-cover-file" accept="image/*" style="display:none;" onchange="handleEditCoverPreview(event)">
+          <input type="file" id="edit-book-cover-file" accept="image/*" style="display:none;"
+            onchange="handleEditCoverPreview(event)">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; background:rgba(24,20,17,0.96); border:1px solid var(--border-brown); border-radius:6px;">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <img id="edit-book-cover-preview" src="${escapeBookAttr(b.cover || FALLBACK_BOOK_COVER)}" alt="Cover Preview" style="width:32px; height:44px; object-fit:cover; border-radius:4px; border:1px solid var(--border-brown); flex-shrink:0;">
+              <img id="edit-book-cover-preview" src="${escapeBookAttr(b.cover || FALLBACK_BOOK_COVER)}" alt="Cover Preview"
+                style="width:32px; height:44px; object-fit:cover; border-radius:4px; border:1px solid var(--border-brown); flex-shrink:0;">
               <span id="edit-book-cover-status" style="font-size:0.78rem; color:${hasCustomCover ? '#7ee276' : 'var(--text-muted)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                 ${escapeBookHTML(coverLabelDisplay)}
               </span>
             </div>
-            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;" onclick="document.getElementById('edit-book-cover-file').click()">
+            <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.74rem; flex-shrink:0;"
+              onclick="document.getElementById('edit-book-cover-file').click()">
               ${hasCustomCover ? 'Replace' : 'Choose Image'}
             </button>
           </div>
         </div>
       </div>
+
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
-        <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
+        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
           <div><label style="font-size:0.7rem;">7 Days</label><input type="number" id="edit-price-7d" value="${getTierPrice(7, 85)}" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">15 Days</label><input type="number" id="edit-price-15d" value="${getTierPrice(15, 150)}" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">30 Days</label><input type="number" id="edit-price-30d" value="${getTierPrice(30, 250)}" min="1" step="0.01" required style="width:100%;"></div>
@@ -1181,11 +1305,13 @@ window.openEditBookModal = function (cleanId) {
           <div><label style="font-size:0.7rem;">90 Days</label><input type="number" id="edit-price-90d" value="${getTierPrice(90, 600)}" min="1" step="0.01" required style="width:100%;"></div>
         </div>
       </div>
+
       <div class="dev-field">
         <label>Book Description</label>
         <textarea id="edit-book-desc" rows="3" required placeholder="Brief summary of the book...">${escapeBookHTML(b.desc || '')}</textarea>
       </div>
-      <div style="display: flex; justify-content: flex-end; gap:10px; margin-top: 6px;">
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
         <button type="button" class="dev-btn" onclick="closeDevModal()">Cancel</button>
         <button type="submit" class="dev-btn primary">Save Changes</button>
       </div>
@@ -1198,8 +1324,8 @@ window.submitEditedBook = async function (event, cleanId) {
   const books = getAllBackendBooks();
   const targetIdx = books.findIndex((b, idx) => formatBookIdBadge(b, idx) === cleanId);
   if (targetIdx === -1) return;
-  const existing = books[targetIdx];
 
+  const existing = books[targetIdx];
   const title = document.getElementById('edit-book-title').value.trim();
   const author = document.getElementById('edit-book-author').value.trim();
   const chosenGenres = getSelectedGenresFromGroup('edit-book-genre-group');
@@ -1216,15 +1342,13 @@ window.submitEditedBook = async function (event, cleanId) {
     fileInput && fileInput.files && fileInput.files[0]
       ? await compressCoverImageFile(fileInput.files[0], existing.cover || FALLBACK_BOOK_COVER)
       : existing.cover || FALLBACK_BOOK_COVER;
-
   const coverFileName =
     fileInput && fileInput.files && fileInput.files[0]
       ? fileInput.files[0].name
       : existing.coverFileName || '';
 
   let bookFileName = existing.bookFileName || '';
-  let txtContent = existing.txtContent ?? existing.fullText ?? '';
-  let chapters = Array.isArray(existing.chapters) ? existing.chapters : [];
+  let newChapters = null;
 
   if (txtInput && txtInput.files && txtInput.files[0]) {
     const f = txtInput.files[0];
@@ -1238,17 +1362,14 @@ window.submitEditedBook = async function (event, cleanId) {
             reader.readAsText(f);
           });
     bookFileName = f.name;
-    txtContent = raw;
-    chapters = parseBookFileChapters(raw, title);
+    newChapters = parseBookFileChapters(raw, title);
   } else if (window.devPendingBookTxtData && window.devPendingBookTxtData.rawText) {
     bookFileName = window.devPendingBookTxtData.fileName || bookFileName;
-    txtContent = window.devPendingBookTxtData.rawText;
-    chapters =
-      Array.isArray(window.devPendingBookTxtData.chapters) && window.devPendingBookTxtData.chapters.length > 0
+    newChapters =
+      Array.isArray(window.devPendingBookTxtData.chapters) &&
+      window.devPendingBookTxtData.chapters.length > 0
         ? window.devPendingBookTxtData.chapters
-        : parseBookFileChapters(txtContent, title);
-  } else if (txtContent && chapters.length === 0) {
-    chapters = parseBookFileChapters(txtContent, title);
+        : parseBookFileChapters(window.devPendingBookTxtData.rawText, title);
   }
 
   const pricing = [
@@ -1268,16 +1389,14 @@ window.submitEditedBook = async function (event, cleanId) {
         catChanged = true;
       }
     });
-    if (catChanged) {
-      Promise.resolve(saveCategories(cats)).catch(() => {});
-    }
+    if (catChanged) Promise.resolve(saveCategories(cats)).catch(() => {});
   }
 
   const uploadedBy =
     existing.uploadedBy ||
     (existing.submittedByUsername || existing.submissionId ? 'customer' : 'developer');
 
-  books[targetIdx] = {
+  const updatedRecord = {
     ...existing,
     title,
     author,
@@ -1293,34 +1412,47 @@ window.submitEditedBook = async function (event, cleanId) {
     coverFileName,
     desc,
     pricing,
-    bookFileName,
-    txtContent,
-    fullText: txtContent,
-    chapters
+    bookFileName
   };
 
-  if (available) {
-    delete books[targetIdx].unavailableReason;
-    delete books[targetIdx].unavailableAt;
+  if (newChapters !== null) {
+    updatedRecord.chapters = newChapters;
+    updatedRecord.chapterCount = newChapters.length;
+    updatedRecord.hasTxtContent = newChapters.length > 0;
   }
 
+  if (available) {
+    delete updatedRecord.unavailableReason;
+    delete updatedRecord.unavailableAt;
+  }
+
+  books[targetIdx] = updatedRecord;
   const syncedAuthors = window.syncAndPruneAuthorsDirectory(books);
   const matchedAuthor = syncedAuthors.find(
     (a) => String(a.fullName || a.name || '').trim().toLowerCase() === author.toLowerCase()
   );
   if (matchedAuthor) {
-    books[targetIdx].authorId = matchedAuthor.authorId;
+    updatedRecord.authorId = matchedAuthor.authorId;
   }
 
   window.devPendingBookTxtData = null;
-  await persistBackendBooks(books, { replaceMode: true });
+  const saveRes = await persistSingleBookBackend(updatedRecord, books);
+
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderBooksSection === 'function') {
     renderBooksSection();
   } else if (typeof renderActiveDevTab === 'function') {
     renderActiveDevTab();
   }
-  showUploadNotice(`Saved changes for "${title}" (${cleanId}).`);
+
+  if (saveRes.ok) {
+    showUploadNotice(`Saved changes for "${title}" (${cleanId}) to server.`);
+  } else {
+    showUploadNotice(
+      `Saved locally, but server sync failed for "${title}": ${saveRes.error}`,
+      true
+    );
+  }
 };
 
 window.openUploadBookModal = function () {
@@ -1345,6 +1477,7 @@ window.openUploadBookModal = function () {
           <input type="text" id="new-book-author" required placeholder="e.g., Nick Joaquin">
         </div>
       </div>
+
       <div class="dev-form-grid">
         ${buildGenreFieldWithInlineCategory('new-book-genre-group', genres)}
         <div class="dev-field">
@@ -1352,10 +1485,12 @@ window.openUploadBookModal = function () {
           <input type="text" id="new-book-published" placeholder="e.g., 1972">
         </div>
       </div>
+
       <div class="book-media-split-grid">
         <div class="dev-field">
           <label>Book File (.txt)</label>
-          <input type="file" id="new-book-txt-file" accept=".txt" onchange="handleBookTxtFileInput(event, 'new-book-title', 'new-book-txt-status')">
+          <input type="file" id="new-book-txt-file" accept=".txt"
+            onchange="handleBookTxtFileInput(event, 'new-book-title', 'new-book-txt-status')">
           <div id="new-book-txt-status" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Select a .txt file to parse chapters.</div>
         </div>
         <div class="dev-field">
@@ -1364,9 +1499,10 @@ window.openUploadBookModal = function () {
           <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">Optional cover image file (defaults if none selected).</div>
         </div>
       </div>
+
       <div class="dev-field">
         <label>Rental Pricing Tiers (₱)</label>
-        <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
+        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; width:100%;">
           <div><label style="font-size:0.7rem;">7 Days</label><input type="number" id="price-7d" value="85" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">15 Days</label><input type="number" id="price-15d" value="150" min="1" step="0.01" required style="width:100%;"></div>
           <div><label style="font-size:0.7rem;">30 Days</label><input type="number" id="price-30d" value="250" min="1" step="0.01" required style="width:100%;"></div>
@@ -1374,6 +1510,7 @@ window.openUploadBookModal = function () {
           <div><label style="font-size:0.7rem;">90 Days</label><input type="number" id="price-90d" value="600" min="1" step="0.01" required style="width:100%;"></div>
         </div>
       </div>
+
       <div class="dev-field">
         <label>Target Audience</label>
         <select id="new-book-mature">
@@ -1381,11 +1518,13 @@ window.openUploadBookModal = function () {
           <option value="true">18+ (Adults Only)</option>
         </select>
       </div>
+
       <div class="dev-field">
         <label>Book Description</label>
         <textarea id="new-book-desc" rows="3" required placeholder="Brief summary of the book..."></textarea>
       </div>
-      <div style="display: flex; justify-content: flex-end; gap:10px; margin-top:6px;">
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
         <button type="button" class="dev-btn" onclick="closeDevModal()">Cancel</button>
         <button type="submit" class="dev-btn primary">Upload & Save Book</button>
       </div>
@@ -1413,14 +1552,10 @@ window.submitNewUploadedBook = async function (event) {
     fileInput && fileInput.files && fileInput.files[0]
       ? await compressCoverImageFile(fileInput.files[0], FALLBACK_BOOK_COVER)
       : FALLBACK_BOOK_COVER;
-
   const coverFileName =
-    fileInput && fileInput.files && fileInput.files[0]
-      ? fileInput.files[0].name
-      : '';
+    fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
 
   let bookFileName = '';
-  let txtContent = '';
   let chapters = [];
 
   if (txtInput && txtInput.files && txtInput.files[0]) {
@@ -1435,19 +1570,17 @@ window.submitNewUploadedBook = async function (event) {
             reader.readAsText(f);
           });
     bookFileName = f.name;
-    txtContent = raw;
     chapters = parseBookFileChapters(raw, title);
   } else if (window.devPendingBookTxtData && window.devPendingBookTxtData.rawText) {
     bookFileName = window.devPendingBookTxtData.fileName || '';
-    txtContent = window.devPendingBookTxtData.rawText;
     chapters =
-      Array.isArray(window.devPendingBookTxtData.chapters) && window.devPendingBookTxtData.chapters.length > 0
+      Array.isArray(window.devPendingBookTxtData.chapters) &&
+      window.devPendingBookTxtData.chapters.length > 0
         ? window.devPendingBookTxtData.chapters
-        : parseBookFileChapters(txtContent, title);
+        : parseBookFileChapters(window.devPendingBookTxtData.rawText, title);
   }
 
   const { id: nextIdNum, bookId: nextBookId } = window.getNextGlobalBookId(books);
-
   const pricing = [
     { duration: '7 Days', days: 7, price: parseFloat(document.getElementById('price-7d').value) || 85 },
     { duration: '15 Days', days: 15, price: parseFloat(document.getElementById('price-15d').value) || 150 },
@@ -1465,9 +1598,7 @@ window.submitNewUploadedBook = async function (event) {
         catChanged = true;
       }
     });
-    if (catChanged) {
-      Promise.resolve(saveCategories(cats)).catch(() => {});
-    }
+    if (catChanged) Promise.resolve(saveCategories(cats)).catch(() => {});
   }
 
   const newBookRecord = {
@@ -1489,9 +1620,9 @@ window.submitNewUploadedBook = async function (event) {
     desc,
     pricing,
     bookFileName,
-    txtContent,
-    fullText: txtContent,
     chapters,
+    chapterCount: chapters.length,
+    hasTxtContent: chapters.length > 0,
     uploadedAt: new Date().toISOString()
   };
 
@@ -1501,18 +1632,27 @@ window.submitNewUploadedBook = async function (event) {
     (a) => String(a.fullName || a.name || '').trim().toLowerCase() === author.toLowerCase()
   );
   if (matchedAuthor) {
+    newBookRecord.authorId = matchedAuthor.authorId;
     const added = nextBooksList.find((b) => b.bookId === nextBookId);
     if (added) added.authorId = matchedAuthor.authorId;
   }
 
   window.devPendingBookTxtData = null;
+  const saveRes = await persistSingleBookBackend(newBookRecord, nextBooksList);
 
-  await persistBackendBooks(nextBooksList, { replaceMode: true });
   if (typeof closeDevModal === 'function') closeDevModal();
   if (typeof renderBooksSection === 'function') {
     renderBooksSection();
   } else if (typeof renderActiveDevTab === 'function') {
     renderActiveDevTab();
   }
-  showUploadNotice(`Uploaded "${title}" (${nextBookId}) to Book Collection and Authors Directory.`);
+
+  if (saveRes.ok) {
+    showUploadNotice(`Uploaded "${title}" (${nextBookId}) to server & Authors Directory.`);
+  } else {
+    showUploadNotice(
+      `Upload failed to reach server for "${title}" (${saveRes.error}). Please retry.`,
+      true
+    );
+  }
 };
