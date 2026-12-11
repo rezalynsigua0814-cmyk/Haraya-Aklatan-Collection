@@ -152,6 +152,11 @@
         grid-template-columns: 1fr;
       }
       .dev-sidebar {
+        width: 100% !important;
+      }
+    }
+
+    .dev-sidebar {
       width: 240px;
       background: rgba(10, 9, 8, 0.98);
       border-right: 1px solid var(--border-brown);
@@ -159,23 +164,6 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      position: sticky;
-      top: 78px;
-      height: calc(100vh - 78px);
-      overflow-y: auto;
-      align-self: start;
-    }
-
-    @media (max-width: 900px) {
-      .dev-layout {
-        grid-template-columns: 1fr;
-      }
-      .dev-sidebar {
-        width: 100% !important;
-        position: static;
-        height: auto;
-        overflow-y: visible;
-      }
     }
 
     .dev-nav-item {
@@ -679,7 +667,7 @@
         };
         if (statusEl) {
           statusEl.style.color = '#7ee276';
-          statusEl.textContent = `${file.name} loaded (${chapters.length} chapter${chapters.length === 1 ? '' : 's'})`;
+          statusEl.textContent = `file.nameloaded({chapters.length} chapter${chapters.length === 1 ? '' : 's'})`;
         }
       };
       reader.readAsText(file);
@@ -779,4 +767,5 @@
   </script>
 </body>
 </html>
+
 
