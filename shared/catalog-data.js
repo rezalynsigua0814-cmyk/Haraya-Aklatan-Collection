@@ -8,10 +8,47 @@
     host === '127.0.0.1' ||
     window.location.protocol === 'file:' ||
     /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+
   window.HARAYA_API_BASE = isLocal
     ? `http://${host || 'localhost'}:3000`
     : RENDER_API_BASE;
 })();
+
+// ================= IN-MEMORY CACHES (PREVENTS LOCALSTORAGE QUOTA FREEZES) =================
+window._HARAYA_MEMORY_CATALOG = null;
+window._HARAYA_CHAPTERS_CACHE = new Map();
+
+function safeSetLocalJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+window.stripBookHeavyTextForCache = function (book) {
+  if (!book || typeof book !== 'object') return book;
+  const copy = { ...book };
+  const chapCount = Array.isArray(book.chapters)
+    ? book.chapters.length
+    : Number(book.chapterCount) || 0;
+  const hasTxt =
+    chapCount > 0 ||
+    Boolean(book.hasTxtContent) ||
+    Boolean(book.bookFileName) ||
+    Boolean(book.txtContent || book.fullText || book.manuscriptText);
+
+  delete copy.chapters;
+  delete copy.txtContent;
+  delete copy.fullText;
+  delete copy.manuscriptText;
+  delete copy._id;
+
+  copy.chapterCount = chapCount;
+  copy.hasTxtContent = hasTxt;
+  return copy;
+};
 
 // ================= REAL-TIME SERVER CLOCK OFFSET SYNC =================
 window._HARAYA_SERVER_OFFSET_MS = Number(
@@ -111,6 +148,7 @@ function mergeTwoUsersSafe(a, b) {
 
   let primary = b;
   let secondary = a;
+
   if (!isNaN(msA) && !isNaN(msB)) {
     if (msA > msB) {
       primary = a;
@@ -129,7 +167,8 @@ function mergeTwoUsersSafe(a, b) {
     ...cleanUserFieldsNonEmpty(primary)
   };
 
-  const resolvedDob = dobA || dobB || extractValidDobShared(primary) || extractValidDobShared(secondary);
+  const resolvedDob =
+    dobA || dobB || extractValidDobShared(primary) || extractValidDobShared(secondary);
   if (resolvedDob) {
     merged.dob = resolvedDob;
     const birthMs = parseSharedDateMs(resolvedDob);
@@ -153,6 +192,7 @@ function mergeTwoUsersSafe(a, b) {
       ...cleanUserFieldsNonEmpty(primary && primary.guardian)
     };
   }
+
   if ((secondary && secondary.minor) || (primary && primary.minor)) {
     merged.minor = {
       ...cleanUserFieldsNonEmpty(secondary && secondary.minor),
@@ -188,7 +228,7 @@ function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
   const map = new Map();
   const statusWeight = (st) => {
     const lower = String(st || 'pending').toLowerCase();
-    return lower === 'approved' || lower === 'rejected' ? 2 : 1;
+    return lower === 'approved' || lower === 'rejected' || lower === 'deleted' ? 2 : 1;
   };
   const upsertSub = (s) => {
     if (!s || !s.submissionId) return;
@@ -236,7 +276,7 @@ function mergeIncidentsFromServerAndLocal(localList, serverList) {
   const statusRank = (st) => {
     const u = String(st || 'OPEN').toUpperCase();
     if (u === 'RESOLVED') return 3;
-    if (u === 'IN_REVIEW') return 2;
+    if (u === 'IN_REVIEW' || u === 'IN REVIEW') return 2;
     return 1;
   };
   const upsert = (item) => {
@@ -258,8 +298,10 @@ function mergeIncidentsFromServerAndLocal(localList, serverList) {
 
 function mergeReviewsFromServerAndLocal(localMap, serverMap) {
   const result = {};
-  const lObj = localMap && typeof localMap === 'object' && !Array.isArray(localMap) ? localMap : {};
-  const sObj = serverMap && typeof serverMap === 'object' && !Array.isArray(serverMap) ? serverMap : {};
+  const lObj =
+    localMap && typeof localMap === 'object' && !Array.isArray(localMap) ? localMap : {};
+  const sObj =
+    serverMap && typeof serverMap === 'object' && !Array.isArray(serverMap) ? serverMap : {};
   const allKeys = new Set([...Object.keys(lObj), ...Object.keys(sObj)]);
 
   allKeys.forEach((bookKey) => {
@@ -287,14 +329,33 @@ function mergeReviewsFromServerAndLocal(localMap, serverMap) {
 }
 
 // ================= CATALOG / BOOKS HELPERS =================
+function writeLightweightCatalogCache(booksArray) {
+  const list = Array.isArray(booksArray) ? booksArray : [];
+  const lightList = list.map(window.stripBookHeavyTextForCache);
+  window._HARAYA_MEMORY_CATALOG = lightList;
+
+  // Remove legacy duplicate key to free up half of localStorage space
+  try {
+    localStorage.removeItem('haraya_books');
+  } catch (e) {}
+
+  safeSetLocalJSON('haraya_catalog_data', lightList);
+  return lightList;
+}
+
 window.getCatalog = function () {
+  if (Array.isArray(window._HARAYA_MEMORY_CATALOG)) {
+    return window._HARAYA_MEMORY_CATALOG;
+  }
   try {
     const raw =
-      localStorage.getItem('haraya_catalog_data') ??
-      localStorage.getItem('haraya_books');
+      localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
     if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        window._HARAYA_MEMORY_CATALOG = parsed;
+        return parsed;
+      }
     }
   } catch (e) {}
   return [];
@@ -302,18 +363,75 @@ window.getCatalog = function () {
 
 window.saveCatalog = async function (booksArray) {
   const list = Array.isArray(booksArray) ? booksArray : [];
+  writeLightweightCatalogCache(list);
+
+  let serverOk = false;
   try {
-    localStorage.setItem('haraya_catalog_data', JSON.stringify(list));
-    localStorage.setItem('haraya_books', JSON.stringify(list));
-  } catch (e) {}
-  try {
-    await fetch(`${window.HARAYA_API_BASE}/api/books`, {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/books`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
     });
-  } catch (e) {}
+    serverOk = res.ok;
+  } catch (e) {
+    serverOk = false;
+  }
   window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+  return serverOk;
+};
+
+// Save or update a single book cleanly (ideal for 250+ books)
+window.saveSingleBookToServer = async function (bookObj) {
+  if (!bookObj || typeof bookObj !== 'object') {
+    return { ok: false, error: 'Invalid book payload.' };
+  }
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/books/upsert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bookObj)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || `Server returned HTTP ${res.status}` };
+    }
+    if (bookObj.bookId && Array.isArray(bookObj.chapters) && bookObj.chapters.length > 0) {
+      window._HARAYA_CHAPTERS_CACHE.set(String(bookObj.bookId).toUpperCase(), {
+        bookId: String(bookObj.bookId).toUpperCase(),
+        title: bookObj.title || '',
+        bookFileName: bookObj.bookFileName || '',
+        chapters: bookObj.chapters,
+        txtContent: bookObj.txtContent || ''
+      });
+    }
+    return { ok: true, book: data.book || window.stripBookHeavyTextForCache(bookObj), count: data.count };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'Network error' };
+  }
+};
+
+// Fetch full chapters / .txt content on demand when reading or editing a book
+window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
+  const cleanKey = String(bookKey || '').trim().toUpperCase();
+  if (!cleanKey) return null;
+
+  if (!forceRefresh && window._HARAYA_CHAPTERS_CACHE.has(cleanKey)) {
+    return window._HARAYA_CHAPTERS_CACHE.get(cleanKey);
+  }
+
+  try {
+    const res = await fetch(
+      `${window.HARAYA_API_BASE}/api/books/${encodeURIComponent(cleanKey)}/chapters?_=${Date.now()}`,
+      { cache: 'no-store' }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      window._HARAYA_CHAPTERS_CACHE.set(cleanKey, data);
+      return data;
+    }
+  } catch (e) {}
+  return null;
 };
 
 // ================= CATEGORIES & AUTHORS HELPERS =================
@@ -330,9 +448,7 @@ window.getCategories = function () {
 
 window.saveCategories = async function (categoriesArray) {
   const list = Array.isArray(categoriesArray) ? categoriesArray : [];
-  try {
-    localStorage.setItem('haraya_categories', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_categories', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
@@ -345,8 +461,7 @@ window.saveCategories = async function (categoriesArray) {
 window.getAuthors = function () {
   try {
     const raw =
-      localStorage.getItem('haraya_authors_data') ||
-      localStorage.getItem('haraya_authors');
+      localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -357,10 +472,8 @@ window.getAuthors = function () {
 
 window.saveAuthors = async function (authorsArray) {
   const list = Array.isArray(authorsArray) ? authorsArray : [];
-  try {
-    localStorage.setItem('haraya_authors', JSON.stringify(list));
-    localStorage.setItem('haraya_authors_data', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_authors', list);
+  safeSetLocalJSON('haraya_authors_data', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
@@ -384,10 +497,8 @@ window.getRegisteredUsers = function () {
 
 window.saveRegisteredUsers = async function (usersArray) {
   const list = Array.isArray(usersArray) ? usersArray : [];
-  try {
-    localStorage.setItem('haraya_registered_users', JSON.stringify(list));
-    localStorage.setItem('haraya_user_profiles', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_registered_users', list);
+  safeSetLocalJSON('haraya_user_profiles', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/users`, {
       method: 'POST',
@@ -401,8 +512,7 @@ window.saveRegisteredUsers = async function (usersArray) {
 window.getOrders = function () {
   try {
     const raw =
-      localStorage.getItem('haraya_orders_data') ||
-      localStorage.getItem('haraya_orders');
+      localStorage.getItem('haraya_orders_data') || localStorage.getItem('haraya_orders');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -413,10 +523,8 @@ window.getOrders = function () {
 
 window.saveOrders = async function (ordersArray) {
   const list = Array.isArray(ordersArray) ? ordersArray : [];
-  try {
-    localStorage.setItem('haraya_orders_data', JSON.stringify(list));
-    localStorage.setItem('haraya_orders', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_orders_data', list);
+  safeSetLocalJSON('haraya_orders', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/orders`, {
       method: 'POST',
@@ -443,7 +551,7 @@ window.recordPermanentTransaction = function (receiptData) {
   receiptData.items.forEach((item) => {
     const record = {
       orderId: item.orderId || receiptData.orderId,
-      customerId: item.customerId,
+      customerId: receiptData.customerId || item.customerId,
       customerName: receiptData.fullName,
       username: cleanUser,
       bookId: item.bookId,
@@ -464,14 +572,16 @@ window.recordPermanentTransaction = function (receiptData) {
       paymentRef: receiptData.paymentRef || '',
       createdAt: item.startAt || window.getRealNowMs()
     };
-    if (!existing.some((tx) => tx && tx.orderId === record.orderId && tx.bookId === record.bookId)) {
+    if (
+      !existing.some(
+        (tx) => tx && tx.orderId === record.orderId && tx.bookId === record.bookId
+      )
+    ) {
       existing.unshift(record);
     }
   });
 
-  try {
-    localStorage.setItem(key, JSON.stringify(existing));
-  } catch (e) {}
+  safeSetLocalJSON(key, existing);
 };
 
 // ================= BOOK SUBMISSIONS HELPERS =================
@@ -490,10 +600,8 @@ window.getBookSubmissions = function () {
 
 window.saveBookSubmissions = async function (submissionsArray) {
   const list = Array.isArray(submissionsArray) ? submissionsArray : [];
-  try {
-    localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(list));
-    localStorage.setItem('haraya_book_submissions', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_book_submissions_v1', list);
+  safeSetLocalJSON('haraya_book_submissions', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
       method: 'POST',
@@ -517,9 +625,7 @@ window.getIncidents = function () {
 
 window.saveIncidents = async function (incidentsArray) {
   const list = Array.isArray(incidentsArray) ? incidentsArray : [];
-  try {
-    localStorage.setItem('haraya_incident_reports_v1', JSON.stringify(list));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_incident_reports_v1', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
       method: 'POST',
@@ -546,9 +652,7 @@ window.saveReviews = async function (reviewsMap) {
     reviewsMap && typeof reviewsMap === 'object' && !Array.isArray(reviewsMap)
       ? reviewsMap
       : {};
-  try {
-    localStorage.setItem('haraya_book_reviews_v1', JSON.stringify(mapObj));
-  } catch (e) {}
+  safeSetLocalJSON('haraya_book_reviews_v1', mapObj);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
       method: 'POST',
@@ -594,6 +698,7 @@ window.parseHarayaTxtChapters = function (rawText, fallbackTitle) {
   const headingRegex = /^(?:chapter|episode|ep\.?|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-\s]*(.*)$/i;
   const chapters = [];
   let current = null;
+
   lines.forEach((line) => {
     const trimmed = line.trim();
     const match = trimmed.match(headingRegex);
@@ -623,10 +728,12 @@ window.parseHarayaTxtChapters = function (rawText, fallbackTitle) {
       };
     }
   });
+
   if (current) {
     current.body = current.body.trim();
     chapters.push(current);
   }
+
   if (!chapters.length && cleanText) {
     chapters.push({
       index: 1,
@@ -690,11 +797,13 @@ window.resolveOrderTimestamps = function (order) {
     const parsedStart = new Date(order.date || order.startDateISO || order.createdAt).getTime();
     if (!isNaN(parsedStart)) startAt = parsedStart;
   }
+
   let expiresAt = typeof order.expiresAt === 'number' ? order.expiresAt : NaN;
   if (isNaN(expiresAt) && typeof order.expiresAt === 'string' && order.expiresAt.trim()) {
     const parsedExp = new Date(order.expiresAt).getTime();
     if (!isNaN(parsedExp)) expiresAt = parsedExp;
   }
+
   if (isNaN(expiresAt) && (order.dueDate || order.dueDateISO)) {
     const rawDue = String(order.dueDate || order.dueDateISO).trim();
     const isoOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDue);
@@ -713,6 +822,7 @@ window.resolveOrderTimestamps = function (order) {
       if (!isNaN(parsedDue)) expiresAt = parsedDue;
     }
   }
+
   if (isNaN(expiresAt) && !isNaN(startAt)) {
     expiresAt = window.computeRentalExpiresAt(startAt, order.duration || order.days || 7);
   }
@@ -759,6 +869,7 @@ window.processExpiredPendingDeletions = async function () {
   const now = window.getRealNowMs();
   const remaining = [];
   const newlyDeleted = [];
+
   users.forEach((u) => {
     if (!u) return;
     if (u.pendingDeletion && u.deletionScheduledAt) {
@@ -777,13 +888,14 @@ window.processExpiredPendingDeletions = async function () {
     }
     remaining.push(u);
   });
+
   if (newlyDeleted.length > 0) {
     try {
       const prevDeleted = JSON.parse(localStorage.getItem('haraya_deleted_accounts') || '[]');
-      localStorage.setItem(
-        'haraya_deleted_accounts',
-        JSON.stringify([...(Array.isArray(prevDeleted) ? prevDeleted : []), ...newlyDeleted])
-      );
+      safeSetLocalJSON('haraya_deleted_accounts', [
+        ...(Array.isArray(prevDeleted) ? prevDeleted : []),
+        ...newlyDeleted
+      ]);
     } catch (e) {}
     await window.saveRegisteredUsers(remaining);
   }
@@ -791,6 +903,9 @@ window.processExpiredPendingDeletions = async function () {
 
 // ================= FULL RESET ACROSS SERVER & DEVICE =================
 function clearDeviceHarayaStorage() {
+  window._HARAYA_MEMORY_CATALOG = [];
+  window._HARAYA_CHAPTERS_CACHE.clear();
+
   const exactKeys = [
     'haraya_catalog_data',
     'haraya_books',
@@ -808,13 +923,11 @@ function clearDeviceHarayaStorage() {
     'haraya_book_reviews_v1',
     'haraya_user_library_v1'
   ];
-
   exactKeys.forEach((k) => {
     try {
       localStorage.removeItem(k);
     } catch (e) {}
   });
-
   try {
     Object.keys(localStorage).forEach((key) => {
       if (
@@ -827,7 +940,6 @@ function clearDeviceHarayaStorage() {
       }
     });
   } catch (e) {}
-
   try {
     sessionStorage.clear();
   } catch (e) {}
@@ -855,7 +967,6 @@ window.resetAllSystemRecords = async function () {
   } catch (e) {}
 
   clearDeviceHarayaStorage();
-
   try {
     const latestReset = localStorage.getItem('haraya_seen_server_reset_at') || String(nowTs);
     sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
@@ -882,6 +993,7 @@ window.syncDatabaseFromServer = async function () {
     if (!res.ok) return;
     const db = await res.json();
     if (!db || typeof db !== 'object') return;
+
     if (typeof db.serverTime === 'number') {
       updateServerClockOffset(db.serverTime, t0, t1);
     }
@@ -895,38 +1007,43 @@ window.syncDatabaseFromServer = async function () {
       } catch (e) {}
     }
 
+    // 1. Sync Users (isolated)
     if (Array.isArray(db.users)) {
       const serverUsers = normalizeUsersFromServer(db.users);
-      localStorage.setItem('haraya_registered_users', JSON.stringify(serverUsers));
-      localStorage.setItem('haraya_user_profiles', JSON.stringify(serverUsers));
+      safeSetLocalJSON('haraya_registered_users', serverUsers);
+      safeSetLocalJSON('haraya_user_profiles', serverUsers);
     }
-    if (Array.isArray(db.books)) {
-      localStorage.setItem('haraya_catalog_data', JSON.stringify(db.books));
-      localStorage.setItem('haraya_books', JSON.stringify(db.books));
-    }
+
+    // 2. Sync Orders (isolated — never blocked by books!)
     if (Array.isArray(db.orders)) {
       const localOrders = readLocalJSONArray('haraya_orders_data');
       const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
-      localStorage.setItem('haraya_orders_data', JSON.stringify(mergedOrders));
-      localStorage.setItem('haraya_orders', JSON.stringify(mergedOrders));
+      safeSetLocalJSON('haraya_orders_data', mergedOrders);
+      safeSetLocalJSON('haraya_orders', mergedOrders);
     }
+
+    // 3. Sync Categories & Authors (isolated)
+    if (Array.isArray(db.categories)) {
+      safeSetLocalJSON('haraya_categories', db.categories);
+    }
+    if (Array.isArray(db.authors)) {
+      safeSetLocalJSON('haraya_authors', db.authors);
+      safeSetLocalJSON('haraya_authors_data', db.authors);
+    }
+
+    // 4. Sync Submissions (isolated)
     if (Array.isArray(db.submissions)) {
       const localSubs = readLocalJSONArray('haraya_book_submissions_v1');
       const mergedSubs = mergeSubmissionsFromServerAndLocal(localSubs, db.submissions);
-      localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(mergedSubs));
-      localStorage.setItem('haraya_book_submissions', JSON.stringify(mergedSubs));
+      safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
+      safeSetLocalJSON('haraya_book_submissions', mergedSubs);
     }
-    if (Array.isArray(db.categories)) {
-      localStorage.setItem('haraya_categories', JSON.stringify(db.categories));
-    }
-    if (Array.isArray(db.authors)) {
-      localStorage.setItem('haraya_authors', JSON.stringify(db.authors));
-      localStorage.setItem('haraya_authors_data', JSON.stringify(db.authors));
-    }
+
+    // 5. Sync Incidents (isolated)
     if (Array.isArray(db.incidents)) {
       const localIncidents = readLocalJSONArray('haraya_incident_reports_v1');
       const mergedIncidents = mergeIncidentsFromServerAndLocal(localIncidents, db.incidents);
-      localStorage.setItem('haraya_incident_reports_v1', JSON.stringify(mergedIncidents));
+      safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
       if (mergedIncidents.length > db.incidents.length) {
         fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
           method: 'POST',
@@ -935,10 +1052,12 @@ window.syncDatabaseFromServer = async function () {
         }).catch(() => {});
       }
     }
+
+    // 6. Sync Reviews (isolated)
     if (db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)) {
       const localReviews = window.getReviews();
       const mergedReviews = mergeReviewsFromServerAndLocal(localReviews, db.reviews);
-      localStorage.setItem('haraya_book_reviews_v1', JSON.stringify(mergedReviews));
+      safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
       const localCount = Object.values(localReviews).reduce(
         (s, arr) => s + (Array.isArray(arr) ? arr.length : 0),
         0
@@ -955,6 +1074,12 @@ window.syncDatabaseFromServer = async function () {
         }).catch(() => {});
       }
     }
+
+    // 7. Sync Books last (lightweight metadata + in-memory cache)
+    if (Array.isArray(db.books)) {
+      writeLightweightCatalogCache(db.books);
+    }
+
     window.dispatchEvent(new CustomEvent('harayaDataSynced'));
   } catch (e) {}
 };
