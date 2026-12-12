@@ -244,7 +244,7 @@
 
   window.updateIncidentReportStatus = function (reportId, newStatus) {
     const normStatus = normalizeIncidentStatus(newStatus);
-    const reviewer = sessionStorage.getItem('loggedInUser') || '@dev admin';
+    const reviewer = sessionStorage.getItem('loggedInUser') || '@dev_admin';
     const list = window.getAllIncidentReports();
     const updated = list.map((r) => {
       if (!r || String(r.reportId) !== String(reportId)) return r;
@@ -268,7 +268,6 @@
       .getAllIncidentReports()
       .find((r) => String(r.reportId) === String(reportId));
     if (!rep || typeof openDevModal !== 'function') return;
-
     const stInfo = getStatusBadgeInfo(rep.status);
     const cleanUser = String(rep.username || '').replace(/^@+/, '');
 
@@ -325,7 +324,6 @@
   window.renderIncidentsSection = function () {
     const view = document.getElementById('dev-main-view');
     if (!view) return;
-
     const allReports = window.getAllIncidentReports();
     const openCount = allReports.filter(
       (r) => normalizeIncidentStatus(r && r.status) === 'OPEN'
@@ -367,14 +365,12 @@
               value="${escapeIncAttr(incidentSearchQuery)}">
             <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
           </div>
-
           <select class="dev-select" onchange="setIncidentStatusFilter(this.value)" title="Filter Incident Reports by Status">
             <option value="ALL" ${incidentStatusFilter === 'ALL' ? 'selected' : ''}>All Reports (${allReports.length})</option>
             <option value="OPEN" ${incidentStatusFilter === 'OPEN' ? 'selected' : ''}>Open (${openCount})</option>
             <option value="IN_REVIEW" ${incidentStatusFilter === 'IN_REVIEW' ? 'selected' : ''}>In Review (${reviewCount})</option>
             <option value="RESOLVED" ${incidentStatusFilter === 'RESOLVED' ? 'selected' : ''}>Resolved (${resolvedCount})</option>
           </select>
-
           ${
             hasActiveFilters
               ? `<button type="button" class="dev-btn" onclick="resetIncidentFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>`
