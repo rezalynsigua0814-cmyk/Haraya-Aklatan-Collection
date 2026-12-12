@@ -1,6 +1,7 @@
 // backend/books.js
 // Manages the Book Collection section: unique ascending Book IDs, newest-to-oldest display,
-// Author ID below Author Name, multi-author (+), multi-genre checkboxes, inline + Category creation,
+// Author ID beside Author Name per line (for multi-author books), compact "..." toggle for 3+ authors,
+// multi-author (+), multi-genre checkboxes, inline + Category creation,
 // Available / Unavailable status control, submission status sync,
 // single-book server upserts for 250+ books, and automatic Authors Directory sync/pruning.
 
@@ -62,7 +63,21 @@ const DEFAULT_BACKEND_BOOKS = [];
     .books-collection-table td.col-book-author { width: 13%; min-width: 122px; text-align: center; }
     .book-author-name { color: var(--text-cream); font-weight: 600; line-height: 1.3; }
     .book-author-id { font-family: monospace; font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
-
+    .book-author-line {
+      color: var(--text-cream);
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+    .book-author-line:first-child {
+      margin-top: 0;
+    }
+    .book-author-line-id {
+      font-family: monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
     .book-authors-toggle-btn {
       display: inline-flex;
       align-items: center;
@@ -92,18 +107,10 @@ const DEFAULT_BACKEND_BOOKS = [];
       border-radius: 6px;
       background: rgba(16, 13, 10, 0.96);
       border: 1px solid rgba(140, 98, 57, 0.55);
-      text-align: left;
+      text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-    }
-    .book-author-extra-item {
-      padding-bottom: 4px;
-      border-bottom: 1px dashed rgba(140, 98, 57, 0.25);
-    }
-    .book-author-extra-item:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
+      gap: 4px;
     }
 
     .books-collection-table th.col-book-year,
@@ -275,44 +282,46 @@ function splitAuthorNames(rawAuthor) {
     .filter(Boolean);
 }
 
+function formatAuthorWithIdLine(authorName, lookupMap) {
+  const cleanName = String(authorName || '').trim();
+  const aid = (lookupMap && lookupMap.get(cleanName.toLowerCase())) || 'AUTH-000';
+  return `
+    <div class="book-author-line">
+      ${escapeBookHTML(cleanName)} <span class="book-author-line-id">(${escapeBookHTML(aid)})</span>
+    </div>
+  `;
+}
+
 function renderAuthorCellHTML(item, authorIdMap) {
   const names =
     Array.isArray(item.authorNames) && item.authorNames.length > 0
       ? item.authorNames
       : splitAuthorNames(item.author);
   const cleanId = String(item.cleanId || '');
+  const lookupMap =
+    authorIdMap instanceof Map ? authorIdMap : buildAuthorIdLookup(getAllBackendBooks());
 
-  if (names.length <= 2) {
+  if (names.length <= 1) {
     return `
       <div class="book-author-name">${escapeBookHTML(item.author)}</div>
       <div class="book-author-id">${escapeBookHTML(item.authorId)}</div>
     `;
   }
 
-  const lookupMap = authorIdMap instanceof Map ? authorIdMap : buildAuthorIdLookup(getAllBackendBooks());
+  if (names.length === 2) {
+    return names.map((n) => formatAuthorWithIdLine(n, lookupMap)).join('');
+  }
+
   const firstTwoNames = names.slice(0, 2);
   const extraNames = names.slice(2);
-  const firstTwoIds = firstTwoNames
-    .map((n) => lookupMap.get(n.toLowerCase()) || 'AUTH-000')
-    .join(', ');
   const isExpanded = Boolean(expandedAuthorsByBook[cleanId]);
   const safeIdAttr = escapeBookAttr(cleanId);
 
-  const extraItemsHTML = extraNames
-    .map((n) => {
-      const aid = lookupMap.get(n.toLowerCase()) || 'AUTH-000';
-      return `
-        <div class="book-author-extra-item">
-          <div class="book-author-name">${escapeBookHTML(n)}</div>
-          <div class="book-author-id">${escapeBookHTML(aid)}</div>
-        </div>
-      `;
-    })
-    .join('');
+  const primaryTwoHTML = firstTwoNames.map((n) => formatAuthorWithIdLine(n, lookupMap)).join('');
+  const extraItemsHTML = extraNames.map((n) => formatAuthorWithIdLine(n, lookupMap)).join('');
 
   return `
-    <div class="book-author-name">${escapeBookHTML(firstTwoNames.join(', '))}</div>
-    <div class="book-author-id">${escapeBookHTML(firstTwoIds)}</div>
+    ${primaryTwoHTML}
     <button
       type="button"
       class="book-authors-toggle-btn ${isExpanded ? 'expanded' : ''}"
