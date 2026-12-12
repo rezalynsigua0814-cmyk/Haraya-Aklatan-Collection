@@ -1232,4 +1232,8 @@ window.syncDatabaseFromServer = async function () {
 
 window.syncServerTime();
 window.syncDatabaseFromServer();
-setInterval(window.syncDatabaseFromServer, 25000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    window.syncDatabaseFromServer();
+  }
+});
