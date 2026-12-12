@@ -371,7 +371,6 @@ async function initDatabase() {
           })
           .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
       } else if (legacyBooks.length > 0) {
-        // Automatic one-time migration from legacy single-document books array to per-book collection
         assembled.books = deduplicateBooksServer(legacyBooks);
         await syncBooksToMongoCollection(assembled.books);
         console.log(`Auto-migrated ${assembled.books.length} books to haraya_books collection.`);
@@ -633,38 +632,69 @@ function mergeOrdersServerSafe(existingOrders = [], incomingOrders = []) {
   return Array.from(map.values());
 }
 
+function canonicalizeReviewBookKeyServer(rawKey) {
+  const str = String(rawKey || '').trim().toUpperCase();
+  if (!str) return 'BK-001';
+  const m = str.match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) {
+      return `BK-${String(n).padStart(3, '0')}`;
+    }
+  }
+  return str;
+}
+
 function mergeReviewsServerSafe(existingMap = {}, incomingMap = {}) {
   const result = {};
   const eObj = existingMap && typeof existingMap === 'object' && !Array.isArray(existingMap) ? existingMap : {};
   const iObj = incomingMap && typeof incomingMap === 'object' && !Array.isArray(incomingMap) ? incomingMap : {};
-  const keys = new Set([...Object.keys(eObj), ...Object.keys(iObj)]);
 
-  keys.forEach((bookKey) => {
-    const byId = new Map();
-    const upsert = (rev) => {
-      if (!rev || typeof rev !== 'object') return;
-      const id = String(rev.id || '').trim();
-      if (!id) return;
-      const prev = byId.get(id);
-      if (!prev) {
-        byId.set(id, { ...rev });
-        return;
+  const byBookAndReview = new Map();
+
+  const ingestMap = (sourceMap) => {
+    Object.entries(sourceMap).forEach(([rawBookKey, list]) => {
+      if (!Array.isArray(list)) return;
+      const canonBookKey = canonicalizeReviewBookKeyServer(rawBookKey);
+      if (!byBookAndReview.has(canonBookKey)) {
+        byBookAndReview.set(canonBookKey, new Map());
       }
-      const prevTs = Number(prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0);
-      const nextTs = Number(rev.moderatedAt || rev.deletedAt || rev.updatedAt || rev.createdAt || 0);
-      const merged = nextTs >= prevTs ? { ...prev, ...rev } : { ...rev, ...prev };
-      if (prev.deletedByCustomer || rev.deletedByCustomer) {
-        merged.deletedByCustomer = true;
-        merged.hidden = true;
-      }
-      byId.set(id, merged);
-    };
-    (Array.isArray(eObj[bookKey]) ? eObj[bookKey] : []).forEach(upsert);
-    (Array.isArray(iObj[bookKey]) ? iObj[bookKey] : []).forEach(upsert);
-    result[bookKey] = Array.from(byId.values()).sort(
-      (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
-    );
-  });
+      const reviewMap = byBookAndReview.get(canonBookKey);
+
+      list.forEach((rev, idx) => {
+        if (!rev || typeof rev !== 'object') return;
+        const id = String(rev.id || `${canonBookKey}-REV-${idx}`).trim();
+        const normalizedRev = { ...rev, id, bookId: rev.bookId || canonBookKey };
+        const prev = reviewMap.get(id);
+        if (!prev) {
+          reviewMap.set(id, normalizedRev);
+          return;
+        }
+        const prevTs = Number(prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0);
+        const nextTs = Number(
+          normalizedRev.moderatedAt || normalizedRev.deletedAt || normalizedRev.updatedAt || normalizedRev.createdAt || 0
+        );
+        const merged = nextTs >= prevTs ? { ...prev, ...normalizedRev } : { ...normalizedRev, ...prev };
+        if (prev.deletedByCustomer || normalizedRev.deletedByCustomer) {
+          merged.deletedByCustomer = true;
+          merged.hidden = true;
+        }
+        reviewMap.set(id, merged);
+      });
+    });
+  };
+
+  ingestMap(eObj);
+  ingestMap(iObj);
+
+  Array.from(byBookAndReview.keys())
+    .sort()
+    .forEach((bookKey) => {
+      const reviewMap = byBookAndReview.get(bookKey);
+      result[bookKey] = Array.from(reviewMap.values()).sort(
+        (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
+      );
+    });
 
   return result;
 }
@@ -1126,7 +1156,7 @@ app.post('/api/catalog', async (req, res) => {
         ? isWipe && Object.keys(incoming.reviews).length === 0
           ? {}
           : mergeReviewsServerSafe(db.reviews, incoming.reviews)
-        : db.reviews,
+        : mergeReviewsServerSafe(db.reviews, {}),
     notifications: Array.isArray(incoming.notifications) ? incoming.notifications : db.notifications,
     wishlists:
       incoming.wishlists && typeof incoming.wishlists === 'object'
@@ -1226,11 +1256,8 @@ app.post('/api/incidents', async (req, res) => {
 
 app.get('/api/reviews', (req, res) => {
   const db = readDB();
-  res.status(200).json(
-    db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)
-      ? db.reviews
-      : {}
-  );
+  const normalized = mergeReviewsServerSafe(db.reviews, {});
+  res.status(200).json(normalized);
 });
 
 app.post('/api/reviews', async (req, res) => {
