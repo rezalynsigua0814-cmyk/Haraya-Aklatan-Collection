@@ -165,18 +165,47 @@
     return { code: 'OPEN', label: 'Open', badgeClass: 'err' };
   }
 
-  window.getAllIncidentReports = function () {
-    let list = typeof window.getIncidents === 'function' ? window.getIncidents() : [];
-    if (!Array.isArray(list) || list.length === 0) {
-      try {
-        const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed)) list = parsed;
-      } catch (e) {
-        list = [];
-      }
+  function readLocalIncidentsRaw() {
+    try {
+      const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
     }
-    return [...list].sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+  }
+
+  function mergeIncidentLists(primaryList, secondaryList) {
+    const map = new Map();
+    const upsert = (item) => {
+      if (!item || typeof item !== 'object') return;
+      const key = String(item.reportId || item.id || '').trim().toUpperCase();
+      if (!key) return;
+      const normalized = {
+        ...item,
+        status: normalizeIncidentStatus(item.status)
+      };
+      const prev = map.get(key);
+      if (!prev) {
+        map.set(key, normalized);
+        return;
+      }
+      const prevTs = Number(prev.updatedAt || prev.submittedAt || 0);
+      const nextTs = Number(normalized.updatedAt || normalized.submittedAt || 0);
+      map.set(
+        key,
+        nextTs >= prevTs ? { ...prev, ...normalized } : { ...normalized, ...prev }
+      );
+    };
+    (Array.isArray(secondaryList) ? secondaryList : []).forEach(upsert);
+    (Array.isArray(primaryList) ? primaryList : []).forEach(upsert);
+    return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+  }
+
+  window.getAllIncidentReports = function () {
+    const fromStore = typeof window.getIncidents === 'function' ? window.getIncidents() : [];
+    const fromLocal = readLocalIncidentsRaw();
+    return mergeIncidentLists(fromLocal, fromStore);
   };
 
   window.getOpenIncidentReportsCount = function () {
@@ -186,7 +215,7 @@
   };
 
   function saveAllIncidentReports(list) {
-    const cleanList = Array.isArray(list) ? list : [];
+    const cleanList = mergeIncidentLists(list, []);
     try {
       localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(cleanList));
     } catch (e) {}
