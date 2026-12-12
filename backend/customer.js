@@ -5,6 +5,7 @@
 
 let customerSearchQuery = '';
 let customerStatusFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'INACTIVE'
+let customerAccountTypeFilter = 'ALL'; // 'ALL' | 'ADULT' | 'MINOR' | 'MINOR_GUARDIAN'
 
 (function injectBackendCustomerModalStyles() {
   if (document.getElementById('backend-customer-modal-styles')) return;
@@ -354,6 +355,13 @@ function formatBackendAccountType(c) {
   if (choice === 'ADULT' || explicitUpper === 'ADULT') {
     return 'ADULT';
   }
+  return 'ADULT';
+}
+
+function getCustomerAccountTypeCategory(c) {
+  const label = formatBackendAccountType(c).toLowerCase();
+  if (label.includes('guardian')) return 'MINOR_GUARDIAN';
+  if (label === 'minor' || label.startsWith('minor')) return 'MINOR';
   return 'ADULT';
 }
 
@@ -968,9 +976,15 @@ window.setBackendCustomerStatusFilter = function (statusVal) {
   window.renderCustomersSection();
 };
 
+window.setBackendCustomerAccountTypeFilter = function (typeVal) {
+  customerAccountTypeFilter = typeVal || 'ALL';
+  window.renderCustomersSection();
+};
+
 window.resetBackendCustomerFilters = function () {
   customerSearchQuery = '';
   customerStatusFilter = 'ALL';
+  customerAccountTypeFilter = 'ALL';
   window.renderCustomersSection();
 };
 
@@ -981,7 +995,8 @@ window.renderCustomersSection = function () {
   const customers = window.getAllRegisteredCustomers();
   const enriched = customers.map((c) => ({
     customer: c,
-    activation: window.resolveCustomerActivationStatus(c)
+    activation: window.resolveCustomerActivationStatus(c),
+    accountTypeCategory: getCustomerAccountTypeCategory(c)
   }));
 
   const totalCount = enriched.length;
@@ -989,9 +1004,10 @@ window.renderCustomersSection = function () {
   const inactiveCount = totalCount - activeCount;
 
   const q = customerSearchQuery.trim().toLowerCase();
-  const filtered = enriched.filter(({ customer: c, activation }) => {
+  const filtered = enriched.filter(({ customer: c, activation, accountTypeCategory }) => {
     if (customerStatusFilter === 'ACTIVE' && !activation.isActive) return false;
     if (customerStatusFilter === 'INACTIVE' && activation.isActive) return false;
+    if (customerAccountTypeFilter !== 'ALL' && accountTypeCategory !== customerAccountTypeFilter) return false;
     if (!q) return true;
     const cid = String(c.customerId || c.userId || '').toLowerCase();
     const fullName = `${c.firstName || ''} ${c.lastName || ''} ${c.customerName || ''}`.toLowerCase();
@@ -1015,7 +1031,9 @@ window.renderCustomersSection = function () {
     );
   });
 
-  const hasActiveFilters = Boolean(q || customerStatusFilter !== 'ALL');
+  const hasActiveFilters = Boolean(
+    q || customerStatusFilter !== 'ALL' || customerAccountTypeFilter !== 'ALL'
+  );
 
   view.innerHTML = `
     <div class="dev-panel">
@@ -1032,6 +1050,13 @@ window.renderCustomersSection = function () {
           <span class="cust-summary-pill inactive">Not Activated: ${inactiveCount}</span>
         </div>
         <div class="dev-toolbar-actions">
+          <select id="dev-customer-type-filter" class="dev-select"
+                  onchange="setBackendCustomerAccountTypeFilter(this.value)" title="Filter by Account Type">
+            <option value="ALL" ${customerAccountTypeFilter === 'ALL' ? 'selected' : ''}>All Account Types</option>
+            <option value="ADULT" ${customerAccountTypeFilter === 'ADULT' ? 'selected' : ''}>Adult</option>
+            <option value="MINOR" ${customerAccountTypeFilter === 'MINOR' ? 'selected' : ''}>Minor</option>
+            <option value="MINOR_GUARDIAN" ${customerAccountTypeFilter === 'MINOR_GUARDIAN' ? 'selected' : ''}>Minor + Guardian</option>
+          </select>
           <select id="dev-customer-status-filter" class="dev-select"
                   onchange="setBackendCustomerStatusFilter(this.value)" title="Filter by Account Activation Status">
             <option value="ALL" ${customerStatusFilter === 'ALL' ? 'selected' : ''}>All Accounts (${totalCount})</option>
@@ -1353,3 +1378,5 @@ window.viewCustomerFullModal = function (identifier) {
     </div>
   `);
 };
+
+What would you like to work on next?
