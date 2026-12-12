@@ -311,30 +311,51 @@
   function notifyCustomerAboutSubmission(submission, title, message, eventSuffix) {
     const rawUser = String(submission.submittedByUsername || '').trim();
     const cleanUser = rawUser.replace(/^@+/, '').trim().toLowerCase();
-    if (!cleanUser) return;
+    const cleanCid = String(submission.submittedByCustomerId || '').trim().toUpperCase();
+    if (!cleanUser && !cleanCid) return;
+
     const targetKeys = Array.from(
       new Set([
-        `haraya_notifs_v2_${cleanUser}`,
-        rawUser ? `haraya_notifs_v2_${rawUser.toLowerCase()}` : ''
+        cleanUser ? `haraya_notifs_v2_${cleanUser}` : '',
+        rawUser ? `haraya_notifs_v2_${rawUser.toLowerCase()}` : '',
+        cleanCid ? `haraya_notifs_v2_${cleanCid}` : ''
       ])
     ).filter(Boolean);
-    const now = Date.now();
+
+    const now = typeof window.getRealNowMs === 'function' ? window.getRealNowMs() : Date.now();
     const evtId = `SUB_${eventSuffix || 'REVIEW'}_${submission.submissionId}_${now}`;
+    const notifItem = {
+      id: `NTF-${now}-${Math.floor(Math.random() * 1000)}`,
+      eventId: evtId,
+      type: 'submission_review',
+      title: title,
+      message: message,
+      timestamp: now,
+      createdAt: now,
+      read: false,
+      recipientUsername: cleanUser || undefined,
+      recipientCustomerId: cleanCid || undefined
+    };
+
     targetKeys.forEach((notifKey) => {
       try {
         const existing = JSON.parse(localStorage.getItem(notifKey) || '[]');
         const list = Array.isArray(existing) ? existing : [];
-        list.unshift({
-          id: `NTF-${now}-${Math.floor(Math.random() * 1000)}`,
-          eventId: evtId,
-          title: title,
-          message: message,
-          createdAt: now,
-          read: false
-        });
+        list.unshift(notifItem);
         localStorage.setItem(notifKey, JSON.stringify(list));
       } catch (e) {}
     });
+
+    if (typeof window.pushServerNotification === 'function') {
+      Promise.resolve(window.pushServerNotification(notifItem)).catch(() => {});
+    } else {
+      const apiBase = window.HARAYA_API_BASE || '';
+      fetch(`${apiBase}/api/notifications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(notifItem)
+      }).catch(() => {});
+    }
   }
 
   function saveUpdatedCatalogBooks(booksArray) {
@@ -958,4 +979,21 @@
       });
     }
   };
+
+  window.addEventListener('harayaDataSynced', () => {
+    const view = document.getElementById('dev-main-view');
+    const activeInp = document.activeElement;
+    const isTyping = activeInp && activeInp.id === 'dev-submission-search';
+    const modal = document.getElementById('dev-modal');
+    const isModalOpen = modal && modal.classList.contains('open');
+    if (
+      view &&
+      !isTyping &&
+      !isModalOpen &&
+      typeof window.activeDevTab !== 'undefined' &&
+      window.activeDevTab === 'submissions'
+    ) {
+      window.renderSubmissionsSection();
+    }
+  });
 })();
