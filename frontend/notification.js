@@ -37,15 +37,22 @@
   document.head.appendChild(style);
 })();
 
+let _serverNotifsCache = [];
+let _isFetchingServerNotifs = false;
+
 function getNotifStorageKeys() {
   const raw = (sessionStorage.getItem('loggedInUser') || 'guest').trim().toLowerCase();
   const clean = raw.replace(/^@+/, '') || 'guest';
+  const cid = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
   return Array.from(
-    new Set([
-      `haraya_notifs_v2_${raw}`,
-      `haraya_notifs_v2_${clean}`,
-      `haraya_notifs_v2_@${clean}`
-    ])
+    new Set(
+      [
+        `haraya_notifs_v2_${raw}`,
+        `haraya_notifs_v2_${clean}`,
+        `haraya_notifs_v2_@${clean}`,
+        cid ? `haraya_notifs_v2_${cid}` : ''
+      ].filter(Boolean)
+    )
   );
 }
 
@@ -152,9 +159,68 @@ function getCurrentUserSignupRecord() {
   return found || null;
 }
 
+function isNotificationForCurrentUser(item) {
+  if (!item || typeof item !== 'object') return false;
+  const rawUser = (sessionStorage.getItem('loggedInUser') || '').trim().toLowerCase();
+  const cleanUser = rawUser.replace(/^@+/, '').replace(/_/g, ' ').trim();
+  const rec = getCurrentUserSignupRecord();
+  const cid = String(
+    (rec && (rec.customerId || rec.userId)) ||
+      sessionStorage.getItem('loggedInCustomerId') ||
+      ''
+  )
+    .trim()
+    .toUpperCase();
+
+  const targetCid = String(item.recipientCustomerId || item.customerId || '').trim().toUpperCase();
+  const targetUser = String(item.recipientUsername || item.username || '')
+    .replace(/^@+/, '')
+    .replace(/_/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  if (!targetCid && !targetUser) return true;
+  if (cid && targetCid && cid === targetCid) return true;
+  if (cleanUser && targetUser && cleanUser === targetUser) return true;
+  return false;
+}
+
 function loadRawNotifications() {
   const keys = getNotifStorageKeys();
   const map = new Map();
+
+  const upsertNotif = (item) => {
+    if (!item || typeof item !== 'object') return;
+    const rawCreated =
+      typeof item.createdAt === 'number'
+        ? item.createdAt
+        : typeof item.timestamp === 'number'
+          ? item.timestamp
+          : item.createdAt
+            ? new Date(item.createdAt).getTime()
+            : Date.now();
+    const createdAt = isNaN(rawCreated) ? Date.now() : rawCreated;
+    const dedupeKey = String(item.eventId || item.id || `${item.title}_${createdAt}`);
+    const prev = map.get(dedupeKey);
+    if (!prev) {
+      map.set(dedupeKey, {
+        ...item,
+        id: item.id || dedupeKey,
+        createdAt,
+        read: Boolean(item.read)
+      });
+    } else {
+      map.set(dedupeKey, {
+        ...prev,
+        ...item,
+        id: prev.id || item.id || dedupeKey,
+        createdAt: Math.max(prev.createdAt || 0, createdAt),
+        read: Boolean(prev.read || item.read)
+      });
+    }
+  };
+
+  _serverNotifsCache.filter(isNotificationForCurrentUser).forEach(upsertNotif);
 
   keys.forEach((key) => {
     try {
@@ -162,21 +228,7 @@ function loadRawNotifications() {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return;
-      parsed.forEach((item) => {
-        if (!item || typeof item !== 'object') return;
-        const dedupeKey = String(item.eventId || item.id || `${item.title}_${item.createdAt}`);
-        const prev = map.get(dedupeKey);
-        if (!prev) {
-          map.set(dedupeKey, { ...item });
-        } else {
-          // If marked read in either key, keep read: true
-          map.set(dedupeKey, {
-            ...prev,
-            ...item,
-            read: Boolean(prev.read || item.read)
-          });
-        }
-      });
+      parsed.forEach(upsertNotif);
     } catch (e) {}
   });
 
@@ -190,6 +242,43 @@ function saveUserNotifications(list) {
       localStorage.setItem(key, JSON.stringify(safeList));
     } catch (e) {}
   });
+}
+
+async function syncServerNotificationsForUser() {
+  if (_isFetchingServerNotifs) return;
+  const username = (sessionStorage.getItem('loggedInUser') || '').trim();
+  if (!username) return;
+  _isFetchingServerNotifs = true;
+  try {
+    const allServer =
+      typeof window.fetchServerNotifications === 'function'
+        ? await window.fetchServerNotifications()
+        : await (async () => {
+            const apiBase = window.HARAYA_API_BASE || '';
+            const res = await fetch(`${apiBase}/api/notifications?_=${Date.now()}`, {
+              cache: 'no-store'
+            });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return Array.isArray(data) ? data : [];
+          })();
+
+    _serverNotifsCache = Array.isArray(allServer) ? allServer : [];
+    const merged = loadRawNotifications().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    saveUserNotifications(merged);
+    applyUnreadRedDots(merged);
+
+    const drop = document.getElementById('notif-dropdown');
+    if (drop && drop.classList.contains('open')) {
+      renderNotifDropdownContent();
+    }
+    if (typeof currentView !== 'undefined' && currentView === 'notification') {
+      window.renderNotificationPortal(true);
+    }
+  } catch (e) {}
+  finally {
+    _isFetchingServerNotifs = false;
+  }
 }
 
 function applyUnreadRedDots(list) {
@@ -970,13 +1059,16 @@ window.submitAnnualActivationForm = async function (event, renewTargetYear) {
   closeAnnualActivationModal();
   updateNotifBadge();
   if (typeof currentView !== 'undefined' && currentView === 'notification') {
-    renderNotificationPortal();
+    renderNotificationPortal(true);
   }
 };
 
 /* ================= NOTIFICATION DROPDOWN & PORTAL UI ================= */
-window.getUserNotifications = function () {
+window.getUserNotifications = function (skipServerSync = false) {
   window.evaluateSystemNotifications();
+  if (!skipServerSync) {
+    syncServerNotificationsForUser();
+  }
   return loadRawNotifications().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 };
 
@@ -995,7 +1087,7 @@ window.markAllNotificationsRead = function (event) {
     renderNotifDropdownContent();
   }
   if (typeof currentView !== 'undefined' && currentView === 'notification') {
-    window.renderNotificationPortal();
+    window.renderNotificationPortal(true);
   }
 };
 
@@ -1024,14 +1116,14 @@ window.handleNotificationClick = function (notifId) {
   }
 
   if (typeof currentView !== 'undefined' && currentView === 'notification') {
-    window.renderNotificationPortal();
+    window.renderNotificationPortal(true);
   }
 };
 
 function renderNotifDropdownContent() {
   const drop = document.getElementById('notif-dropdown');
   if (!drop) return;
-  const notifs = window.getUserNotifications();
+  const notifs = window.getUserNotifications(true);
   const preview = notifs.slice(0, 6);
 
   drop.innerHTML = `
@@ -1082,15 +1174,19 @@ window.toggleNotifDropdown = function (event) {
   if (willOpen) {
     renderNotifDropdownContent();
     drop.classList.add('open');
+    syncServerNotificationsForUser();
   } else {
     drop.classList.remove('open');
   }
 };
 
-window.renderNotificationPortal = function () {
+window.renderNotificationPortal = function (skipServerSync = false) {
   const container = document.getElementById('dynamic-content');
   if (!container) return;
-  const notifs = window.getUserNotifications();
+  if (!skipServerSync) {
+    syncServerNotificationsForUser();
+  }
+  const notifs = window.getUserNotifications(true);
   const unreadCount = notifs.filter((n) => !n.read).length;
   applyUnreadRedDots(notifs);
 
@@ -1150,5 +1246,5 @@ window.addEventListener('storage', (e) => {
 });
 
 window.addEventListener('harayaDataSynced', () => {
-  window.updateNotifBadge();
+  syncServerNotificationsForUser();
 });
