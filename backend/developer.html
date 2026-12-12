@@ -584,7 +584,6 @@
       </svg>
     `;
 
-    // Parses .txt book files into chapter/episode objects for the rented chapter reader
     window.parseDevTxtChapters = function (rawText, fallbackTitle) {
       const cleanText = String(rawText || '').replace(/\r\n/g, '\n').trim();
       if (!cleanText) return [];
@@ -735,6 +734,15 @@
       window.location.href = '../main/login.html';
     };
 
+    function isUserEditingDevUI() {
+      const modal = document.getElementById('dev-modal');
+      if (modal && modal.classList.contains('open')) return true;
+      const activeEl = document.activeElement;
+      if (!activeEl) return false;
+      const tag = activeEl.tagName ? activeEl.tagName.toUpperCase() : '';
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    }
+
     async function initBackendData() {
       renderActiveDevTab();
       if (typeof window.syncDatabaseFromServer === 'function') {
@@ -746,31 +754,15 @@
     }
 
     window.addEventListener('harayaDataSynced', () => {
-      renderActiveDevTab();
+      if (!isUserEditingDevUI()) {
+        renderActiveDevTab();
+      }
     });
 
     initBackendData();
 
     setInterval(() => {
-      const modal = document.getElementById('dev-modal');
-      const isModalOpen = modal && modal.classList.contains('open');
-      const activeId = document.activeElement ? document.activeElement.id : '';
-      const isTyping =
-        activeId === 'dev-order-search' ||
-        activeId === 'dev-payout-search' ||
-        activeId === 'dev-author-search' ||
-        activeId === 'dev-submission-search' ||
-        activeId === 'dev-feedback-search' ||
-        activeId === 'dev-incident-search' ||
-        activeId === 'direct-customer-id-input' ||
-        activeId === 'direct-subject-input' ||
-        activeId === 'direct-message-input';
-
-      if (
-        !isModalOpen &&
-        !isTyping &&
-        ['overview', 'orders', 'submissions', 'feedback', 'incidents'].includes(activeDevTab)
-      ) {
+      if (!isUserEditingDevUI()) {
         renderActiveDevTab();
       }
     }, 30000);
