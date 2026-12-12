@@ -305,21 +305,6 @@ async function syncBooksToMongoCollection(booksArray) {
   }
 }
 
-async function upsertSingleBookToMongo(bookObj) {
-  if (!mongoBooksCollection || !bookObj || !bookObj.bookId) return true;
-  try {
-    await mongoBooksCollection.replaceOne(
-      { _id: bookObj.bookId },
-      { ...bookObj, _id: bookObj.bookId, updatedAt: Date.now() },
-      { upsert: true }
-    );
-    return true;
-  } catch (err) {
-    console.error('Error upserting book to MongoDB:', err.message);
-    return false;
-  }
-}
-
 async function initDatabase() {
   const localSeed = readLocalFileDB();
   if (!MONGODB_URI) {
@@ -866,6 +851,7 @@ app.post('/api/users', async (req, res) => {
   const payload = { ...(req.body || {}) };
   if (payload.forceWipe === true) {
     db.users = [];
+    db.wishlists = {};
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: 0 });
   }
