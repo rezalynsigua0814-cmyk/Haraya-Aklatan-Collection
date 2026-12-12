@@ -1,6 +1,6 @@
 // backend/books.js
 // Manages the Book Collection section: unique ascending Book IDs, newest-to-oldest display,
-// Author ID below Author Name, multi-genre checkboxes, inline + Category creation,
+// Author ID below Author Name, multi-author (+), multi-genre checkboxes, inline + Category creation,
 // Available / Unavailable status control, submission status sync,
 // single-book server upserts for 250+ books, and automatic Authors Directory sync/pruning.
 
@@ -134,6 +134,36 @@ const DEFAULT_BACKEND_BOOKS = [];
       box-sizing: border-box;
     }
 
+    .multi-author-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .multi-author-extra-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .multi-author-extra-row input {
+      flex: 1;
+    }
+    .multi-author-remove-btn {
+      width: 34px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(217, 83, 79, 0.7);
+      background: rgba(54, 20, 20, 0.85);
+      color: #ff9c99;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .multi-author-remove-btn:hover {
+      background: rgba(217, 83, 79, 0.35);
+      border-color: #ff9c99;
+    }
+
     .genre-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -188,6 +218,98 @@ function escapeBookAttr(str) {
     .replace(/'/g, AMP + '#39;')
     .replace(/</g, AMP + 'lt;')
     .replace(/>/g, AMP + 'gt;');
+}
+
+function splitAuthorNames(rawAuthor) {
+  if (Array.isArray(rawAuthor)) {
+    return rawAuthor.map((a) => String(a || '').trim()).filter(Boolean);
+  }
+  return String(rawAuthor || '')
+    .split(/\s*,\s*|\s*&\s*|\s+and\s+/i)
+    .map((a) => a.trim())
+    .filter(Boolean);
+}
+
+function buildMultiAuthorField(listId, primaryInputId, initialAuthors = ['']) {
+  const safeListId = escapeBookAttr(listId);
+  const safePrimaryId = escapeBookAttr(primaryInputId);
+  const names = splitAuthorNames(initialAuthors);
+  const primaryVal = names[0] || '';
+  const extraVals = names.slice(1);
+
+  return `
+    <div class="dev-field">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <label for="${safePrimaryId}" style="margin:0;">Author Full Name(s)</label>
+        <button type="button" class="dev-btn" style="padding:4px 10px; font-size:0.78rem; font-weight:700; line-height:1.1;"
+          onclick="addAuthorInputRow('${safeListId}')" title="Add another author">+</button>
+      </div>
+      <div id="${safeListId}" class="multi-author-list">
+        <input type="text" id="${safePrimaryId}" required value="${escapeBookAttr(primaryVal)}"
+          placeholder="e.g., Nick Joaquin">
+        ${extraVals
+          .map(
+            (extraName) => `
+              <div class="multi-author-extra-row">
+                <input type="text" class="extra-author-input" value="${escapeBookAttr(extraName)}"
+                  placeholder="Additional author full name">
+                <button type="button" class="multi-author-remove-btn"
+                  onclick="removeAuthorInputRow(this)" title="Remove author">×</button>
+              </div>
+            `
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+}
+
+window.addAuthorInputRow = function (listId) {
+  const listEl = document.getElementById(listId);
+  if (!listEl) return;
+  const row = document.createElement('div');
+  row.className = 'multi-author-extra-row';
+  row.innerHTML = `
+    <input type="text" class="extra-author-input" placeholder="Additional author full name">
+    <button type="button" class="multi-author-remove-btn"
+      onclick="removeAuthorInputRow(this)" title="Remove author">×</button>
+  `;
+  listEl.appendChild(row);
+  const newInput = row.querySelector('input');
+  if (newInput) newInput.focus();
+};
+
+window.removeAuthorInputRow = function (btnEl) {
+  const row = btnEl && btnEl.closest ? btnEl.closest('.multi-author-extra-row') : null;
+  if (row) row.remove();
+};
+
+function collectAuthorsFromField(listId, primaryInputId) {
+  const primaryEl = document.getElementById(primaryInputId);
+  const listEl = document.getElementById(listId);
+  const collected = [];
+
+  if (primaryEl) {
+    collected.push(...splitAuthorNames(primaryEl.value));
+  }
+  if (listEl) {
+    listEl.querySelectorAll('.extra-author-input').forEach((inp) => {
+      collected.push(...splitAuthorNames(inp.value));
+    });
+  }
+
+  const seen = new Set();
+  const unique = [];
+  collected.forEach((name) => {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(clean);
+    }
+  });
+  return unique;
 }
 
 function fallbackParseChaptersFromTxt(rawText, fallbackTitle = 'Book') {
@@ -402,15 +524,16 @@ window.syncAndPruneAuthorsDirectory = function (booksList) {
   const sortedBooksAsc = [...books].sort((a, b) => parseBookIdNumber(a) - parseBookIdNumber(b));
   const booksByAuthor = new Map();
   sortedBooksAsc.forEach((b, idx) => {
-    const cleanName = String((b && b.author) || '').trim();
-    if (!cleanName) return;
-    const key = cleanName.toLowerCase();
+    const authorNames = splitAuthorNames(b && b.author);
     const bid = formatBookIdBadge(b, idx);
-    if (!booksByAuthor.has(key)) {
-      booksByAuthor.set(key, { displayName: cleanName, bookIds: [] });
-    }
-    const entry = booksByAuthor.get(key);
-    if (!entry.bookIds.includes(bid)) entry.bookIds.push(bid);
+    authorNames.forEach((cleanName) => {
+      const key = cleanName.toLowerCase();
+      if (!booksByAuthor.has(key)) {
+        booksByAuthor.set(key, { displayName: cleanName, bookIds: [] });
+      }
+      const entry = booksByAuthor.get(key);
+      if (!entry.bookIds.includes(bid)) entry.bookIds.push(bid);
+    });
   });
 
   let maxAuthorNum = 0;
@@ -503,14 +626,22 @@ function buildAuthorIdLookup(allBooks) {
 
   const sortedAsc = [...(allBooks || [])].sort((a, b) => parseBookIdNumber(a) - parseBookIdNumber(b));
   sortedAsc.forEach((b) => {
-    const name = String((b && b.author) || '').trim();
-    if (!name) return;
-    const key = name.toLowerCase();
-    if (!map.has(key)) {
-      map.set(key, `AUTH-${String(map.size + 1).padStart(3, '0')}`);
-    }
+    const names = splitAuthorNames(b && b.author);
+    names.forEach((name) => {
+      const key = name.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, `AUTH-${String(map.size + 1).padStart(3, '0')}`);
+      }
+    });
   });
   return map;
+}
+
+function resolveAuthorIdsForBook(authorString, authorIdMap, fallbackId) {
+  const names = splitAuthorNames(authorString);
+  if (!names.length) return fallbackId || 'AUTH-000';
+  const ids = names.map((n) => authorIdMap.get(n.toLowerCase()) || fallbackId || 'AUTH-000');
+  return Array.from(new Set(ids)).join(', ');
 }
 
 function resolveBackendPublishedYear(book) {
@@ -653,8 +784,10 @@ window.renderBooksSection = function () {
       const cleanId = formatBookIdBadge(b, origIdx);
       const pubYear = resolveBackendPublishedYear(b);
       const isAvailable = b.available !== false;
-      const authorName = String(b.author || 'Unknown').trim();
-      const authorId = authorIdMap.get(authorName.toLowerCase()) || b.authorId || 'AUTH-000';
+      const authorNames = splitAuthorNames(b && b.author);
+      const authorName =
+        authorNames.length > 0 ? authorNames.join(', ') : String((b && b.author) || 'Unknown').trim();
+      const authorId = resolveAuthorIdsForBook(authorName, authorIdMap, b.authorId || 'AUTH-000');
       const genreList = getBookGenreList(b);
       return {
         book: b,
@@ -662,6 +795,7 @@ window.renderBooksSection = function () {
         cleanId,
         pubYear,
         author: authorName,
+        authorNames,
         authorId,
         genreList,
         genre: genreList.join(', '),
@@ -676,7 +810,7 @@ window.renderBooksSection = function () {
     });
 
   const uniqueAuthors = Array.from(
-    new Set(preparedBooks.map((item) => item.author).filter(Boolean))
+    new Set(preparedBooks.flatMap((item) => item.authorNames).filter(Boolean))
   ).sort((a, b) => a.localeCompare(b));
 
   const uniqueYears = Array.from(
@@ -698,7 +832,7 @@ window.renderBooksSection = function () {
     }
     if (
       selectedAuthorFilter !== 'ALL' &&
-      item.author.toLowerCase() !== selectedAuthorFilter.toLowerCase()
+      !item.authorNames.some((n) => n.toLowerCase() === selectedAuthorFilter.toLowerCase())
     ) {
       return false;
     }
@@ -1217,33 +1351,30 @@ window.openEditBookModal = function (cleanId) {
     <form class="book-modal-wide-form" onsubmit="submitEditedBook(event, '${escapeBookAttr(cleanId)}')">
       <div class="dev-form-grid">
         <div class="dev-field">
-          <label>Title Book</label>
+          <label for="edit-book-title">Title Book</label>
           <input type="text" id="edit-book-title" required value="${escapeBookAttr(b.title || '')}">
         </div>
-        <div class="dev-field">
-          <label>Author Full Name</label>
-          <input type="text" id="edit-book-author" required value="${escapeBookAttr(b.author || '')}">
-        </div>
+        ${buildMultiAuthorField('edit-book-author-list', 'edit-book-author', b.author || '')}
       </div>
 
       <div class="dev-form-grid">
         ${buildGenreFieldWithInlineCategory('edit-book-genre-group', genres, currentGenres)}
         <div class="dev-field">
-          <label>Published Year</label>
+          <label for="edit-book-published">Published Year</label>
           <input type="text" id="edit-book-published" value="${escapeBookAttr(currentYear === 'N/A' ? '' : currentYear)}" placeholder="e.g., 1972">
         </div>
       </div>
 
       <div class="dev-form-grid">
         <div class="dev-field">
-          <label>Target Audience</label>
+          <label for="edit-book-mature">Target Audience</label>
           <select id="edit-book-mature">
             <option value="false" ${!b.mature ? 'selected' : ''}>All Age</option>
             <option value="true" ${b.mature ? 'selected' : ''}>18+</option>
           </select>
         </div>
         <div class="dev-field">
-          <label>Status (Frontend Visibility)</label>
+          <label for="edit-book-available">Status (Frontend Visibility)</label>
           <select id="edit-book-available">
             <option value="true" ${isAvailable ? 'selected' : ''}>Available (Shown on Frontend)</option>
             <option value="false" ${!isAvailable ? 'selected' : ''}>Unavailable (Hidden on Frontend)</option>
@@ -1307,7 +1438,7 @@ window.openEditBookModal = function (cleanId) {
       </div>
 
       <div class="dev-field">
-        <label>Book Description</label>
+        <label for="edit-book-desc">Book Description</label>
         <textarea id="edit-book-desc" rows="3" required placeholder="Brief summary of the book...">${escapeBookHTML(b.desc || '')}</textarea>
       </div>
 
@@ -1327,7 +1458,8 @@ window.submitEditedBook = async function (event, cleanId) {
 
   const existing = books[targetIdx];
   const title = document.getElementById('edit-book-title').value.trim();
-  const author = document.getElementById('edit-book-author').value.trim();
+  const authorList = collectAuthorsFromField('edit-book-author-list', 'edit-book-author');
+  const author = authorList.join(', ');
   const chosenGenres = getSelectedGenresFromGroup('edit-book-genre-group');
   const genreList = chosenGenres.length > 0 ? chosenGenres : ['Uncategorized'];
   const genre = genreList.join(', ');
@@ -1400,6 +1532,7 @@ window.submitEditedBook = async function (event, cleanId) {
     ...existing,
     title,
     author,
+    authors: authorList,
     genre,
     genres: genreList,
     category: genre,
@@ -1428,12 +1561,12 @@ window.submitEditedBook = async function (event, cleanId) {
 
   books[targetIdx] = updatedRecord;
   const syncedAuthors = window.syncAndPruneAuthorsDirectory(books);
-  const matchedAuthor = syncedAuthors.find(
-    (a) => String(a.fullName || a.name || '').trim().toLowerCase() === author.toLowerCase()
+  const authorIdMap = buildAuthorIdLookup(books);
+  updatedRecord.authorId = resolveAuthorIdsForBook(
+    author,
+    authorIdMap,
+    syncedAuthors[0] ? syncedAuthors[0].authorId : 'AUTH-000'
   );
-  if (matchedAuthor) {
-    updatedRecord.authorId = matchedAuthor.authorId;
-  }
 
   window.devPendingBookTxtData = null;
   const saveRes = await persistSingleBookBackend(updatedRecord, books);
@@ -1469,19 +1602,16 @@ window.openUploadBookModal = function () {
     <form class="book-modal-wide-form" onsubmit="submitNewUploadedBook(event)">
       <div class="dev-form-grid">
         <div class="dev-field">
-          <label>Title Book</label>
+          <label for="new-book-title">Title Book</label>
           <input type="text" id="new-book-title" required placeholder="Enter book title">
         </div>
-        <div class="dev-field">
-          <label>Author Full Name</label>
-          <input type="text" id="new-book-author" required placeholder="e.g., Nick Joaquin">
-        </div>
+        ${buildMultiAuthorField('new-book-author-list', 'new-book-author', [''])}
       </div>
 
       <div class="dev-form-grid">
         ${buildGenreFieldWithInlineCategory('new-book-genre-group', genres)}
         <div class="dev-field">
-          <label>Published Year</label>
+          <label for="new-book-published">Published Year</label>
           <input type="text" id="new-book-published" placeholder="e.g., 1972">
         </div>
       </div>
@@ -1512,7 +1642,7 @@ window.openUploadBookModal = function () {
       </div>
 
       <div class="dev-field">
-        <label>Target Audience</label>
+        <label for="new-book-mature">Target Audience</label>
         <select id="new-book-mature">
           <option value="false">All Age (General Patronage)</option>
           <option value="true">18+ (Adults Only)</option>
@@ -1520,7 +1650,7 @@ window.openUploadBookModal = function () {
       </div>
 
       <div class="dev-field">
-        <label>Book Description</label>
+        <label for="new-book-desc">Book Description</label>
         <textarea id="new-book-desc" rows="3" required placeholder="Brief summary of the book..."></textarea>
       </div>
 
@@ -1536,7 +1666,8 @@ window.submitNewUploadedBook = async function (event) {
   event.preventDefault();
   const books = getAllBackendBooks();
   const title = document.getElementById('new-book-title').value.trim();
-  const author = document.getElementById('new-book-author').value.trim();
+  const authorList = collectAuthorsFromField('new-book-author-list', 'new-book-author');
+  const author = authorList.join(', ');
   const chosenGenres = getSelectedGenresFromGroup('new-book-genre-group');
   const genreList = chosenGenres.length > 0 ? chosenGenres : ['Uncategorized'];
   const genre = genreList.join(', ');
@@ -1606,6 +1737,7 @@ window.submitNewUploadedBook = async function (event) {
     bookId: nextBookId,
     title,
     author,
+    authors: authorList,
     authorId: '',
     genre,
     genres: genreList,
@@ -1628,14 +1760,15 @@ window.submitNewUploadedBook = async function (event) {
 
   const nextBooksList = mergeBooksById(books, [newBookRecord]);
   const syncedAuthors = window.syncAndPruneAuthorsDirectory(nextBooksList);
-  const matchedAuthor = syncedAuthors.find(
-    (a) => String(a.fullName || a.name || '').trim().toLowerCase() === author.toLowerCase()
+  const authorIdMap = buildAuthorIdLookup(nextBooksList);
+  const resolvedAuthorId = resolveAuthorIdsForBook(
+    author,
+    authorIdMap,
+    syncedAuthors[0] ? syncedAuthors[0].authorId : 'AUTH-000'
   );
-  if (matchedAuthor) {
-    newBookRecord.authorId = matchedAuthor.authorId;
-    const added = nextBooksList.find((b) => b.bookId === nextBookId);
-    if (added) added.authorId = matchedAuthor.authorId;
-  }
+  newBookRecord.authorId = resolvedAuthorId;
+  const added = nextBooksList.find((b) => b.bookId === nextBookId);
+  if (added) added.authorId = resolvedAuthorId;
 
   window.devPendingBookTxtData = null;
   const saveRes = await persistSingleBookBackend(newBookRecord, nextBooksList);
