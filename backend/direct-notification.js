@@ -3,6 +3,8 @@
 // - Enter receiver Customer ID (or pick from registered customers)
 // - Dynamic variable personalization
 // - Enter message and send directly to the customer's notification inbox
+// - Synced across devices via /api/notifications
+
 (function () {
   const DIRECT_LOG_STORAGE_KEY = 'haraya_sent_direct_notifications_v1';
 
@@ -11,6 +13,8 @@
   let draftCustomerId = '';
   let draftTitle = '';
   let draftMessage = '';
+  let serverDirectEntries = [];
+  let isFetchingDirectLog = false;
 
   (function injectDirectNotificationStyles() {
     if (document.getElementById('backend-direct-notification-styles')) return;
@@ -137,7 +141,7 @@
     return isNaN(d.getTime()) ? String(ts || '') : d.toLocaleString();
   }
 
-  function loadDirectLog() {
+  function readLocalDirectLog() {
     try {
       const raw = localStorage.getItem(DIRECT_LOG_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -147,12 +151,119 @@
     }
   }
 
+  function normalizeServerDirectEntry(item) {
+    if (!item || typeof item !== 'object') return null;
+    const isDirect =
+      item.type === 'direct_notification' ||
+      item.isDirect === true ||
+      String(item.id || '').startsWith('DIR-');
+    if (!isDirect) return null;
+
+    const cid = String(item.recipientCustomerId || item.customerId || '').trim();
+    const uname = String(item.recipientUsername || item.username || '').replace(/^@+/, '').trim();
+    const matched = findCustomerByIdOrUser(cid || uname);
+    const recipientName =
+      item.recipientName ||
+      (matched
+        ? String(
+            matched.fullName ||
+              matched.customerName ||
+              `${matched.firstName || ''} ${matched.lastName || ''}`.trim() ||
+              uname ||
+              cid
+          ).trim()
+        : cid || uname || 'Customer');
+
+    const sentMs =
+      typeof item.timestamp === 'number' && !isNaN(item.timestamp)
+        ? item.timestamp
+        : typeof item.sentAt === 'number' && !isNaN(item.sentAt)
+          ? item.sentAt
+          : item.createdAt
+            ? new Date(item.createdAt).getTime()
+            : Date.now();
+
+    return {
+      id: String(item.id || `DIR-${sentMs}`),
+      customerId: cid || (matched && (matched.customerId || matched.userId)) || 'N/A',
+      username: uname || (matched && String(matched.username || '').replace(/^@+/, '').trim()) || '',
+      recipientName,
+      title: String(item.title || 'Direct Message from Haraya Aklatan'),
+      message: String(item.message || ''),
+      sentBy: String(item.sentBy || '@dev_admin'),
+      sentAt: isNaN(sentMs) ? Date.now() : sentMs
+    };
+  }
+
+  function loadDirectLog() {
+    const localList = readLocalDirectLog();
+    const byId = new Map();
+
+    [...serverDirectEntries, ...localList].forEach((rawEntry) => {
+      if (!rawEntry || typeof rawEntry !== 'object') return;
+      const entry = rawEntry.sentAt !== undefined ? rawEntry : normalizeServerDirectEntry(rawEntry);
+      if (!entry || !entry.id) return;
+      const prev = byId.get(entry.id);
+      byId.set(entry.id, prev ? { ...prev, ...entry } : { ...entry });
+    });
+
+    return Array.from(byId.values())
+      .sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))
+      .slice(0, 100);
+  }
+
   function appendDirectLog(entry) {
     try {
       const list = loadDirectLog();
-      list.unshift(entry);
-      localStorage.setItem(DIRECT_LOG_STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
+      const deduped = [entry, ...list.filter((item) => item && item.id !== entry.id)].slice(0, 100);
+      localStorage.setItem(DIRECT_LOG_STORAGE_KEY, JSON.stringify(deduped));
     } catch (e) {}
+  }
+
+  async function syncDirectLogFromServer() {
+    if (isFetchingDirectLog) return;
+    isFetchingDirectLog = true;
+    try {
+      const list =
+        typeof window.fetchServerNotifications === 'function'
+          ? await window.fetchServerNotifications()
+          : await (async () => {
+              const apiBase = window.HARAYA_API_BASE || '';
+              const res = await fetch(`${apiBase}/api/notifications?_=${Date.now()}`, {
+                cache: 'no-store'
+              });
+              if (!res.ok) return [];
+              const data = await res.json();
+              return Array.isArray(data) ? data : [];
+            })();
+
+      const normalized = list.map(normalizeServerDirectEntry).filter(Boolean);
+      serverDirectEntries = normalized;
+
+      const merged = loadDirectLog();
+      try {
+        localStorage.setItem(DIRECT_LOG_STORAGE_KEY, JSON.stringify(merged));
+      } catch (e) {}
+
+      const view = document.getElementById('dev-main-view');
+      const activeInp = document.activeElement;
+      const isTypingDirect =
+        activeInp &&
+        ['direct-customer-id-input', 'direct-subject-input', 'direct-message-input'].includes(
+          activeInp.id
+        );
+      if (
+        view &&
+        !isTypingDirect &&
+        typeof window.activeDevTab !== 'undefined' &&
+        window.activeDevTab === 'direct'
+      ) {
+        window.renderDirectNotificationSection(true);
+      }
+    } catch (e) {}
+    finally {
+      isFetchingDirectLog = false;
+    }
   }
 
   function personalizeText(rawText, customer, fallbackId) {
@@ -300,14 +411,14 @@
     if (!rawReceiverId) {
       lastStatusIsError = true;
       lastStatusBanner = 'Please enter the receiver Customer ID.';
-      window.renderDirectNotificationSection();
+      window.renderDirectNotificationSection(true);
       return;
     }
 
     if (!rawMessage) {
       lastStatusIsError = true;
       lastStatusBanner = 'Please enter a notification message.';
-      window.renderDirectNotificationSection();
+      window.renderDirectNotificationSection(true);
       return;
     }
 
@@ -346,18 +457,25 @@
         ).trim()
       : rawReceiverId;
 
-    const apiBase = window.HARAYA_API_BASE || '';
-    try {
-      await fetch(`${apiBase}/api/notifications`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...notifObj,
-          recipientCustomerId: cleanCid || rawReceiverId,
-          recipientUsername: cleanUser || ''
-        })
-      });
-    } catch (e) {}
+    const serverPayload = {
+      ...notifObj,
+      recipientName,
+      recipientCustomerId: cleanCid || rawReceiverId,
+      recipientUsername: cleanUser || ''
+    };
+
+    if (typeof window.pushServerNotification === 'function') {
+      await window.pushServerNotification(serverPayload);
+    } else {
+      const apiBase = window.HARAYA_API_BASE || '';
+      try {
+        await fetch(`${apiBase}/api/notifications`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(serverPayload)
+        });
+      } catch (e) {}
+    }
 
     appendDirectLog({
       id: notifId,
@@ -382,7 +500,7 @@
       })
     );
 
-    window.renderDirectNotificationSection();
+    window.renderDirectNotificationSection(true);
   };
 
   window.prefillDirectFromLog = function (logId) {
@@ -391,12 +509,16 @@
     draftCustomerId = item.customerId || item.username || '';
     draftTitle = item.title || '';
     draftMessage = item.message || '';
-    window.renderDirectNotificationSection();
+    window.renderDirectNotificationSection(true);
   };
 
-  window.renderDirectNotificationSection = function () {
+  window.renderDirectNotificationSection = function (skipServerRefresh = false) {
     const view = document.getElementById('dev-main-view');
     if (!view) return;
+
+    if (!skipServerRefresh) {
+      syncDirectLogFromServer();
+    }
 
     const customers = getCustomersList();
     const logs = loadDirectLog();
@@ -569,4 +691,22 @@
       </div>
     `;
   };
+
+  window.addEventListener('harayaDataSynced', () => {
+    const view = document.getElementById('dev-main-view');
+    const activeInp = document.activeElement;
+    const isTypingDirect =
+      activeInp &&
+      ['direct-customer-id-input', 'direct-subject-input', 'direct-message-input'].includes(
+        activeInp.id
+      );
+    if (
+      view &&
+      !isTypingDirect &&
+      typeof window.activeDevTab !== 'undefined' &&
+      window.activeDevTab === 'direct'
+    ) {
+      syncDirectLogFromServer();
+    }
+  });
 })();
