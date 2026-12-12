@@ -690,7 +690,7 @@ window.recordPermanentTransaction = function (receiptData) {
   receiptData.items.forEach((item) => {
     const record = {
       orderId: item.orderId || receiptData.orderId,
-      customerId: receiptData.customerId || item.customerId,
+      customerId: item.customerId || item.customerId,
       customerName: receiptData.fullName,
       username: cleanUser,
       bookId: item.bookId,
@@ -1233,6 +1233,19 @@ window.resetAllSystemRecords = async function () {
 };
 
 // ================= BACKGROUND SERVER SYNC =================
+async function safeBackgroundPost(endpoint, bodyObj) {
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyObj)
+    });
+    return Boolean(res && res.ok);
+  } catch (e) {
+    return false;
+  }
+}
+
 window.syncDatabaseFromServer = async function () {
   try {
     const justResetAt = Number(sessionStorage.getItem('haraya_just_reset_at') || 0);
@@ -1297,12 +1310,8 @@ window.syncDatabaseFromServer = async function () {
         }
         safeSetLocalJSON('haraya_orders_data', mergedOrders);
         safeSetLocalJSON('haraya_orders', mergedOrders);
-        if (mergedOrders.length > db.orders.length) {
-          fetch(`${window.HARAYA_API_BASE}/api/orders`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mergedOrders)
-          }).catch(() => {});
+        if (!keepNonCatalogEmpty && mergedOrders.length > db.orders.length) {
+          await safeBackgroundPost('/api/orders', mergedOrders);
         }
       } else {
         localStorage.removeItem('haraya_orders_data');
@@ -1331,12 +1340,8 @@ window.syncDatabaseFromServer = async function () {
         }
         safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
         safeSetLocalJSON('haraya_book_submissions', mergedSubs);
-        if (JSON.stringify(mergedSubs) !== JSON.stringify(db.submissions)) {
-          fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mergedSubs)
-          }).catch(() => {});
+        if (!keepNonCatalogEmpty && JSON.stringify(mergedSubs) !== JSON.stringify(db.submissions)) {
+          await safeBackgroundPost('/api/submissions', mergedSubs);
         }
       } else {
         localStorage.removeItem('haraya_book_submissions_v1');
@@ -1357,12 +1362,11 @@ window.syncDatabaseFromServer = async function () {
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
-        if (JSON.stringify(mergedIncidents) !== JSON.stringify(db.incidents)) {
-          fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mergedIncidents)
-          }).catch(() => {});
+        if (
+          !keepNonCatalogEmpty &&
+          JSON.stringify(mergedIncidents) !== JSON.stringify(db.incidents)
+        ) {
+          await safeBackgroundPost('/api/incidents', mergedIncidents);
         }
       } else {
         localStorage.removeItem('haraya_incident_reports_v1');
@@ -1382,12 +1386,11 @@ window.syncDatabaseFromServer = async function () {
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
-        if (JSON.stringify(mergedReviews) !== JSON.stringify(db.reviews)) {
-          fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mergedReviews)
-          }).catch(() => {});
+        if (
+          !keepNonCatalogEmpty &&
+          JSON.stringify(mergedReviews) !== JSON.stringify(db.reviews)
+        ) {
+          await safeBackgroundPost('/api/reviews', mergedReviews);
         }
       } else {
         localStorage.removeItem('haraya_book_reviews_v1');
