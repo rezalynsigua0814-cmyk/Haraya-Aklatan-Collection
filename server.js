@@ -97,22 +97,53 @@ app.get('/api/server-time', (req, res) => {
   });
 });
 
-// ================= BOOK LIGHTWEIGHT & DEDUPLICATION HELPERS =================
-function normalizeBookIdServer(book, fallbackIdx = 0) {
+// ================= BOOK LIGHTWEIGHT, CONTINUOUS ID & DEDUPLICATION HELPERS =================
+function parseBookIdNumberServer(book, fallbackIdx = 0) {
   const rawId = String((book && book.bookId) || '');
   const m = rawId.match(/(\d+)/);
-  const num = m
-    ? parseInt(m[1], 10)
-    : parseInt(String((book && book.id) || ''), 10) || fallbackIdx + 1;
+  if (m) {
+    const num = parseInt(m[1], 10);
+    if (!isNaN(num) && num > 0) return num;
+  }
+  const idField = parseInt(String((book && book.id) || ''), 10);
+  if (!isNaN(idField) && idField > 0) return idField;
+  return fallbackIdx + 1;
+}
+
+function normalizeBookIdServer(book, fallbackIdx = 0) {
+  const num = parseBookIdNumberServer(book, fallbackIdx);
   return {
     id: num,
     bookId: `BK-${String(num).padStart(3, '0')}`
   };
 }
 
+function normalizeAuthorsServer(book) {
+  if (!book || typeof book !== 'object') return { author: '', authors: [] };
+  const rawList = Array.isArray(book.authors)
+    ? book.authors
+    : String(book.author || '').split(/\s*,\s*|\s*&\s*|\s+and\s+/i);
+  const seen = new Set();
+  const unique = [];
+  rawList.forEach((a) => {
+    const clean = String(a || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(clean);
+    }
+  });
+  return {
+    author: unique.length > 0 ? unique.join(', ') : String(book.author || '').trim(),
+    authors: unique
+  };
+}
+
 function compactBookForStorage(book, prevBook = null, fallbackIdx = 0) {
   const { id, bookId } = normalizeBookIdServer(book, fallbackIdx);
-  const merged = Object.assign({}, prevBook || {}, book, { id, bookId });
+  const authorFields = normalizeAuthorsServer(Object.assign({}, prevBook || {}, book));
+  const merged = Object.assign({}, prevBook || {}, book, authorFields, { id, bookId });
 
   // Avoid storing 3 duplicate copies of the full manuscript
   const hasChapters = Array.isArray(merged.chapters) && merged.chapters.length > 0;
@@ -168,17 +199,19 @@ function deduplicateBooksServer(booksList, existingBooks = []) {
     existingMap.set(bookId, b);
   });
 
-  const map = new Map();
-  (Array.isArray(booksList) ? booksList : []).forEach((b, idx) => {
-    if (!b || typeof b !== 'object') return;
-    const { bookId } = normalizeBookIdServer(b, idx);
-    const prev = map.get(bookId) || existingMap.get(bookId) || null;
+  const sorted = (Array.isArray(booksList) ? booksList : [])
+    .filter((b) => b && typeof b === 'object')
+    .sort((a, b) => parseBookIdNumberServer(a) - parseBookIdNumberServer(b));
+
+  return sorted.map((b, idx) => {
+    const nextNum = idx + 1;
+    const nextBookId = `BK-${String(nextNum).padStart(3, '0')}`;
+    const prev = existingMap.get(nextBookId) || null;
     const incomingHasText =
       (Array.isArray(b.chapters) && b.chapters.length > 0) ||
       Boolean(b.txtContent || b.fullText || b.manuscriptText);
 
-    const compacted = compactBookForStorage(b, prev, idx);
-    // Preserve existing chapters if incoming payload was lightweight metadata only
+    const compacted = compactBookForStorage({ ...b, id: nextNum, bookId: nextBookId }, prev, idx);
     if (!incomingHasText && prev) {
       if (Array.isArray(prev.chapters) && prev.chapters.length > 0) {
         compacted.chapters = prev.chapters;
@@ -189,10 +222,8 @@ function deduplicateBooksServer(booksList, existingBooks = []) {
         compacted.hasTxtContent = true;
       }
     }
-    map.set(bookId, compacted);
+    return compacted;
   });
-
-  return Array.from(map.values()).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
 
 // ================= DATABASE HELPERS =================
@@ -340,7 +371,6 @@ async function initDatabase() {
           })
           .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
       } else if (legacyBooks.length > 0) {
-        // Automatic one-time migration from legacy single-document books array to per-book collection
         assembled.books = deduplicateBooksServer(legacyBooks);
         await syncBooksToMongoCollection(assembled.books);
         console.log(`Auto-migrated ${assembled.books.length} books to haraya_books collection.`);
@@ -981,18 +1011,20 @@ app.post('/api/books/upsert', async (req, res) => {
     existingBooks.push(savedBook);
   }
 
-  db.books = existingBooks.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+  db.books = deduplicateBooksServer(existingBooks, existingBooks);
+  const syncedBook =
+    db.books.find((b) => b.title === savedBook.title && b.author === savedBook.author) || savedBook;
   dbCache = JSON.parse(JSON.stringify(db));
   writeLocalFileDB(db);
 
-  const mongoOk = await upsertSingleBookToMongo(savedBook);
+  const mongoOk = await syncBooksToMongoCollection(db.books);
   if (!mongoOk) {
     return res.status(500).json({ error: 'Failed to persist book to MongoDB.' });
   }
 
   res.status(200).json({
     success: true,
-    book: stripBookHeavyText(savedBook),
+    book: stripBookHeavyText(syncedBook),
     count: db.books.length
   });
 });
