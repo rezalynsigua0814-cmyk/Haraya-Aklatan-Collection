@@ -27,9 +27,59 @@ function safeSetLocalJSON(key, value) {
   }
 }
 
+function parseBookNumShared(book, fallbackIdx = 0) {
+  if (!book || typeof book !== 'object') return fallbackIdx + 1;
+  const m = String(book.bookId || '').match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) return n;
+  }
+  const idNum = parseInt(String(book.id || ''), 10);
+  if (!isNaN(idNum) && idNum > 0) return idNum;
+  return fallbackIdx + 1;
+}
+
+function normalizeBookAuthorsShared(book) {
+  if (!book || typeof book !== 'object') return { author: '', authors: [] };
+  const rawList = Array.isArray(book.authors)
+    ? book.authors
+    : String(book.author || '').split(/\s*,\s*|\s*&\s*|\s+and\s+/i);
+  const seen = new Set();
+  const unique = [];
+  rawList.forEach((a) => {
+    const clean = String(a || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(clean);
+    }
+  });
+  return {
+    author: unique.length > 0 ? unique.join(', ') : String(book.author || '').trim(),
+    authors: unique
+  };
+}
+
+function reindexBooksShared(booksArray) {
+  const list = Array.isArray(booksArray) ? booksArray.filter((b) => b && typeof b === 'object') : [];
+  const sorted = [...list].sort((a, b) => parseBookNumShared(a) - parseBookNumShared(b));
+  return sorted.map((b, idx) => {
+    const nextNum = idx + 1;
+    const nextBookId = `BK-${String(nextNum).padStart(3, '0')}`;
+    const authorFields = normalizeBookAuthorsShared(b);
+    return {
+      ...b,
+      ...authorFields,
+      id: nextNum,
+      bookId: nextBookId
+    };
+  });
+}
+
 window.stripBookHeavyTextForCache = function (book) {
   if (!book || typeof book !== 'object') return book;
-  const copy = { ...book };
+  const copy = { ...book, ...normalizeBookAuthorsShared(book) };
   const chapCount = Array.isArray(book.chapters)
     ? book.chapters.length
     : Number(book.chapterCount) || 0;
@@ -330,8 +380,8 @@ function mergeReviewsFromServerAndLocal(localMap, serverMap) {
 
 // ================= CATALOG / BOOKS HELPERS =================
 function writeLightweightCatalogCache(booksArray) {
-  const list = Array.isArray(booksArray) ? booksArray : [];
-  const lightList = list.map(window.stripBookHeavyTextForCache);
+  const continuous = reindexBooksShared(booksArray);
+  const lightList = continuous.map(window.stripBookHeavyTextForCache);
   window._HARAYA_MEMORY_CATALOG = lightList;
 
   // Remove legacy duplicate key to free up half of localStorage space
@@ -353,8 +403,9 @@ window.getCatalog = function () {
     if (raw !== null) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        window._HARAYA_MEMORY_CATALOG = parsed;
-        return parsed;
+        const reindexed = reindexBooksShared(parsed).map(window.stripBookHeavyTextForCache);
+        window._HARAYA_MEMORY_CATALOG = reindexed;
+        return reindexed;
       }
     }
   } catch (e) {}
@@ -362,7 +413,7 @@ window.getCatalog = function () {
 };
 
 window.saveCatalog = async function (booksArray) {
-  const list = Array.isArray(booksArray) ? booksArray : [];
+  const list = reindexBooksShared(Array.isArray(booksArray) ? booksArray : []);
   writeLightweightCatalogCache(list);
 
   let serverOk = false;
@@ -385,26 +436,31 @@ window.saveSingleBookToServer = async function (bookObj) {
   if (!bookObj || typeof bookObj !== 'object') {
     return { ok: false, error: 'Invalid book payload.' };
   }
+  const normalizedBook = { ...bookObj, ...normalizeBookAuthorsShared(bookObj) };
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/books/upsert`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bookObj)
+      body: JSON.stringify(normalizedBook)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       return { ok: false, error: data.error || `Server returned HTTP ${res.status}` };
     }
-    if (bookObj.bookId && Array.isArray(bookObj.chapters) && bookObj.chapters.length > 0) {
-      window._HARAYA_CHAPTERS_CACHE.set(String(bookObj.bookId).toUpperCase(), {
-        bookId: String(bookObj.bookId).toUpperCase(),
-        title: bookObj.title || '',
-        bookFileName: bookObj.bookFileName || '',
-        chapters: bookObj.chapters,
-        txtContent: bookObj.txtContent || ''
+    if (normalizedBook.bookId && Array.isArray(normalizedBook.chapters) && normalizedBook.chapters.length > 0) {
+      window._HARAYA_CHAPTERS_CACHE.set(String(normalizedBook.bookId).toUpperCase(), {
+        bookId: String(normalizedBook.bookId).toUpperCase(),
+        title: normalizedBook.title || '',
+        bookFileName: normalizedBook.bookFileName || '',
+        chapters: normalizedBook.chapters,
+        txtContent: normalizedBook.txtContent || ''
       });
     }
-    return { ok: true, book: data.book || window.stripBookHeavyTextForCache(bookObj), count: data.count };
+    return {
+      ok: true,
+      book: data.book || window.stripBookHeavyTextForCache(normalizedBook),
+      count: data.count
+    };
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : 'Network error' };
   }
