@@ -1378,5 +1378,3 @@ window.viewCustomerFullModal = function (identifier) {
     </div>
   `);
 };
-
-What would you like to work on next?
