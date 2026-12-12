@@ -74,11 +74,13 @@ function getStoredAuthorsRaw() {
   const fromStore = typeof getAuthors === 'function' ? getAuthors() : [];
   let fromLocal = [];
   try {
-    const raw = localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors') || '[]';
+    const raw =
+      localStorage.getItem('haraya_authors_data') ||
+      localStorage.getItem('haraya_authors') ||
+      '[]';
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) fromLocal = parsed;
   } catch (e) {}
-
   if (Array.isArray(fromLocal) && fromLocal.length > 0) return fromLocal;
   return Array.isArray(fromStore) ? fromStore : [];
 }
@@ -119,26 +121,25 @@ function persistPrunedAuthorsIfChanged(prunedStoredRecords) {
   const normalizedCurrent = JSON.stringify(
     currentLocal.map((a) => ({
       authorId: String((a && a.authorId) || ''),
-      fullName: String((a && (a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`)) || '').trim(),
+      fullName: String(
+        (a && (a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`)) || ''
+      ).trim(),
       books: Array.isArray(a && a.books) ? a.books : []
     }))
   );
-
   if (normalizedNext === normalizedCurrent) return;
-
   try {
     localStorage.setItem('haraya_authors_data', JSON.stringify(prunedStoredRecords));
     localStorage.setItem('haraya_authors', JSON.stringify(prunedStoredRecords));
   } catch (e) {}
-
   if (typeof saveAuthors === 'function') {
     Promise.resolve(saveAuthors(prunedStoredRecords)).catch(() => {});
   }
 }
 
 function buildAuthorsDirectoryList() {
-  const books = getAllCatalogBooksForAuthors();
   const dbAuthors = getStoredAuthorsRaw();
+  const books = getAllCatalogBooksForAuthors();
   const profiles = getAuthorProfilesMap();
 
   const sortedBooksAsc = [...books].sort(
@@ -174,11 +175,12 @@ function buildAuthorsDirectoryList() {
 
   dbAuthors.forEach((a) => {
     if (!a) return;
-    const rawName = String(a.fullName || a.name || a.authorName || `${a.firstName || ''} ${a.lastName || ''}`).trim();
+    const rawName = String(
+      a.fullName || a.name || a.authorName || `${a.firstName || ''} ${a.lastName || ''}`
+    ).trim();
     if (!rawName) return;
     const key = rawName.toLowerCase();
     if (handledKeys.has(key)) return;
-
     const bookGroup = booksByAuthorKey.get(key);
     if (!bookGroup || bookGroup.books.length === 0) return;
 
@@ -224,7 +226,6 @@ function buildAuthorsDirectoryList() {
   booksByAuthorKey.forEach((bookGroup, key) => {
     if (handledKeys.has(key) || bookGroup.books.length === 0) return;
     handledKeys.add(key);
-
     maxAuthorNum += 1;
     const authorId = `AUTH-${String(maxAuthorNum).padStart(3, '0')}`;
     const prof = profiles[key] || {};
@@ -261,7 +262,6 @@ function buildAuthorsDirectoryList() {
 
   storedRecords.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
   directoryEntries.sort((a, b) => parseAuthorNumericId(a.authorId) - parseAuthorNumericId(b.authorId));
-
   persistPrunedAuthorsIfChanged(storedRecords);
   return directoryEntries;
 }
@@ -278,9 +278,7 @@ window.syncAuthorFromBook = function (authorName) {
 window.openAuthorBooksModal = function (authorName) {
   const cleanName = String(authorName || '').trim();
   if (!cleanName || typeof openDevModal !== 'function') return;
-
   const matchingBooks = getBooksForAuthorName(cleanName);
-
   openDevModal(`
     <div class="dev-modal-header">
       <div class="dev-modal-title">Books by ${escapeAuthorHTML(cleanName)} (${matchingBooks.length})</div>
@@ -330,17 +328,15 @@ window.openAuthorBooksModal = function (authorName) {
 window.openEditAuthorBioModal = function (authorName) {
   const cleanName = String(authorName || '').trim();
   if (!cleanName || typeof openDevModal !== 'function') return;
-
   const list = buildAuthorsDirectoryList();
   const entry = list.find((a) => a.name.toLowerCase() === cleanName.toLowerCase()) || {
     authorId: 'AUTH-000',
     name: cleanName,
     featured: false
   };
-
   openDevModal(`
     <div class="dev-modal-header">
-      <div class="dev-modal-title">Edit Author — ${escapeAuthorHTML(entry.name)}</div>
+      <div class="dev-modal-title">Edit Author ${escapeAuthorHTML(entry.name)}</div>
       <button type="button" class="close-nav-btn" onclick="closeDevModal()" title="Close">×</button>
     </div>
     <form onsubmit="saveAuthorProfileEdit(event, '${escapeAuthorAttr(entry.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')">
@@ -360,17 +356,14 @@ window.saveAuthorProfileEdit = function (event, authorName) {
   if (event) event.preventDefault();
   const cleanName = String(authorName || '').trim();
   if (!cleanName) return;
-
   const key = cleanName.toLowerCase();
   const profiles = getAuthorProfilesMap();
   const existing = profiles[key] || {};
-
   profiles[key] = {
     ...existing,
     name: cleanName,
     featured: Boolean(document.getElementById('dev-author-featured')?.checked)
   };
-
   saveAuthorProfilesMap(profiles);
   closeDevModal();
   window.renderAuthorsSection();
@@ -400,8 +393,8 @@ window.renderAuthorsSection = function () {
     <div class="dev-panel">
       <div class="dev-search-box">
         <input type="text" id="dev-author-search" class="dev-search-input"
-               placeholder="Search by Author ID, Author Name, Genre, Book Count, or Book Title..."
-               value="${escapeAuthorAttr(authorSearchQuery)}">
+          placeholder="Search by Author ID, Author Name, Genre, Book Count, or Book Title..."
+          value="${escapeAuthorAttr(authorSearchQuery)}">
         <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
       </div>
       <div class="dev-toolbar">
@@ -429,23 +422,23 @@ window.renderAuthorsSection = function () {
                       const safeNameArg = escapeAuthorAttr(
                         String(a.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
                       );
-
                       return `
                         <tr>
                           <td><span class="id-code-pill">${escapeAuthorHTML(a.authorId)}</span></td>
                           <td>
                             <div style="font-weight:700; color:var(--text-cream);">${escapeAuthorHTML(a.name)}</div>
-                            ${a.genreHint ? `<div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">${escapeAuthorHTML(a.genreHint)}</div>` : ''}
                           </td>
                           <td>
-                            <button type="button" class="tbl-btn" onclick="openAuthorBooksModal('${safeNameArg}')" title="View all books by ${escapeAuthorAttr(a.name)}">
+                            <button type="button" class="tbl-btn"
+                              onclick="openAuthorBooksModal('${safeNameArg}')" title="View all books by ${escapeAuthorAttr(a.name)}">
                               ${escapeAuthorHTML(countText)}
                             </button>
                           </td>
                           <td><span class="status-badge ${a.featured ? 'ok' : 'neutral'}">${a.featured ? 'FEATURED' : 'STANDARD'}</span></td>
                           <td>
                             <div class="table-action-group">
-                              <button type="button" class="tbl-btn" onclick="openEditAuthorBioModal('${safeNameArg}')">Edit</button>
+                              <button type="button" class="tbl-btn"
+                                onclick="openEditAuthorBioModal('${safeNameArg}')">Edit</button>
                             </div>
                           </td>
                         </tr>
@@ -472,3 +465,6 @@ window.renderAuthorsSection = function () {
     });
   }
 };
+```[cite: 557, 564, 567, 568]
+
+Replace `backend/authors.js` with this code and refresh `backend/developer.html` — each row under **Author Name** will show only the author's name without the genre sub-line underneath[cite: 568, 654, 850].
