@@ -1,7 +1,7 @@
 // shared/catalog-data.js
 // Central API Base URL + Real-Time Server Clock Sync + Cross-Device Data Helpers
 (function () {
-  const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
+  const RENDER_API_BASE = 'https://haraya-aklatan-collection-7sb0.onrender.com';
   // Use the live Render + MongoDB backend on ALL devices (including Main PC)
   // Set localStorage.setItem('haraya_use_local_server', '1') only if you intentionally want localhost:3000
   const useLocalOverride = localStorage.getItem('haraya_use_local_server') === '1';
