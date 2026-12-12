@@ -5,6 +5,17 @@
   let incidentSearchQuery = '';
   let incidentStatusFilter = 'ALL'; // 'ALL' | 'OPEN' | 'IN_REVIEW' | 'RESOLVED'
 
+  function isIncidentsWiped() {
+    try {
+      return (
+        localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+        Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
   (function injectBackendIncidentsStyles() {
     if (document.getElementById('backend-incidents-styles')) return;
     const style = document.createElement('style');
@@ -166,6 +177,7 @@
   }
 
   function readLocalIncidentsRaw() {
+    if (isIncidentsWiped()) return [];
     try {
       const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -203,12 +215,14 @@
   }
 
   window.getAllIncidentReports = function () {
+    if (isIncidentsWiped()) return [];
     const fromStore = typeof window.getIncidents === 'function' ? window.getIncidents() : [];
     const fromLocal = readLocalIncidentsRaw();
     return mergeIncidentLists(fromLocal, fromStore);
   };
 
   window.getOpenIncidentReportsCount = function () {
+    if (isIncidentsWiped()) return 0;
     return window.getAllIncidentReports().filter(
       (r) => normalizeIncidentStatus(r && r.status) !== 'RESOLVED'
     ).length;
@@ -216,6 +230,12 @@
 
   function saveAllIncidentReports(list) {
     const cleanList = mergeIncidentLists(list, []);
+    if (cleanList.length > 0) {
+      try {
+        localStorage.removeItem('haraya_wiped_non_catalog_at');
+        localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
+      } catch (e) {}
+    }
     try {
       localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(cleanList));
     } catch (e) {}
