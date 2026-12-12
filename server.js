@@ -145,7 +145,6 @@ function compactBookForStorage(book, prevBook = null, fallbackIdx = 0) {
   const authorFields = normalizeAuthorsServer(Object.assign({}, prevBook || {}, book));
   const merged = Object.assign({}, prevBook || {}, book, authorFields, { id, bookId });
 
-  // Avoid storing 3 duplicate copies of the full manuscript
   const hasChapters = Array.isArray(merged.chapters) && merged.chapters.length > 0;
   if (hasChapters) {
     merged.chapterCount = merged.chapters.length;
@@ -383,7 +382,6 @@ function readDB() {
 async function writeDB(data, options = {}) {
   const normalized = normalizeDbShape(data);
   dbCache = JSON.parse(JSON.stringify(normalized));
-  // Always update local file as secondary backup
   writeLocalFileDB(normalized);
 
   let ok = true;
@@ -713,6 +711,31 @@ app.get('/api/database', (req, res) => {
   });
 });
 
+app.post('/api/wipe-non-catalog', async (req, res) => {
+  const wipedNonCatalogAt = Date.now();
+  const db = readDB();
+  db.users = [];
+  db.orders = [];
+  db.submissions = [];
+  db.categories = [];
+  db.incidents = [];
+  db.reviews = {};
+  db.notifications = [];
+  db.wishlists = {};
+  db.wipedNonCatalogAt = wipedNonCatalogAt;
+  paymentSessions.clear();
+  const ok = await writeDB(db, { skipBooksCollection: true });
+  if (!ok) {
+    return res.status(500).json({ error: 'Failed to persist non-catalog wipe to storage.' });
+  }
+  res.status(200).json({
+    success: true,
+    wipedNonCatalogAt,
+    booksCount: Array.isArray(db.books) ? db.books.length : 0,
+    authorsCount: Array.isArray(db.authors) ? db.authors.length : 0
+  });
+});
+
 app.post('/api/reset-all', async (req, res) => {
   const resetAt = Date.now();
   const freshDb = {
@@ -962,7 +985,6 @@ app.get('/api/orders', (req, res) => {
 app.post('/api/orders', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
-    // Merge safely so a device with an empty cache never wipes existing server orders
     db.orders =
       req.body.length === 0 ? db.orders : mergeOrdersServerSafe(db.orders, req.body);
     if (db.orders.length > 0) db.wipedNonCatalogAt = 0;
@@ -1023,7 +1045,6 @@ app.get('/api/books', (req, res) => {
   res.status(200).json(includeFull ? list : list.map(stripBookHeavyText));
 });
 
-// Fetch full chapters / text for a single book on demand
 app.get('/api/books/:bookId/chapters', (req, res) => {
   const db = readDB();
   const { bookId } = normalizeBookIdServer({ bookId: req.params.bookId });
@@ -1048,7 +1069,6 @@ app.get('/api/books/:bookId/chapters', (req, res) => {
   });
 });
 
-// Save or update a single book cleanly (ideal for 250+ books)
 app.post('/api/books/upsert', async (req, res) => {
   const incoming = req.body;
   if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
