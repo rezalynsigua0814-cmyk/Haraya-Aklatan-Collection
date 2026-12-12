@@ -619,6 +619,11 @@ window.getRegisteredUsers = function () {
 
 window.saveRegisteredUsers = async function (usersArray) {
   const list = Array.isArray(usersArray) ? usersArray : [];
+  if (list.length > 0) {
+    try {
+      localStorage.removeItem('haraya_wiped_non_catalog_at');
+    } catch (e) {}
+  }
   safeSetLocalJSON('haraya_registered_users', list);
   safeSetLocalJSON('haraya_user_profiles', list);
   try {
@@ -646,6 +651,11 @@ window.getOrders = function () {
 
 window.saveOrders = async function (ordersArray) {
   const list = Array.isArray(ordersArray) ? ordersArray : [];
+  if (list.length > 0) {
+    try {
+      localStorage.removeItem('haraya_wiped_non_catalog_at');
+    } catch (e) {}
+  }
   safeSetLocalJSON('haraya_orders_data', list);
   safeSetLocalJSON('haraya_orders', list);
   try {
@@ -722,6 +732,11 @@ window.getBookSubmissions = function () {
 
 window.saveBookSubmissions = async function (submissionsArray) {
   const list = Array.isArray(submissionsArray) ? submissionsArray : [];
+  if (list.length > 0) {
+    try {
+      localStorage.removeItem('haraya_wiped_non_catalog_at');
+    } catch (e) {}
+  }
   safeSetLocalJSON('haraya_book_submissions_v1', list);
   safeSetLocalJSON('haraya_book_submissions', list);
   try {
@@ -747,6 +762,11 @@ window.getIncidents = function () {
 
 window.saveIncidents = async function (incidentsArray) {
   const list = Array.isArray(incidentsArray) ? incidentsArray : [];
+  if (list.length > 0) {
+    try {
+      localStorage.removeItem('haraya_wiped_non_catalog_at');
+    } catch (e) {}
+  }
   safeSetLocalJSON('haraya_incident_reports_v1', list);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
@@ -774,6 +794,11 @@ window.saveReviews = async function (reviewsMap) {
     reviewsMap && typeof reviewsMap === 'object' && !Array.isArray(reviewsMap)
       ? reviewsMap
       : {};
+  if (Object.keys(mapObj).length > 0) {
+    try {
+      localStorage.removeItem('haraya_wiped_non_catalog_at');
+    } catch (e) {}
+  }
   safeSetLocalJSON('haraya_book_reviews_v1', mapObj);
   try {
     await fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
@@ -800,6 +825,9 @@ window.fetchServerNotifications = async function () {
 
 window.pushServerNotification = async function (notifPayload) {
   if (!notifPayload || typeof notifPayload !== 'object') return false;
+  try {
+    localStorage.removeItem('haraya_wiped_non_catalog_at');
+  } catch (e) {}
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/notifications`, {
       method: 'POST',
@@ -1085,7 +1113,7 @@ function clearNonCatalogLocalKeys() {
 
 window.wipeNonCatalogRecords = async function () {
   const wipedAt = Date.now();
-  window._HARAYA_WIPE_GUARD_UNTIL = wipedAt + 15000;
+  window._HARAYA_WIPE_GUARD_UNTIL = wipedAt + 86400000;
   try {
     localStorage.setItem('haraya_wiped_non_catalog_at', String(wipedAt));
   } catch (e) {}
@@ -1196,6 +1224,9 @@ window.syncDatabaseFromServer = async function () {
     if (Date.now() < (Number(window._HARAYA_WIPE_GUARD_UNTIL) || 0)) {
       return;
     }
+    const wipedAt = Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0);
+    const wipeActive = wipedAt > 0;
+
     const t0 = Date.now();
     const res = await fetch(`${window.HARAYA_API_BASE}/api/database?_=${t0}`, {
       cache: 'no-store'
@@ -1221,22 +1252,42 @@ window.syncDatabaseFromServer = async function () {
     // 1. Sync Users (isolated)
     if (Array.isArray(db.users)) {
       const serverUsers = normalizeUsersFromServer(db.users);
-      safeSetLocalJSON('haraya_registered_users', serverUsers);
-      safeSetLocalJSON('haraya_user_profiles', serverUsers);
+      if (wipeActive && serverUsers.length === 0) {
+        localStorage.removeItem('haraya_registered_users');
+        localStorage.removeItem('haraya_user_profiles');
+      } else {
+        if (serverUsers.length > 0) {
+          try {
+            localStorage.removeItem('haraya_wiped_non_catalog_at');
+          } catch (e) {}
+        }
+        safeSetLocalJSON('haraya_registered_users', serverUsers);
+        safeSetLocalJSON('haraya_user_profiles', serverUsers);
+      }
     }
 
     // 2. Sync Orders (isolated - pushes local-only orders back to server)
     if (Array.isArray(db.orders)) {
-      const localOrders = readLocalJSONArray('haraya_orders_data');
+      const localOrders = wipeActive ? [] : readLocalJSONArray('haraya_orders_data');
       const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
-      safeSetLocalJSON('haraya_orders_data', mergedOrders);
-      safeSetLocalJSON('haraya_orders', mergedOrders);
-      if (mergedOrders.length > db.orders.length) {
-        fetch(`${window.HARAYA_API_BASE}/api/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mergedOrders)
-        }).catch(() => {});
+      if (wipeActive && mergedOrders.length === 0) {
+        localStorage.removeItem('haraya_orders_data');
+        localStorage.removeItem('haraya_orders');
+      } else {
+        if (mergedOrders.length > 0) {
+          try {
+            localStorage.removeItem('haraya_wiped_non_catalog_at');
+          } catch (e) {}
+        }
+        safeSetLocalJSON('haraya_orders_data', mergedOrders);
+        safeSetLocalJSON('haraya_orders', mergedOrders);
+        if (mergedOrders.length > db.orders.length) {
+          fetch(`${window.HARAYA_API_BASE}/api/orders`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mergedOrders)
+          }).catch(() => {});
+        }
       }
     }
 
@@ -1251,44 +1302,74 @@ window.syncDatabaseFromServer = async function () {
 
     // 4. Sync Submissions (isolated)
     if (Array.isArray(db.submissions)) {
-      const localSubs = readLocalJSONArray('haraya_book_submissions_v1');
+      const localSubs = wipeActive ? [] : readLocalJSONArray('haraya_book_submissions_v1');
       const mergedSubs = mergeSubmissionsFromServerAndLocal(localSubs, db.submissions);
-      safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
-      safeSetLocalJSON('haraya_book_submissions', mergedSubs);
-      if (JSON.stringify(mergedSubs) !== JSON.stringify(db.submissions)) {
-        fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mergedSubs)
-        }).catch(() => {});
+      if (wipeActive && mergedSubs.length === 0) {
+        localStorage.removeItem('haraya_book_submissions_v1');
+        localStorage.removeItem('haraya_book_submissions');
+      } else {
+        if (mergedSubs.length > 0) {
+          try {
+            localStorage.removeItem('haraya_wiped_non_catalog_at');
+          } catch (e) {}
+        }
+        safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
+        safeSetLocalJSON('haraya_book_submissions', mergedSubs);
+        if (JSON.stringify(mergedSubs) !== JSON.stringify(db.submissions)) {
+          fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mergedSubs)
+          }).catch(() => {});
+        }
       }
     }
 
     // 5. Sync Incidents (isolated)
     if (Array.isArray(db.incidents)) {
-      const localIncidents = readLocalJSONArray('haraya_incident_reports_v1');
+      const localIncidents = wipeActive ? [] : readLocalJSONArray('haraya_incident_reports_v1');
       const mergedIncidents = mergeIncidentsFromServerAndLocal(localIncidents, db.incidents);
-      safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
-      if (JSON.stringify(mergedIncidents) !== JSON.stringify(db.incidents)) {
-        fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mergedIncidents)
-        }).catch(() => {});
+      if (wipeActive && mergedIncidents.length === 0) {
+        localStorage.removeItem('haraya_incident_reports_v1');
+        localStorage.removeItem('haraya_incidents');
+      } else {
+        if (mergedIncidents.length > 0) {
+          try {
+            localStorage.removeItem('haraya_wiped_non_catalog_at');
+          } catch (e) {}
+        }
+        safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
+        if (JSON.stringify(mergedIncidents) !== JSON.stringify(db.incidents)) {
+          fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mergedIncidents)
+          }).catch(() => {});
+        }
       }
     }
 
     // 6. Sync Reviews (isolated)
     if (db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)) {
-      const localReviews = window.getReviews();
+      const localReviews = wipeActive ? {} : window.getReviews();
       const mergedReviews = mergeReviewsFromServerAndLocal(localReviews, db.reviews);
-      safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
-      if (JSON.stringify(mergedReviews) !== JSON.stringify(db.reviews)) {
-        fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mergedReviews)
-        }).catch(() => {});
+      if (wipeActive && Object.keys(mergedReviews).length === 0) {
+        localStorage.removeItem('haraya_book_reviews_v1');
+        localStorage.removeItem('haraya_reviews');
+      } else {
+        if (Object.keys(mergedReviews).length > 0) {
+          try {
+            localStorage.removeItem('haraya_wiped_non_catalog_at');
+          } catch (e) {}
+        }
+        safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
+        if (JSON.stringify(mergedReviews) !== JSON.stringify(db.reviews)) {
+          fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mergedReviews)
+          }).catch(() => {});
+        }
       }
     }
 
