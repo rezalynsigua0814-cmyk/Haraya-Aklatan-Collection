@@ -14,6 +14,7 @@
 // ================= IN-MEMORY CACHES (PREVENTS LOCALSTORAGE QUOTA FREEZES) =================
 window._HARAYA_MEMORY_CATALOG = null;
 window._HARAYA_CHAPTERS_CACHE = new Map();
+window._HARAYA_WIPE_GUARD_UNTIL = 0;
 
 function safeSetLocalJSON(key, value) {
   try {
@@ -1045,7 +1046,74 @@ window.processExpiredPendingDeletions = async function () {
   }
 };
 
-// ================= FULL RESET ACROSS SERVER & DEVICE =================
+// ================= NON-CATALOG WIPE & FULL RESET HELPERS =================
+function clearNonCatalogLocalKeys() {
+  const nonCatalogExact = [
+    'haraya_orders_data',
+    'haraya_orders',
+    'haraya_book_submissions_v1',
+    'haraya_book_submissions',
+    'haraya_registered_users',
+    'haraya_user_profiles',
+    'haraya_deleted_accounts',
+    'haraya_incident_reports_v1',
+    'haraya_incidents',
+    'haraya_book_reviews_v1',
+    'haraya_reviews',
+    'haraya_direct_notifications_v1',
+    'haraya_notifications',
+    'haraya_wishlists',
+    'haraya_user_library_v1'
+  ];
+  nonCatalogExact.forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {}
+  });
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      if (
+        /^haraya_(?:tx_history_|avatar_|notifs_|activity_log_|guardian_pin_|guardian_unlocked_|settings_prefs_|upload_draft_|annual_activation_)/i.test(
+          key
+        )
+      ) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch (e) {}
+}
+
+window.wipeNonCatalogRecords = async function () {
+  const wipedAt = Date.now();
+  window._HARAYA_WIPE_GUARD_UNTIL = wipedAt + 15000;
+  try {
+    localStorage.setItem('haraya_wiped_non_catalog_at', String(wipedAt));
+  } catch (e) {}
+
+  clearNonCatalogLocalKeys();
+
+  const endpoints = [
+    '/api/users',
+    '/api/orders',
+    '/api/submissions',
+    '/api/incidents',
+    '/api/notifications',
+    '/api/reviews'
+  ];
+  for (const path of endpoints) {
+    try {
+      await fetch(`${window.HARAYA_API_BASE}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forceWipe: true })
+      });
+    } catch (e) {}
+  }
+
+  window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+  return { success: true, wipedAt };
+};
+
 function clearDeviceHarayaStorage() {
   window._HARAYA_MEMORY_CATALOG = [];
   window._HARAYA_CHAPTERS_CACHE.clear();
@@ -1123,6 +1191,9 @@ window.syncDatabaseFromServer = async function () {
   try {
     const justResetAt = Number(sessionStorage.getItem('haraya_just_reset_at') || 0);
     if (justResetAt > 0 && Date.now() - justResetAt < 4000) {
+      return;
+    }
+    if (Date.now() < (Number(window._HARAYA_WIPE_GUARD_UNTIL) || 0)) {
       return;
     }
     const t0 = Date.now();
