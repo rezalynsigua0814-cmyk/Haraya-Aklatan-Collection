@@ -557,6 +557,9 @@ window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
 
 // ================= CATEGORIES & AUTHORS HELPERS =================
 window.getCategories = function () {
+  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+    return [];
+  }
   try {
     const raw = localStorage.getItem('haraya_categories');
     if (raw) {
@@ -690,7 +693,7 @@ window.recordPermanentTransaction = function (receiptData) {
   receiptData.items.forEach((item) => {
     const record = {
       orderId: item.orderId || receiptData.orderId,
-      customerId: item.customerId || item.customerId,
+      customerId: receiptData.customerId || item.customerId,
       customerName: receiptData.fullName,
       username: cleanUser,
       bookId: item.bookId,
@@ -1134,6 +1137,8 @@ window.wipeNonCatalogRecords = async function () {
   window._HARAYA_WIPE_GUARD_UNTIL = wipedAt + 86400000;
   try {
     localStorage.setItem('haraya_wiped_non_catalog_at', String(wipedAt));
+    localStorage.setItem('haraya_seen_non_catalog_wipe_at', String(wipedAt));
+    localStorage.setItem('haraya_permanent_wipe_books_authors_only', '1');
   } catch (e) {}
 
   clearNonCatalogLocalKeys();
@@ -1246,6 +1251,14 @@ async function safeBackgroundPost(endpoint, bodyObj) {
   }
 }
 
+window.isPermanentBooksAuthorsOnly = function () {
+  try {
+    return localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+
 window.syncDatabaseFromServer = async function () {
   try {
     const justResetAt = Number(sessionStorage.getItem('haraya_just_reset_at') || 0);
@@ -1255,9 +1268,6 @@ window.syncDatabaseFromServer = async function () {
     if (Date.now() < (Number(window._HARAYA_WIPE_GUARD_UNTIL) || 0)) {
       return;
     }
-
-    const wipedAt = Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0);
-    const keepNonCatalogEmpty = wipedAt > 0;
 
     const t0 = Date.now();
     const res = await fetch(`${window.HARAYA_API_BASE}/api/database?_=${t0}`, {
@@ -1272,6 +1282,21 @@ window.syncDatabaseFromServer = async function () {
       updateServerClockOffset(db.serverTime, t0, t1);
     }
 
+    const serverWipeAt = Number(db.wipedNonCatalogAt) || 0;
+    const seenWipeAt = Number(localStorage.getItem('haraya_seen_non_catalog_wipe_at') || 0);
+    if (serverWipeAt > 0 && serverWipeAt > seenWipeAt) {
+      clearNonCatalogLocalKeys();
+      try {
+        localStorage.setItem('haraya_seen_non_catalog_wipe_at', String(serverWipeAt));
+        localStorage.setItem('haraya_wiped_non_catalog_at', String(serverWipeAt));
+        localStorage.setItem('haraya_permanent_wipe_books_authors_only', '1');
+      } catch (e) {}
+    }
+
+    const permanentBooksAuthorsOnly = window.isPermanentBooksAuthorsOnly();
+    const wipedAt = Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0);
+    const keepNonCatalogEmpty = permanentBooksAuthorsOnly || wipedAt > 0;
+
     const serverResetAt = Number(db.lastResetAt) || 0;
     const seenResetAt = Number(localStorage.getItem('haraya_seen_server_reset_at') || 0);
     if (serverResetAt > 0 && serverResetAt > seenResetAt) {
@@ -1281,10 +1306,10 @@ window.syncDatabaseFromServer = async function () {
       } catch (e) {}
     }
 
-    // 1. Sync Users (skip if wiped unless new users exist on server)
+    // 1. Users
     if (Array.isArray(db.users)) {
       const serverUsers = normalizeUsersFromServer(db.users);
-      if (!keepNonCatalogEmpty || serverUsers.length > 0) {
+      if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && serverUsers.length > 0)) {
         if (serverUsers.length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
@@ -1298,9 +1323,9 @@ window.syncDatabaseFromServer = async function () {
       }
     }
 
-    // 2. Sync Orders (skip if wiped unless new orders exist)
+    // 2. Orders
     if (Array.isArray(db.orders)) {
-      if (!keepNonCatalogEmpty || db.orders.length > 0) {
+      if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && db.orders.length > 0)) {
         const localOrders = keepNonCatalogEmpty ? [] : readLocalJSONArray('haraya_orders_data');
         const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
         if (mergedOrders.length > 0) {
@@ -1319,18 +1344,18 @@ window.syncDatabaseFromServer = async function () {
       }
     }
 
-    // 3. Sync Categories & Authors (always preserved)
-    if (Array.isArray(db.categories)) {
-      safeSetLocalJSON('haraya_categories', db.categories);
-    }
+    // 3. Keep Authors (and Books) intact
     if (Array.isArray(db.authors)) {
       safeSetLocalJSON('haraya_authors', db.authors);
       safeSetLocalJSON('haraya_authors_data', db.authors);
     }
+    if (!permanentBooksAuthorsOnly && Array.isArray(db.categories)) {
+      safeSetLocalJSON('haraya_categories', db.categories);
+    }
 
-    // 4. Sync Submissions (skip if wiped unless new submissions exist)
+    // 4. Submissions
     if (Array.isArray(db.submissions)) {
-      if (!keepNonCatalogEmpty || db.submissions.length > 0) {
+      if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && db.submissions.length > 0)) {
         const localSubs = keepNonCatalogEmpty ? [] : readLocalJSONArray('haraya_book_submissions_v1');
         const mergedSubs = mergeSubmissionsFromServerAndLocal(localSubs, db.submissions);
         if (mergedSubs.length > 0) {
@@ -1349,9 +1374,9 @@ window.syncDatabaseFromServer = async function () {
       }
     }
 
-    // 5. Sync Incidents (skip if wiped unless new incidents exist)
+    // 5. Incidents
     if (Array.isArray(db.incidents)) {
-      if (!keepNonCatalogEmpty || db.incidents.length > 0) {
+      if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && db.incidents.length > 0)) {
         const localIncidents = keepNonCatalogEmpty
           ? []
           : readLocalJSONArray('haraya_incident_reports_v1');
@@ -1374,10 +1399,10 @@ window.syncDatabaseFromServer = async function () {
       }
     }
 
-    // 6. Sync Reviews (skip if wiped unless new reviews exist)
+    // 6. Reviews
     if (db.reviews && typeof db.reviews === 'object' && !Array.isArray(db.reviews)) {
       const hasServerReviews = Object.keys(db.reviews).length > 0;
-      if (!keepNonCatalogEmpty || hasServerReviews) {
+      if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && hasServerReviews)) {
         const localReviews = keepNonCatalogEmpty ? {} : window.getReviews();
         const mergedReviews = mergeReviewsFromServerAndLocal(localReviews, db.reviews);
         if (Object.keys(mergedReviews).length > 0) {
