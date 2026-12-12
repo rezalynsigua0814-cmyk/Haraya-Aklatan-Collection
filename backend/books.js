@@ -11,6 +11,7 @@ let selectedYearFilter = 'ALL';
 let selectedAgeFilter = 'ALL';
 let selectedStatusFilter = 'ALL';
 let selectedTierPreviewByBook = {};
+let expandedAuthorsByBook = {};
 
 const FALLBACK_BOOK_COVER =
   'data:image/svg+xml;utf8,' +
@@ -61,6 +62,50 @@ const DEFAULT_BACKEND_BOOKS = [];
     .books-collection-table td.col-book-author { width: 13%; min-width: 122px; text-align: center; }
     .book-author-name { color: var(--text-cream); font-weight: 600; line-height: 1.3; }
     .book-author-id { font-family: monospace; font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
+
+    .book-authors-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(140, 98, 57, 0.55);
+      background: rgba(38, 29, 23, 0.85);
+      color: var(--text-muted);
+      font-family: monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .book-authors-toggle-btn:hover,
+    .book-authors-toggle-btn.expanded {
+      border-color: var(--accent-primary);
+      background: var(--btn-brown);
+      color: var(--text-cream);
+    }
+    .book-authors-extra-dropdown {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(16, 13, 10, 0.96);
+      border: 1px solid rgba(140, 98, 57, 0.55);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .book-author-extra-item {
+      padding-bottom: 4px;
+      border-bottom: 1px dashed rgba(140, 98, 57, 0.25);
+    }
+    .book-author-extra-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
     .books-collection-table th.col-book-year,
     .books-collection-table td.col-book-year { width: 8%; min-width: 72px; text-align: center; white-space: nowrap; }
     .books-collection-table th.col-book-price,
@@ -229,6 +274,65 @@ function splitAuthorNames(rawAuthor) {
     .map((a) => a.trim())
     .filter(Boolean);
 }
+
+function renderAuthorCellHTML(item, authorIdMap) {
+  const names =
+    Array.isArray(item.authorNames) && item.authorNames.length > 0
+      ? item.authorNames
+      : splitAuthorNames(item.author);
+  const cleanId = String(item.cleanId || '');
+
+  if (names.length <= 2) {
+    return `
+      <div class="book-author-name">${escapeBookHTML(item.author)}</div>
+      <div class="book-author-id">${escapeBookHTML(item.authorId)}</div>
+    `;
+  }
+
+  const lookupMap = authorIdMap instanceof Map ? authorIdMap : buildAuthorIdLookup(getAllBackendBooks());
+  const firstTwoNames = names.slice(0, 2);
+  const extraNames = names.slice(2);
+  const firstTwoIds = firstTwoNames
+    .map((n) => lookupMap.get(n.toLowerCase()) || 'AUTH-000')
+    .join(', ');
+  const isExpanded = Boolean(expandedAuthorsByBook[cleanId]);
+  const safeIdAttr = escapeBookAttr(cleanId);
+
+  const extraItemsHTML = extraNames
+    .map((n) => {
+      const aid = lookupMap.get(n.toLowerCase()) || 'AUTH-000';
+      return `
+        <div class="book-author-extra-item">
+          <div class="book-author-name">${escapeBookHTML(n)}</div>
+          <div class="book-author-id">${escapeBookHTML(aid)}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="book-author-name">${escapeBookHTML(firstTwoNames.join(', '))}</div>
+    <div class="book-author-id">${escapeBookHTML(firstTwoIds)}</div>
+    <button
+      type="button"
+      class="book-authors-toggle-btn ${isExpanded ? 'expanded' : ''}"
+      onclick="event.stopPropagation(); toggleBookAuthorsDropdown('${safeIdAttr}')"
+      aria-expanded="${isExpanded}"
+      title="${isExpanded ? 'Hide additional authors' : `Show ${extraNames.length} more author(s)`}"
+    >${isExpanded ? '▴' : '...'}</button>
+    ${
+      isExpanded
+        ? `<div class="book-authors-extra-dropdown" onclick="event.stopPropagation();">${extraItemsHTML}</div>`
+        : ''
+    }
+  `;
+}
+
+window.toggleBookAuthorsDropdown = function (cleanId) {
+  if (!cleanId) return;
+  expandedAuthorsByBook[cleanId] = !expandedAuthorsByBook[cleanId];
+  renderBooksSection();
+};
 
 function buildMultiAuthorField(listId, primaryInputId, initialAuthors = ['']) {
   const safeListId = escapeBookAttr(listId);
@@ -975,8 +1079,7 @@ window.renderBooksSection = function () {
                           </td>
                           <td class="col-book-genre">${escapeBookHTML(item.genre)}</td>
                           <td class="col-book-author">
-                            <div class="book-author-name">${escapeBookHTML(item.author)}</div>
-                            <div class="book-author-id">${escapeBookHTML(item.authorId)}</div>
+                            ${renderAuthorCellHTML(item, authorIdMap)}
                           </td>
                           <td class="col-book-year">${escapeBookHTML(item.pubYear)}</td>
                           <td class="col-book-price">
