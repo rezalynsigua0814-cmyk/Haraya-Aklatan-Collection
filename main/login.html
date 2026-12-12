@@ -540,18 +540,14 @@
 
     function resolveApiBase() {
       if (window.HARAYA_API_BASE) return window.HARAYA_API_BASE;
-      const host = window.location.hostname;
-      const isLocal =
-        host === 'localhost' ||
-        host === '127.0.0.1' ||
-        window.location.protocol === 'file:' ||
-        /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
-      if (isLocal) {
+      const useLocalOverride = localStorage.getItem('haraya_use_local_server') === '1';
+      if (useLocalOverride) {
+        const host = window.location.hostname;
         return window.location.port === '3000'
           ? window.location.origin
           : `http://${host || 'localhost'}:3000`;
       }
-      return 'https://haraya-aklatan-collection-1.onrender.com';
+      return 'https://haraya-aklatan-collection-7sb0.onrender.com';
     }
 
     const DEV_BYPASS_ACCOUNTS = {
