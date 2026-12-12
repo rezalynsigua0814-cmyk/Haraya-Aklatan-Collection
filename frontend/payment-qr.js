@@ -1,10 +1,8 @@
 // frontend/payment-qr.js
 (function () {
-  const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
-  const isLocalEnv =
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.protocol === 'file:';
+  const RENDER_API_BASE = 'https://haraya-aklatan-collection-7sb0.onrender.com';
+  const useLocalOverride = localStorage.getItem('haraya_use_local_server') === '1';
+  const isLocalEnv = useLocalOverride;
 
   const API_BASE =
     window.HARAYA_API_BASE ||
