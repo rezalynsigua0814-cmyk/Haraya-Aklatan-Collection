@@ -19,6 +19,17 @@
     { duration: '90 Days', days: 90, price: 600 }
   ];
 
+  function isSubmissionsWiped() {
+    try {
+      return (
+        localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+        Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
   (function injectBookUploadSectionStyles() {
     if (document.getElementById('backend-book-upload-dual-styles')) return;
     const style = document.createElement('style');
@@ -377,6 +388,12 @@
   }
 
   function persistSubmissionsFast(submissionsArray) {
+    if (Array.isArray(submissionsArray) && submissionsArray.length > 0) {
+      try {
+        localStorage.removeItem('haraya_wiped_non_catalog_at');
+        localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
+      } catch (e) {}
+    }
     try {
       localStorage.setItem('haraya_book_submissions_v1', JSON.stringify(submissionsArray));
       localStorage.setItem('haraya_book_submissions', JSON.stringify(submissionsArray));
@@ -387,6 +404,7 @@
   }
 
   window.getAllBookSubmissions = function () {
+    if (isSubmissionsWiped()) return [];
     const fromStore = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
     let fromLocal = [];
     try {
@@ -405,6 +423,7 @@
   };
 
   window.getPendingBookSubmissionsCount = function () {
+    if (isSubmissionsWiped()) return 0;
     return window.getAllBookSubmissions().filter(
       (s) => String(s.status || 'Pending').toLowerCase() === 'pending'
     ).length;
