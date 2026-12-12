@@ -192,6 +192,16 @@
       .replace(/>/g, AMP + 'gt;');
   }
 
+  function splitSubmissionAuthors(rawAuthor) {
+    if (Array.isArray(rawAuthor)) {
+      return rawAuthor.map((a) => String(a || '').trim()).filter(Boolean);
+    }
+    return String(rawAuthor || '')
+      .split(/\s*,\s*|\s*&\s*|\s+and\s+/i)
+      .map((a) => a.trim())
+      .filter(Boolean);
+  }
+
   function formatTimestamp(ts) {
     if (!ts) return 'N/A';
     if (typeof window.formatLocalDateTime === 'function') {
@@ -288,9 +298,14 @@
       }
       map.set(cleanId, merged);
     });
-    return Array.from(map.values()).sort(
+    const sorted = Array.from(map.values()).sort(
       (a, b) => parseSubmissionBookNumber(a) - parseSubmissionBookNumber(b)
     );
+    return sorted.map((b, idx) => ({
+      ...b,
+      id: idx + 1,
+      bookId: `BK-${String(idx + 1).padStart(3, '0')}`
+    }));
   }
 
   function notifyCustomerAboutSubmission(submission, title, message, eventSuffix) {
@@ -485,8 +500,8 @@
           <h3 style="font-size:1.18rem; color:var(--text-cream); margin-bottom:4px;">${escapeHTML(sub.title)}</h3>
           <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;">
             by <strong style="color:var(--text-cream);">${escapeHTML(sub.author)}</strong>
-            • ${escapeHTML(genreDisplay)}
-            • Published: ${escapeHTML(sub.published || 'N/A')}
+- ${escapeHTML(genreDisplay)}
+- Published: ${escapeHTML(sub.published || 'N/A')}
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.55;">
             Requested by: <strong style="color:var(--text-cream);">${escapeHTML(sub.submittedByName || cleanSubmitterUser || 'Customer')}</strong>
@@ -598,6 +613,8 @@
     }
 
     const cleanSubmitterUser = String(sub.submittedByUsername || '').replace(/^@+/, '').trim();
+    const authorNames = splitSubmissionAuthors(sub.author);
+    const authorFormatted = authorNames.length > 0 ? authorNames.join(', ') : String(sub.author || '').trim();
     const genreList = resolveSubmissionGenres(sub);
     const genreString = genreList.join(', ');
     const publishedYear = String(sub.published || sub.publishedYear || 'N/A').trim() || 'N/A';
@@ -609,7 +626,8 @@
       id: nextIdNum,
       bookId: nextBookId,
       title: String(sub.title || '').trim(),
-      author: String(sub.author || '').trim(),
+      author: authorFormatted,
+      authors: authorNames,
       authorId: '',
       genre: genreString,
       genres: genreList,
@@ -644,22 +662,31 @@
 
     if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
       const syncedAuthors = window.syncAndPruneAuthorsDirectory(nextBooks);
-      const matchedAuthor = syncedAuthors.find(
-        (a) =>
-          String(a.fullName || a.name || '').trim().toLowerCase() ===
-          newPublishedBook.author.toLowerCase()
+      const authorIdMap = new Map(
+        syncedAuthors.map((a) => [String(a.fullName || a.name || '').trim().toLowerCase(), a.authorId])
       );
-      if (matchedAuthor) {
-        const addedBook = nextBooks.find((b) => b.bookId === nextBookId);
-        if (addedBook) addedBook.authorId = matchedAuthor.authorId;
+      const addedBook =
+        nextBooks.find(
+          (b) =>
+            String(b.title || '').trim().toLowerCase() === newPublishedBook.title.toLowerCase() &&
+            String(b.author || '').trim().toLowerCase() === newPublishedBook.author.toLowerCase()
+        ) || newPublishedBook;
+      const resolvedIds = authorNames
+        .map((n) => authorIdMap.get(n.toLowerCase()))
+        .filter(Boolean);
+      if (resolvedIds.length > 0) {
+        addedBook.authorId = Array.from(new Set(resolvedIds)).join(', ');
       }
+      nextBookId = addedBook.bookId;
     }
 
     saveUpdatedCatalogBooks(nextBooks);
 
-    if (typeof window.syncAuthorFromBook === 'function') {
-      Promise.resolve(window.syncAuthorFromBook(newPublishedBook.author)).catch(() => {});
-    }
+    authorNames.forEach((authorName) => {
+      if (typeof window.syncAuthorFromBook === 'function') {
+        Promise.resolve(window.syncAuthorFromBook(authorName)).catch(() => {});
+      }
+    });
 
     if (typeof getCategories === 'function' && typeof saveCategories === 'function') {
       const cats = getCategories();
