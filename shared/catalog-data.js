@@ -557,7 +557,10 @@ window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
 
 // ================= CATEGORIES & AUTHORS HELPERS =================
 window.getCategories = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -610,7 +613,10 @@ window.saveAuthors = async function (authorsArray) {
 
 // ================= USERS HELPERS =================
 window.getRegisteredUsers = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -628,6 +634,7 @@ window.saveRegisteredUsers = async function (usersArray) {
   if (list.length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
+      localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
   safeSetLocalJSON('haraya_registered_users', list);
@@ -643,7 +650,10 @@ window.saveRegisteredUsers = async function (usersArray) {
 
 // ================= ORDERS & TRANSACTIONS HELPERS =================
 window.getOrders = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -663,6 +673,7 @@ window.saveOrders = async function (ordersArray) {
   if (list.length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
+      localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
   safeSetLocalJSON('haraya_orders_data', list);
@@ -727,7 +738,10 @@ window.recordPermanentTransaction = function (receiptData) {
 
 // ================= BOOK SUBMISSIONS HELPERS =================
 window.getBookSubmissions = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -747,6 +761,7 @@ window.saveBookSubmissions = async function (submissionsArray) {
   if (list.length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
+      localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
   safeSetLocalJSON('haraya_book_submissions_v1', list);
@@ -762,7 +777,10 @@ window.saveBookSubmissions = async function (submissionsArray) {
 
 // ================= INCIDENTS, REVIEWS & SERVER NOTIFICATIONS HELPERS =================
 window.getIncidents = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -780,6 +798,7 @@ window.saveIncidents = async function (incidentsArray) {
   if (list.length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
+      localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
   safeSetLocalJSON('haraya_incident_reports_v1', list);
@@ -794,7 +813,10 @@ window.saveIncidents = async function (incidentsArray) {
 };
 
 window.getReviews = function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return {};
   }
   try {
@@ -815,6 +837,7 @@ window.saveReviews = async function (reviewsMap) {
   if (Object.keys(mapObj).length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
+      localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
   safeSetLocalJSON('haraya_book_reviews_v1', mapObj);
@@ -829,7 +852,10 @@ window.saveReviews = async function (reviewsMap) {
 };
 
 window.fetchServerNotifications = async function () {
-  if (Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0) {
+  if (
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+    Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+  ) {
     return [];
   }
   try {
@@ -848,6 +874,7 @@ window.pushServerNotification = async function (notifPayload) {
   if (!notifPayload || typeof notifPayload !== 'object') return false;
   try {
     localStorage.removeItem('haraya_wiped_non_catalog_at');
+    localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
   } catch (e) {}
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/notifications`, {
@@ -1112,7 +1139,8 @@ function clearNonCatalogLocalKeys() {
     'haraya_direct_notifications_v1',
     'haraya_notifications',
     'haraya_wishlists',
-    'haraya_user_library_v1'
+    'haraya_user_library_v1',
+    'haraya_categories'
   ];
   nonCatalogExact.forEach((k) => {
     try {
@@ -1143,6 +1171,21 @@ window.wipeNonCatalogRecords = async function () {
 
   clearNonCatalogLocalKeys();
 
+  let serverWipeAt = wipedAt;
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/wipe-non-catalog`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forceWipe: true, wipedAt })
+    });
+    if (res && res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (Number(data && data.wipedNonCatalogAt) > 0) {
+        serverWipeAt = Number(data.wipedNonCatalogAt);
+      }
+    }
+  } catch (e) {}
+
   const endpoints = [
     '/api/users',
     '/api/orders',
@@ -1161,8 +1204,13 @@ window.wipeNonCatalogRecords = async function () {
     } catch (e) {}
   }
 
+  try {
+    localStorage.setItem('haraya_wiped_non_catalog_at', String(serverWipeAt));
+    localStorage.setItem('haraya_seen_non_catalog_wipe_at', String(serverWipeAt));
+  } catch (e) {}
+
   window.dispatchEvent(new CustomEvent('harayaDataSynced'));
-  return { success: true, wipedAt };
+  return { success: true, wipedAt: serverWipeAt };
 };
 
 function clearDeviceHarayaStorage() {
@@ -1313,6 +1361,7 @@ window.syncDatabaseFromServer = async function () {
         if (serverUsers.length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
+            localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_registered_users', serverUsers);
@@ -1331,6 +1380,7 @@ window.syncDatabaseFromServer = async function () {
         if (mergedOrders.length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
+            localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_orders_data', mergedOrders);
@@ -1361,6 +1411,7 @@ window.syncDatabaseFromServer = async function () {
         if (mergedSubs.length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
+            localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
@@ -1384,6 +1435,7 @@ window.syncDatabaseFromServer = async function () {
         if (mergedIncidents.length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
+            localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
@@ -1408,6 +1460,7 @@ window.syncDatabaseFromServer = async function () {
         if (Object.keys(mergedReviews).length > 0) {
           try {
             localStorage.removeItem('haraya_wiped_non_catalog_at');
+            localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
           } catch (e) {}
         }
         safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
@@ -1439,3 +1492,8 @@ document.addEventListener('visibilitychange', () => {
     window.syncDatabaseFromServer();
   }
 });
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    window.syncDatabaseFromServer();
+  }
+}, 15000);
