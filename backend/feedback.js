@@ -15,6 +15,17 @@
       '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="170" viewBox="0 0 120 170"><rect width="120" height="170" fill="#231914"/><rect x="8" y="8" width="104" height="154" rx="4" fill="none" stroke="#8c6239" stroke-width="2"/><text x="60" y="88" text-anchor="middle" fill="#d4b898" font-family="sans-serif" font-size="12" font-weight="700">HARAYA</text></svg>'
     );
 
+  function isFeedbackWiped() {
+    try {
+      return (
+        localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+        Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
   (function injectBackendFeedbackStyles() {
     if (document.getElementById('backend-feedback-styles')) return;
     const style = document.createElement('style');
@@ -191,6 +202,7 @@
   }
 
   function loadReviewsMap() {
+    if (isFeedbackWiped()) return {};
     if (typeof window.getReviews === 'function') {
       const fromHelper = window.getReviews();
       if (fromHelper && typeof fromHelper === 'object' && !Array.isArray(fromHelper)) {
@@ -210,6 +222,12 @@
   function saveReviewsMap(mapObj) {
     const cleanMap =
       mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj) ? mapObj : {};
+    if (Object.keys(cleanMap).length > 0) {
+      try {
+        localStorage.removeItem('haraya_wiped_non_catalog_at');
+        localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
+      } catch (e) {}
+    }
     try {
       localStorage.setItem(BOOK_REVIEWS_STORAGE_KEY, JSON.stringify(cleanMap));
     } catch (e) {}
@@ -259,6 +277,8 @@
   };
 
   window.getAllCustomerBookFeedback = function () {
+    if (isFeedbackWiped()) return [];
+
     const books = typeof getAllBackendBooks === 'function' ? getAllBackendBooks() : [];
     const bookLookup = new Map();
     books.forEach((b, idx) => {
