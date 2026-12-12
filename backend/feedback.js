@@ -142,6 +142,38 @@
     document.head.appendChild(style);
   })();
 
+  function fallbackEscHTML(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str === undefined || str === null ? '' : str);
+    return div.innerHTML;
+  }
+
+  function fallbackEscAttr(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&' + 'amp;')
+      .replace(/"/g, '&' + 'quot;')
+      .replace(/'/g, '&' + '#39;')
+      .replace(/</g, '&' + 'lt;')
+      .replace(/>/g, '&' + 'gt;');
+  }
+
+  function fallbackFormatDateTime(ts) {
+    if (!ts) return 'N/A';
+    if (typeof window.formatLocalDateTime === 'function') {
+      return window.formatLocalDateTime(ts);
+    }
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return String(ts);
+    return d.toLocaleString('en-PH', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+
   function formatStars(val) {
     const r = Math.max(0, Math.min(5, Math.round(Number(val) || 0)));
     return '★'.repeat(r) + '☆'.repeat(5 - r);
@@ -198,8 +230,11 @@
     const canon = normalizeBookCode(bookId);
     const targetKey = Object.keys(map).find((k) => normalizeBookCode(k) === canon) || canon;
     const list = Array.isArray(map[targetKey]) ? map[targetKey] : [];
+    const now = typeof window.getRealNowMs === 'function' ? window.getRealNowMs() : Date.now();
     map[targetKey] = list.map((rev) =>
-      rev && String(rev.id) === String(reviewId) ? mutatorFn({ ...rev }) : rev
+      rev && String(rev.id) === String(reviewId)
+        ? { ...mutatorFn({ ...rev }), updatedAt: now, moderatedAt: now }
+        : rev
     );
     saveReviewsMap(map);
     window.renderFeedbackSection();
@@ -208,8 +243,7 @@
   window.toggleFlagCustomerReview = function (bookId, reviewId) {
     mutateSingleReview(bookId, reviewId, (rev) => ({
       ...rev,
-      flagged: !Boolean(rev.flagged),
-      moderatedAt: Date.now()
+      flagged: !Boolean(rev.flagged)
     }));
   };
 
@@ -219,8 +253,7 @@
       return {
         ...rev,
         removedByDev: nextRemoved,
-        removedAt: nextRemoved ? Date.now() : rev.removedAt,
-        moderatedAt: Date.now()
+        removedAt: nextRemoved ? Date.now() : rev.removedAt
       };
     });
   };
@@ -333,8 +366,12 @@
 
   window.renderFeedbackSection = function () {
     const view = document.getElementById('dev-main-view');
-    if (!view || !window.DEV_COMMON) return;
-    const { escHTML, escAttr, formatDateTime } = window.DEV_COMMON;
+    if (!view) return;
+    const common = window.DEV_COMMON || {};
+    const escHTML = typeof common.escHTML === 'function' ? common.escHTML : fallbackEscHTML;
+    const escAttr = typeof common.escAttr === 'function' ? common.escAttr : fallbackEscAttr;
+    const formatDateTime =
+      typeof common.formatDateTime === 'function' ? common.formatDateTime : fallbackFormatDateTime;
 
     const allFeedback = window.getAllCustomerBookFeedback();
     const visibleReviews = allFeedback.filter((r) => !r.isRemovedFromCustomer);
@@ -567,7 +604,13 @@
     const isTyping = activeInp && activeInp.id === 'dev-feedback-search';
     const modal = document.getElementById('dev-modal');
     const isModalOpen = modal && modal.classList.contains('open');
-    if (view && !isTyping && !isModalOpen && typeof window.activeDevTab !== 'undefined' && window.activeDevTab === 'feedback') {
+    if (
+      view &&
+      !isTyping &&
+      !isModalOpen &&
+      typeof window.activeDevTab !== 'undefined' &&
+      window.activeDevTab === 'feedback'
+    ) {
       window.renderFeedbackSection();
     }
   });
