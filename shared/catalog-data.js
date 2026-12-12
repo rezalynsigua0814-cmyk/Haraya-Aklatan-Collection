@@ -290,8 +290,19 @@ function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
     const prev = map.get(key);
     const prevW = statusWeight(prev.status);
     const nextW = statusWeight(s.status);
-    const primary = nextW >= prevW ? s : prev;
-    const secondary = nextW >= prevW ? prev : s;
+    const prevTs = Number(prev.updatedAt || prev.reviewedAt || prev.submittedAt || 0);
+    const nextTs = Number(s.updatedAt || s.reviewedAt || s.submittedAt || 0);
+
+    let primary = prev;
+    let secondary = s;
+    if (nextW > prevW) {
+      primary = s;
+      secondary = prev;
+    } else if (nextW === prevW && nextTs >= prevTs) {
+      primary = s;
+      secondary = prev;
+    }
+
     map.set(key, {
       ...cleanUserFieldsNonEmpty(secondary),
       ...cleanUserFieldsNonEmpty(primary),
@@ -301,8 +312,8 @@ function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
           : secondary.chapters || []
     });
   };
-  (Array.isArray(localSubs) ? localSubs : []).forEach(upsertSub);
   (Array.isArray(serverSubs) ? serverSubs : []).forEach(upsertSub);
+  (Array.isArray(localSubs) ? localSubs : []).forEach(upsertSub);
   return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
 }
 
@@ -321,28 +332,48 @@ function mergeOrdersFromServerAndLocal(localOrders, serverOrders) {
   return Array.from(map.values());
 }
 
+function normalizeIncidentStatusShared(rawStatus) {
+  const u = String(rawStatus || 'OPEN').trim().toUpperCase().replace(/\s+/g, '_');
+  if (u === 'RESOLVED' || u === 'CLOSED' || u === 'DONE') return 'RESOLVED';
+  if (u === 'IN_REVIEW' || u === 'IN REVIEW' || u === 'REVIEW' || u === 'PENDING') return 'IN_REVIEW';
+  return 'OPEN';
+}
+
 function mergeIncidentsFromServerAndLocal(localList, serverList) {
   const map = new Map();
   const statusRank = (st) => {
-    const u = String(st || 'OPEN').toUpperCase();
+    const u = normalizeIncidentStatusShared(st);
     if (u === 'RESOLVED') return 3;
-    if (u === 'IN_REVIEW' || u === 'IN REVIEW') return 2;
+    if (u === 'IN_REVIEW') return 2;
     return 1;
   };
   const upsert = (item) => {
     if (!item || typeof item !== 'object') return;
     const key = String(item.reportId || item.id || '').trim().toUpperCase();
     if (!key) return;
+    const normalizedItem = {
+      ...item,
+      status: normalizeIncidentStatusShared(item.status)
+    };
     const prev = map.get(key);
     if (!prev) {
-      map.set(key, { ...item });
+      map.set(key, normalizedItem);
       return;
     }
-    const useIncoming = statusRank(item.status) >= statusRank(prev.status);
-    map.set(key, useIncoming ? { ...prev, ...item } : { ...item, ...prev });
+    const prevTs = Number(prev.updatedAt || prev.submittedAt || 0);
+    const nextTs = Number(normalizedItem.updatedAt || normalizedItem.submittedAt || 0);
+    const useIncoming =
+      nextTs > prevTs ||
+      (nextTs === prevTs && statusRank(normalizedItem.status) >= statusRank(prev.status));
+    map.set(
+      key,
+      useIncoming
+        ? { ...prev, ...cleanUserFieldsNonEmpty(normalizedItem) }
+        : { ...normalizedItem, ...cleanUserFieldsNonEmpty(prev) }
+    );
   };
-  (Array.isArray(localList) ? localList : []).forEach(upsert);
   (Array.isArray(serverList) ? serverList : []).forEach(upsert);
+  (Array.isArray(localList) ? localList : []).forEach(upsert);
   return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
 }
 
@@ -365,12 +396,17 @@ function mergeReviewsFromServerAndLocal(localMap, serverMap) {
         byId.set(id, { ...rev });
         return;
       }
-      const prevTs = Number(prev.moderatedAt || prev.updatedAt || prev.createdAt || 0);
-      const nextTs = Number(rev.moderatedAt || rev.updatedAt || rev.createdAt || 0);
-      byId.set(id, nextTs >= prevTs ? { ...prev, ...rev } : { ...rev, ...prev });
+      const prevTs = Number(prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0);
+      const nextTs = Number(rev.moderatedAt || rev.deletedAt || rev.updatedAt || rev.createdAt || 0);
+      const merged = nextTs >= prevTs ? { ...prev, ...rev } : { ...rev, ...prev };
+      if (prev.deletedByCustomer || rev.deletedByCustomer) {
+        merged.deletedByCustomer = true;
+        merged.hidden = true;
+      }
+      byId.set(id, merged);
     };
-    (Array.isArray(lObj[bookKey]) ? lObj[bookKey] : []).forEach(upsertRev);
     (Array.isArray(sObj[bookKey]) ? sObj[bookKey] : []).forEach(upsertRev);
+    (Array.isArray(lObj[bookKey]) ? lObj[bookKey] : []).forEach(upsertRev);
     result[bookKey] = Array.from(byId.values()).sort(
       (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
     );
@@ -384,7 +420,6 @@ function writeLightweightCatalogCache(booksArray) {
   const lightList = continuous.map(window.stripBookHeavyTextForCache);
   window._HARAYA_MEMORY_CATALOG = lightList;
 
-  // Remove legacy duplicate key to free up half of localStorage space
   try {
     localStorage.removeItem('haraya_books');
   } catch (e) {}
@@ -431,7 +466,6 @@ window.saveCatalog = async function (booksArray) {
   return serverOk;
 };
 
-// Save or update a single book cleanly (ideal for 250+ books)
 window.saveSingleBookToServer = async function (bookObj) {
   if (!bookObj || typeof bookObj !== 'object') {
     return { ok: false, error: 'Invalid book payload.' };
@@ -466,7 +500,6 @@ window.saveSingleBookToServer = async function (bookObj) {
   }
 };
 
-// Fetch full chapters / .txt content on demand when reading or editing a book
 window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
   const cleanKey = String(bookKey || '').trim().toUpperCase();
   if (!cleanKey) return null;
@@ -667,7 +700,7 @@ window.saveBookSubmissions = async function (submissionsArray) {
   } catch (e) {}
 };
 
-// ================= INCIDENTS & REVIEWS HELPERS =================
+// ================= INCIDENTS, REVIEWS & SERVER NOTIFICATIONS HELPERS =================
 window.getIncidents = function () {
   try {
     const raw = localStorage.getItem('haraya_incident_reports_v1');
@@ -717,6 +750,33 @@ window.saveReviews = async function (reviewsMap) {
     });
   } catch (e) {}
   window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+};
+
+window.fetchServerNotifications = async function () {
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/notifications?_=${Date.now()}`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+window.pushServerNotification = async function (notifPayload) {
+  if (!notifPayload || typeof notifPayload !== 'object') return false;
+  try {
+    const res = await fetch(`${window.HARAYA_API_BASE}/api/notifications`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(notifPayload)
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
 };
 
 // ================= BOOK ID, PRICING & CHAPTER HELPERS =================
@@ -1093,6 +1153,13 @@ window.syncDatabaseFromServer = async function () {
       const mergedSubs = mergeSubmissionsFromServerAndLocal(localSubs, db.submissions);
       safeSetLocalJSON('haraya_book_submissions_v1', mergedSubs);
       safeSetLocalJSON('haraya_book_submissions', mergedSubs);
+      if (JSON.stringify(mergedSubs) !== JSON.stringify(db.submissions)) {
+        fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mergedSubs)
+        }).catch(() => {});
+      }
     }
 
     // 5. Sync Incidents (isolated)
@@ -1100,7 +1167,7 @@ window.syncDatabaseFromServer = async function () {
       const localIncidents = readLocalJSONArray('haraya_incident_reports_v1');
       const mergedIncidents = mergeIncidentsFromServerAndLocal(localIncidents, db.incidents);
       safeSetLocalJSON('haraya_incident_reports_v1', mergedIncidents);
-      if (mergedIncidents.length > db.incidents.length) {
+      if (JSON.stringify(mergedIncidents) !== JSON.stringify(db.incidents)) {
         fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1114,15 +1181,7 @@ window.syncDatabaseFromServer = async function () {
       const localReviews = window.getReviews();
       const mergedReviews = mergeReviewsFromServerAndLocal(localReviews, db.reviews);
       safeSetLocalJSON('haraya_book_reviews_v1', mergedReviews);
-      const localCount = Object.values(localReviews).reduce(
-        (s, arr) => s + (Array.isArray(arr) ? arr.length : 0),
-        0
-      );
-      const serverCount = Object.values(db.reviews).reduce(
-        (s, arr) => s + (Array.isArray(arr) ? arr.length : 0),
-        0
-      );
-      if (localCount > serverCount) {
+      if (JSON.stringify(mergedReviews) !== JSON.stringify(db.reviews)) {
         fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
