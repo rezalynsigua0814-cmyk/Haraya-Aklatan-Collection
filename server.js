@@ -22,7 +22,8 @@ const DEFAULT_DB = {
   reviews: {},
   notifications: [],
   wishlists: {},
-  lastResetAt: 0
+  lastResetAt: 0,
+  wipedNonCatalogAt: 0
 };
 
 const STORE_KEYS = Object.keys(DEFAULT_DB).filter((k) => k !== 'books');
@@ -244,7 +245,8 @@ function normalizeDbShape(parsed) {
       safeObj.wishlists && typeof safeObj.wishlists === 'object' && !Array.isArray(safeObj.wishlists)
         ? safeObj.wishlists
         : {},
-    lastResetAt: Number(safeObj.lastResetAt) || 0
+    lastResetAt: Number(safeObj.lastResetAt) || 0,
+    wipedNonCatalogAt: Number(safeObj.wipedNonCatalogAt) || 0
   };
 }
 
@@ -705,6 +707,7 @@ app.get('/api/database', (req, res) => {
   res.status(200).json({
     ...db,
     books: includeFull ? db.books : db.books.map(stripBookHeavyText),
+    wipedNonCatalogAt: Number(db.wipedNonCatalogAt) || 0,
     serverTime: now,
     serverIso: new Date(now).toISOString()
   });
@@ -723,7 +726,8 @@ app.post('/api/reset-all', async (req, res) => {
     reviews: {},
     notifications: [],
     wishlists: {},
-    lastResetAt: resetAt
+    lastResetAt: resetAt,
+    wipedNonCatalogAt: resetAt
   };
   paymentSessions.clear();
   await writeDB(freshDb);
@@ -776,6 +780,7 @@ app.post('/api/signup', async (req, res) => {
   }
 
   db.users = users;
+  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({
     success: true,
@@ -844,16 +849,19 @@ app.post('/api/users', async (req, res) => {
   if (Array.isArray(req.body)) {
     db.users =
       req.body.length === 0 ? db.users : mergeUsersListSafe(db.users, req.body);
+    if (db.users.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.users.length });
   }
 
   const payload = { ...(req.body || {}) };
   if (payload.forceWipe === true) {
+    const wipedAt = Date.now();
     db.users = [];
     db.wishlists = {};
+    db.wipedNonCatalogAt = wipedAt;
     await writeDB(db, { skipBooksCollection: true });
-    return res.status(200).json({ success: true, count: 0 });
+    return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
 
   const idx = findUserIndex(db.users, {
@@ -869,6 +877,7 @@ app.post('/api/users', async (req, res) => {
   } else {
     db.users.push(mergeUserFieldsSafe({}, payload));
   }
+  db.wipedNonCatalogAt = 0;
 
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({
@@ -956,6 +965,7 @@ app.post('/api/orders', async (req, res) => {
     // Merge safely so a device with an empty cache never wipes existing server orders
     db.orders =
       req.body.length === 0 ? db.orders : mergeOrdersServerSafe(db.orders, req.body);
+    if (db.orders.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.orders.length });
   }
@@ -965,9 +975,11 @@ app.post('/api/orders', async (req, res) => {
     return res.status(400).json({ error: 'Invalid order payload.' });
   }
   if (order.forceWipe === true) {
+    const wipedAt = Date.now();
     db.orders = [];
+    db.wipedNonCatalogAt = wipedAt;
     await writeDB(db, { skipBooksCollection: true });
-    return res.status(200).json({ success: true, count: 0 });
+    return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
 
   const orders = Array.isArray(db.orders) ? db.orders : [];
@@ -998,6 +1010,7 @@ app.post('/api/orders', async (req, res) => {
   }
 
   db.orders = orders;
+  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(201).json({ success: true, order });
 });
@@ -1156,10 +1169,12 @@ app.post('/api/catalog', async (req, res) => {
       incoming.wishlists && typeof incoming.wishlists === 'object'
         ? incoming.wishlists
         : db.wishlists,
-    lastResetAt: Number(incoming.lastResetAt) || db.lastResetAt || 0
+    lastResetAt: Number(incoming.lastResetAt) || db.lastResetAt || 0,
+    wipedNonCatalogAt:
+      Number(incoming.wipedNonCatalogAt) || (isWipe ? Date.now() : db.wipedNonCatalogAt || 0)
   };
   await writeDB(merged, { skipBooksCollection: !Array.isArray(incoming.books) });
-  res.status(200).json({ success: true });
+  res.status(200).json({ success: true, wipedNonCatalogAt: merged.wipedNonCatalogAt });
 });
 
 app.get('/api/submissions', (req, res) => {
@@ -1171,14 +1186,19 @@ app.post('/api/submissions', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.submissions = req.body;
+    if (db.submissions.length > 0) db.wipedNonCatalogAt = 0;
   } else if (req.body && typeof req.body === 'object') {
     if (req.body.forceWipe === true) {
+      const wipedAt = Date.now();
       db.submissions = [];
-    } else {
-      db.submissions = Array.isArray(db.submissions)
-        ? [...db.submissions, req.body]
-        : [req.body];
+      db.wipedNonCatalogAt = wipedAt;
+      await writeDB(db, { skipBooksCollection: true });
+      return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
     }
+    db.submissions = Array.isArray(db.submissions)
+      ? [...db.submissions, req.body]
+      : [req.body];
+    db.wipedNonCatalogAt = 0;
   }
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({ success: true, count: db.submissions.length });
@@ -1194,18 +1214,22 @@ app.post('/api/notifications', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.notifications = req.body;
+    if (db.notifications.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.notifications.length });
   }
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
+    const wipedAt = Date.now();
     db.notifications = [];
+    db.wipedNonCatalogAt = wipedAt;
     await writeDB(db, { skipBooksCollection: true });
-    return res.status(200).json({ success: true, count: 0 });
+    return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
   const list = Array.isArray(db.notifications) ? db.notifications : [];
   list.push(payload);
   db.notifications = list;
+  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({
     success: true,
@@ -1224,14 +1248,17 @@ app.post('/api/incidents', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.incidents = req.body;
+    if (db.incidents.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.incidents.length });
   }
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
+    const wipedAt = Date.now();
     db.incidents = [];
+    db.wipedNonCatalogAt = wipedAt;
     await writeDB(db, { skipBooksCollection: true });
-    return res.status(200).json({ success: true, count: 0 });
+    return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
   const list = Array.isArray(db.incidents) ? db.incidents : [];
   const idx = payload.reportId
@@ -1243,6 +1270,7 @@ app.post('/api/incidents', async (req, res) => {
     list.unshift(payload);
   }
   db.incidents = list;
+  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({ success: true, count: db.incidents.length, incident: payload });
 });
@@ -1257,9 +1285,11 @@ app.post('/api/reviews', async (req, res) => {
   const db = readDB();
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
     if (req.body.forceWipe === true) {
+      const wipedAt = Date.now();
       db.reviews = {};
+      db.wipedNonCatalogAt = wipedAt;
       await writeDB(db, { skipBooksCollection: true });
-      return res.status(200).json({ success: true, wiped: true });
+      return res.status(200).json({ success: true, wiped: true, wipedNonCatalogAt: wipedAt });
     }
     if (
       req.body.reviews &&
@@ -1267,10 +1297,12 @@ app.post('/api/reviews', async (req, res) => {
       !Array.isArray(req.body.reviews)
     ) {
       db.reviews = mergeReviewsServerSafe(db.reviews, req.body.reviews);
+      if (Object.keys(db.reviews).length > 0) db.wipedNonCatalogAt = 0;
       await writeDB(db, { skipBooksCollection: true });
       return res.status(200).json({ success: true });
     }
     db.reviews = mergeReviewsServerSafe(db.reviews, req.body);
+    if (Object.keys(db.reviews).length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true });
   }
