@@ -371,6 +371,7 @@ async function initDatabase() {
           })
           .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
       } else if (legacyBooks.length > 0) {
+        // Automatic one-time migration from legacy single-document books array to per-book collection
         assembled.books = deduplicateBooksServer(legacyBooks);
         await syncBooksToMongoCollection(assembled.books);
         console.log(`Auto-migrated ${assembled.books.length} books to haraya_books collection.`);
@@ -630,6 +631,42 @@ function mergeOrdersServerSafe(existingOrders = [], incomingOrders = []) {
   (Array.isArray(existingOrders) ? existingOrders : []).forEach(upsert);
   (Array.isArray(incomingOrders) ? incomingOrders : []).forEach(upsert);
   return Array.from(map.values());
+}
+
+function mergeReviewsServerSafe(existingMap = {}, incomingMap = {}) {
+  const result = {};
+  const eObj = existingMap && typeof existingMap === 'object' && !Array.isArray(existingMap) ? existingMap : {};
+  const iObj = incomingMap && typeof incomingMap === 'object' && !Array.isArray(incomingMap) ? incomingMap : {};
+  const keys = new Set([...Object.keys(eObj), ...Object.keys(iObj)]);
+
+  keys.forEach((bookKey) => {
+    const byId = new Map();
+    const upsert = (rev) => {
+      if (!rev || typeof rev !== 'object') return;
+      const id = String(rev.id || '').trim();
+      if (!id) return;
+      const prev = byId.get(id);
+      if (!prev) {
+        byId.set(id, { ...rev });
+        return;
+      }
+      const prevTs = Number(prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0);
+      const nextTs = Number(rev.moderatedAt || rev.deletedAt || rev.updatedAt || rev.createdAt || 0);
+      const merged = nextTs >= prevTs ? { ...prev, ...rev } : { ...rev, ...prev };
+      if (prev.deletedByCustomer || rev.deletedByCustomer) {
+        merged.deletedByCustomer = true;
+        merged.hidden = true;
+      }
+      byId.set(id, merged);
+    };
+    (Array.isArray(eObj[bookKey]) ? eObj[bookKey] : []).forEach(upsert);
+    (Array.isArray(iObj[bookKey]) ? iObj[bookKey] : []).forEach(upsert);
+    result[bookKey] = Array.from(byId.values()).sort(
+      (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
+    );
+  });
+
+  return result;
 }
 
 // ================= FULL DATABASE ROUTE (CROSS-DEVICE SYNC & FORCE WIPE) =================
@@ -1086,7 +1123,9 @@ app.post('/api/catalog', async (req, res) => {
     incidents: Array.isArray(incoming.incidents) ? incoming.incidents : db.incidents,
     reviews:
       incoming.reviews && typeof incoming.reviews === 'object' && !Array.isArray(incoming.reviews)
-        ? incoming.reviews
+        ? isWipe && Object.keys(incoming.reviews).length === 0
+          ? {}
+          : mergeReviewsServerSafe(db.reviews, incoming.reviews)
         : db.reviews,
     notifications: Array.isArray(incoming.notifications) ? incoming.notifications : db.notifications,
     wishlists:
@@ -1203,11 +1242,11 @@ app.post('/api/reviews', async (req, res) => {
       return res.status(200).json({ success: true, wiped: true });
     }
     if (req.body.reviews && typeof req.body.reviews === 'object' && !Array.isArray(req.body.reviews)) {
-      db.reviews = req.body.reviews;
+      db.reviews = mergeReviewsServerSafe(db.reviews, req.body.reviews);
       await writeDB(db, { skipBooksCollection: true });
       return res.status(200).json({ success: true });
     }
-    db.reviews = req.body;
+    db.reviews = mergeReviewsServerSafe(db.reviews, req.body);
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true });
   }
