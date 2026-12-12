@@ -2,14 +2,11 @@
 // Central API Base URL + Real-Time Server Clock Sync + Cross-Device Data Helpers
 (function () {
   const RENDER_API_BASE = 'https://haraya-aklatan-collection-1.onrender.com';
+  // Use the live Render + MongoDB backend on ALL devices (including Main PC)
+  // Set localStorage.setItem('haraya_use_local_server', '1') only if you intentionally want localhost:3000
+  const useLocalOverride = localStorage.getItem('haraya_use_local_server') === '1';
   const host = window.location.hostname;
-  const isLocal =
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    window.location.protocol === 'file:' ||
-    /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
-
-  window.HARAYA_API_BASE = isLocal
+  window.HARAYA_API_BASE = useLocalOverride
     ? `http://${host || 'localhost'}:3000`
     : RENDER_API_BASE;
 })();
@@ -62,7 +59,9 @@ function normalizeBookAuthorsShared(book) {
 }
 
 function reindexBooksShared(booksArray) {
-  const list = Array.isArray(booksArray) ? booksArray.filter((b) => b && typeof b === 'object') : [];
+  const list = Array.isArray(booksArray)
+    ? booksArray.filter((b) => b && typeof b === 'object')
+    : [];
   const sorted = [...list].sort((a, b) => parseBookNumShared(a) - parseBookNumShared(b));
   return sorted.map((b, idx) => {
     const nextNum = idx + 1;
@@ -88,13 +87,11 @@ window.stripBookHeavyTextForCache = function (book) {
     Boolean(book.hasTxtContent) ||
     Boolean(book.bookFileName) ||
     Boolean(book.txtContent || book.fullText || book.manuscriptText);
-
   delete copy.chapters;
   delete copy.txtContent;
   delete copy.fullText;
   delete copy.manuscriptText;
   delete copy._id;
-
   copy.chapterCount = chapCount;
   copy.hasTxtContent = hasTxt;
   return copy;
@@ -198,7 +195,6 @@ function mergeTwoUsersSafe(a, b) {
 
   let primary = b;
   let secondary = a;
-
   if (!isNaN(msA) && !isNaN(msB)) {
     if (msA > msB) {
       primary = a;
@@ -292,7 +288,6 @@ function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
     const nextW = statusWeight(s.status);
     const prevTs = Number(prev.updatedAt || prev.reviewedAt || prev.submittedAt || 0);
     const nextTs = Number(s.updatedAt || s.reviewedAt || s.submittedAt || 0);
-
     let primary = prev;
     let secondary = s;
     if (nextW > prevW) {
@@ -302,7 +297,6 @@ function mergeSubmissionsFromServerAndLocal(localSubs, serverSubs) {
       primary = s;
       secondary = prev;
     }
-
     map.set(key, {
       ...cleanUserFieldsNonEmpty(secondary),
       ...cleanUserFieldsNonEmpty(primary),
@@ -335,7 +329,7 @@ function mergeOrdersFromServerAndLocal(localOrders, serverOrders) {
 function normalizeIncidentStatusShared(rawStatus) {
   const u = String(rawStatus || 'OPEN').trim().toUpperCase().replace(/\s+/g, '_');
   if (u === 'RESOLVED' || u === 'CLOSED' || u === 'DONE') return 'RESOLVED';
-  if (u === 'IN_REVIEW' || u === 'IN REVIEW' || u === 'REVIEW' || u === 'PENDING') return 'IN_REVIEW';
+  if (u === 'IN_REVIEW' || u === 'REVIEW' || u === 'PENDING') return 'IN_REVIEW';
   return 'OPEN';
 }
 
@@ -377,40 +371,74 @@ function mergeIncidentsFromServerAndLocal(localList, serverList) {
   return Array.from(map.values()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
 }
 
+function canonicalizeReviewBookKeyShared(rawKey) {
+  const str = String(rawKey || '').trim().toUpperCase();
+  if (!str) return 'BK-001';
+  const m = str.match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) return `BK-${String(n).padStart(3, '0')}`;
+  }
+  return str;
+}
+
 function mergeReviewsFromServerAndLocal(localMap, serverMap) {
   const result = {};
   const lObj =
     localMap && typeof localMap === 'object' && !Array.isArray(localMap) ? localMap : {};
   const sObj =
     serverMap && typeof serverMap === 'object' && !Array.isArray(serverMap) ? serverMap : {};
-  const allKeys = new Set([...Object.keys(lObj), ...Object.keys(sObj)]);
 
-  allKeys.forEach((bookKey) => {
-    const byId = new Map();
-    const upsertRev = (rev) => {
-      if (!rev || typeof rev !== 'object') return;
-      const id = String(rev.id || '').trim();
-      if (!id) return;
-      const prev = byId.get(id);
-      if (!prev) {
-        byId.set(id, { ...rev });
-        return;
-      }
-      const prevTs = Number(prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0);
-      const nextTs = Number(rev.moderatedAt || rev.deletedAt || rev.updatedAt || rev.createdAt || 0);
-      const merged = nextTs >= prevTs ? { ...prev, ...rev } : { ...rev, ...prev };
-      if (prev.deletedByCustomer || rev.deletedByCustomer) {
-        merged.deletedByCustomer = true;
-        merged.hidden = true;
-      }
-      byId.set(id, merged);
-    };
-    (Array.isArray(sObj[bookKey]) ? sObj[bookKey] : []).forEach(upsertRev);
-    (Array.isArray(lObj[bookKey]) ? lObj[bookKey] : []).forEach(upsertRev);
-    result[bookKey] = Array.from(byId.values()).sort(
-      (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
-    );
-  });
+  const byBook = new Map();
+
+  const ingest = (sourceMap) => {
+    Object.entries(sourceMap).forEach(([rawBookKey, list]) => {
+      if (!Array.isArray(list)) return;
+      const bookKey = canonicalizeReviewBookKeyShared(rawBookKey);
+      if (!byBook.has(bookKey)) byBook.set(bookKey, new Map());
+      const byId = byBook.get(bookKey);
+
+      list.forEach((rev, idx) => {
+        if (!rev || typeof rev !== 'object') return;
+        const id = String(rev.id || `${bookKey}-REV-${rev.createdAt || idx}`).trim();
+        const normalizedRev = { ...rev, id, bookId: rev.bookId || bookKey };
+        const prev = byId.get(id);
+        if (!prev) {
+          byId.set(id, normalizedRev);
+          return;
+        }
+        const prevTs = Number(
+          prev.moderatedAt || prev.deletedAt || prev.updatedAt || prev.createdAt || 0
+        );
+        const nextTs = Number(
+          normalizedRev.moderatedAt ||
+            normalizedRev.deletedAt ||
+            normalizedRev.updatedAt ||
+            normalizedRev.createdAt ||
+            0
+        );
+        const merged =
+          nextTs >= prevTs ? { ...prev, ...normalizedRev } : { ...normalizedRev, ...prev };
+        if (prev.deletedByCustomer || normalizedRev.deletedByCustomer) {
+          merged.deletedByCustomer = true;
+          merged.hidden = true;
+        }
+        byId.set(id, merged);
+      });
+    });
+  };
+
+  ingest(sObj);
+  ingest(lObj);
+
+  Array.from(byBook.keys())
+    .sort()
+    .forEach((bookKey) => {
+      result[bookKey] = Array.from(byBook.get(bookKey).values()).sort(
+        (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
+      );
+    });
+
   return result;
 }
 
@@ -419,11 +447,9 @@ function writeLightweightCatalogCache(booksArray) {
   const continuous = reindexBooksShared(booksArray);
   const lightList = continuous.map(window.stripBookHeavyTextForCache);
   window._HARAYA_MEMORY_CATALOG = lightList;
-
   try {
     localStorage.removeItem('haraya_books');
   } catch (e) {}
-
   safeSetLocalJSON('haraya_catalog_data', lightList);
   return lightList;
 }
@@ -434,7 +460,8 @@ window.getCatalog = function () {
   }
   try {
     const raw =
-      localStorage.getItem('haraya_catalog_data') ?? localStorage.getItem('haraya_books');
+      localStorage.getItem('haraya_catalog_data') ??
+      localStorage.getItem('haraya_books');
     if (raw !== null) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
@@ -450,7 +477,6 @@ window.getCatalog = function () {
 window.saveCatalog = async function (booksArray) {
   const list = reindexBooksShared(Array.isArray(booksArray) ? booksArray : []);
   writeLightweightCatalogCache(list);
-
   let serverOk = false;
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/books`, {
@@ -470,7 +496,10 @@ window.saveSingleBookToServer = async function (bookObj) {
   if (!bookObj || typeof bookObj !== 'object') {
     return { ok: false, error: 'Invalid book payload.' };
   }
-  const normalizedBook = { ...bookObj, ...normalizeBookAuthorsShared(bookObj) };
+  const normalizedBook = {
+    ...bookObj,
+    ...normalizeBookAuthorsShared(bookObj)
+  };
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/books/upsert`, {
       method: 'POST',
@@ -481,7 +510,11 @@ window.saveSingleBookToServer = async function (bookObj) {
     if (!res.ok) {
       return { ok: false, error: data.error || `Server returned HTTP ${res.status}` };
     }
-    if (normalizedBook.bookId && Array.isArray(normalizedBook.chapters) && normalizedBook.chapters.length > 0) {
+    if (
+      normalizedBook.bookId &&
+      Array.isArray(normalizedBook.chapters) &&
+      normalizedBook.chapters.length > 0
+    ) {
       window._HARAYA_CHAPTERS_CACHE.set(String(normalizedBook.bookId).toUpperCase(), {
         bookId: String(normalizedBook.bookId).toUpperCase(),
         title: normalizedBook.title || '',
@@ -503,11 +536,9 @@ window.saveSingleBookToServer = async function (bookObj) {
 window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
   const cleanKey = String(bookKey || '').trim().toUpperCase();
   if (!cleanKey) return null;
-
   if (!forceRefresh && window._HARAYA_CHAPTERS_CACHE.has(cleanKey)) {
     return window._HARAYA_CHAPTERS_CACHE.get(cleanKey);
   }
-
   try {
     const res = await fetch(
       `${window.HARAYA_API_BASE}/api/books/${encodeURIComponent(cleanKey)}/chapters?_=${Date.now()}`,
@@ -550,7 +581,8 @@ window.saveCategories = async function (categoriesArray) {
 window.getAuthors = function () {
   try {
     const raw =
-      localStorage.getItem('haraya_authors_data') || localStorage.getItem('haraya_authors');
+      localStorage.getItem('haraya_authors_data') ||
+      localStorage.getItem('haraya_authors');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -601,7 +633,8 @@ window.saveRegisteredUsers = async function (usersArray) {
 window.getOrders = function () {
   try {
     const raw =
-      localStorage.getItem('haraya_orders_data') || localStorage.getItem('haraya_orders');
+      localStorage.getItem('haraya_orders_data') ||
+      localStorage.getItem('haraya_orders');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -669,7 +702,6 @@ window.recordPermanentTransaction = function (receiptData) {
       existing.unshift(record);
     }
   });
-
   safeSetLocalJSON(key, existing);
 };
 
@@ -849,7 +881,6 @@ window.parseHarayaTxtChapters = function (rawText, fallbackTitle) {
     current.body = current.body.trim();
     chapters.push(current);
   }
-
   if (!chapters.length && cleanText) {
     chapters.push({
       index: 1,
@@ -913,13 +944,11 @@ window.resolveOrderTimestamps = function (order) {
     const parsedStart = new Date(order.date || order.startDateISO || order.createdAt).getTime();
     if (!isNaN(parsedStart)) startAt = parsedStart;
   }
-
   let expiresAt = typeof order.expiresAt === 'number' ? order.expiresAt : NaN;
   if (isNaN(expiresAt) && typeof order.expiresAt === 'string' && order.expiresAt.trim()) {
     const parsedExp = new Date(order.expiresAt).getTime();
     if (!isNaN(parsedExp)) expiresAt = parsedExp;
   }
-
   if (isNaN(expiresAt) && (order.dueDate || order.dueDateISO)) {
     const rawDue = String(order.dueDate || order.dueDateISO).trim();
     const isoOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDue);
@@ -938,7 +967,6 @@ window.resolveOrderTimestamps = function (order) {
       if (!isNaN(parsedDue)) expiresAt = parsedDue;
     }
   }
-
   if (isNaN(expiresAt) && !isNaN(startAt)) {
     expiresAt = window.computeRentalExpiresAt(startAt, order.duration || order.days || 7);
   }
@@ -1021,7 +1049,6 @@ window.processExpiredPendingDeletions = async function () {
 function clearDeviceHarayaStorage() {
   window._HARAYA_MEMORY_CATALOG = [];
   window._HARAYA_CHAPTERS_CACHE.clear();
-
   const exactKeys = [
     'haraya_catalog_data',
     'haraya_books',
@@ -1067,7 +1094,6 @@ window.resetAllSystemRecords = async function () {
     localStorage.setItem('haraya_seen_server_reset_at', String(nowTs));
     sessionStorage.setItem('haraya_just_reset_at', String(nowTs));
   } catch (e) {}
-
   try {
     const res = await fetch(`${window.HARAYA_API_BASE}/api/reset-all`, {
       method: 'POST',
@@ -1081,14 +1107,13 @@ window.resetAllSystemRecords = async function () {
       } catch (e) {}
     }
   } catch (e) {}
-
   clearDeviceHarayaStorage();
   try {
-    const latestReset = localStorage.getItem('haraya_seen_server_reset_at') || String(nowTs);
+    const latestReset =
+      localStorage.getItem('haraya_seen_server_reset_at') || String(nowTs);
     sessionStorage.setItem('haraya_just_reset_at', String(Date.now()));
     localStorage.setItem('haraya_seen_server_reset_at', latestReset);
   } catch (e) {}
-
   window.dispatchEvent(new CustomEvent('harayaDataSynced'));
   return { success: true };
 };
@@ -1100,7 +1125,6 @@ window.syncDatabaseFromServer = async function () {
     if (justResetAt > 0 && Date.now() - justResetAt < 4000) {
       return;
     }
-
     const t0 = Date.now();
     const res = await fetch(`${window.HARAYA_API_BASE}/api/database?_=${t0}`, {
       cache: 'no-store'
@@ -1130,12 +1154,19 @@ window.syncDatabaseFromServer = async function () {
       safeSetLocalJSON('haraya_user_profiles', serverUsers);
     }
 
-    // 2. Sync Orders (isolated — never blocked by books!)
+    // 2. Sync Orders (isolated - pushes local-only orders back to server)
     if (Array.isArray(db.orders)) {
       const localOrders = readLocalJSONArray('haraya_orders_data');
       const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
       safeSetLocalJSON('haraya_orders_data', mergedOrders);
       safeSetLocalJSON('haraya_orders', mergedOrders);
+      if (mergedOrders.length > db.orders.length) {
+        fetch(`${window.HARAYA_API_BASE}/api/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mergedOrders)
+        }).catch(() => {});
+      }
     }
 
     // 3. Sync Categories & Authors (isolated)
