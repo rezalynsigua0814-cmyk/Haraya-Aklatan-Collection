@@ -443,6 +443,11 @@ function filterNonEmptyFields(obj) {
 
 function persistPermanentUserRecord(record) {
   if (!record) return;
+  try {
+    localStorage.removeItem('haraya_wiped_non_catalog_at');
+    localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
+  } catch (e) {}
+
   const safeRecord = stripSensitiveCredentials(record);
   const rawDob = extractCustomerDob(safeRecord);
   if (rawDob) {
@@ -686,6 +691,13 @@ window.resolveCustomerActivationStatus = function (c) {
 };
 
 window.getAllRegisteredCustomers = function () {
+  const wipedAt = Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0);
+  const permanentOnly =
+    localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1';
+  if (permanentOnly || wipedAt > 0) {
+    return [];
+  }
+
   const storeUsers = typeof getRegisteredUsers === 'function' ? getRegisteredUsers() : [];
   let localReg = [];
   let localProf = [];
