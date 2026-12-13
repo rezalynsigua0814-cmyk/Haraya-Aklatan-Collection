@@ -679,6 +679,22 @@ window.saveRegisteredUsers = async function (usersArray) {
 };
 
 // ================= ORDERS & TRANSACTIONS HELPERS =================
+window.generateHarayaOrderId = function (customerId, bookId, offset = 0) {
+  const custLast3 = String(customerId || '').replace(/\D/g, '').slice(-3).padStart(3, '0');
+  const book3 = String(bookId || '').replace(/\D/g, '').slice(-3).padStart(3, '0');
+  const existing = typeof window.getOrders === 'function' ? window.getOrders() : [];
+  let maxSeq = existing.length;
+  existing.forEach((o) => {
+    const m = String((o && o.orderId) || '').match(/^ODR-\d{6}(\d+)$/i);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxSeq) maxSeq = n;
+    }
+  });
+  const nextSeq = String(maxSeq + 1 + offset).padStart(3, '0');
+  return `ODR-${custLast3}${book3}${nextSeq}`;
+};
+
 window.getOrders = function () {
   if (
     localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
