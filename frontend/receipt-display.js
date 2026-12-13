@@ -221,6 +221,27 @@ function notifyBookOwnerAboutRental(item, renterInfo, nowMs) {
             localStorage.setItem(notifKey, JSON.stringify(list));
         } catch (e) {}
     });
+
+    const serverNotif = {
+        id: `NTF-${nowMs}-${Math.floor(Math.random() * 1000)}`,
+        eventId: evtId,
+        type: 'owner_rental',
+        title: title,
+        message: message,
+        createdAt: nowMs,
+        timestamp: nowMs,
+        read: false,
+        recipientUsername: cleanOwner
+    };
+    if (typeof window.pushServerNotification === 'function') {
+        Promise.resolve(window.pushServerNotification(serverNotif)).catch(() => {});
+    } else if (window.HARAYA_API_BASE) {
+        fetch(`${window.HARAYA_API_BASE}/api/notifications`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(serverNotif)
+        }).catch(() => {});
+    }
 }
 
 function createOrderItemPayload(book, chosenTier, tierIndex = 0, referenceDate = new Date()) {
@@ -368,6 +389,21 @@ window.deleteInModalWishlistSelected = function () {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(userLib));
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(userLib));
     } catch (e) {}
+
+    const cid = String(
+        sessionStorage.getItem('loggedInCustomerId') ||
+        sessionStorage.getItem('loggedInUser') ||
+        ''
+    ).trim().toUpperCase();
+    if (cid && window.HARAYA_API_BASE) {
+        Array.from(modalWishlistSelectedIds).forEach((removedId) => {
+            fetch(`${window.HARAYA_API_BASE}/api/wishlist/toggle`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customerId: cid, bookId: String(removedId) })
+            }).catch(() => {});
+        });
+    }
 
     modalWishlistSelectedIds.clear();
     renderInModalWishlistPickerDOM();
