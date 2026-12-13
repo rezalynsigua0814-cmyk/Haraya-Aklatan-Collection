@@ -490,6 +490,7 @@ function getCurrentUserRecord() {
     accountTypeLabel: getProfileAccountTypeLabel(accountChoice, ageGroup, idType, verifiedAge),
     idType: idType,
     guardian: extractProfileGuardianInfo(found),
+    guardianPin: (found && found.guardianPin) || '',
     signupDate: rawSignupDate,
     signupReadable: formatProfileSignupDateTime(rawSignupDate),
     photo: photo
@@ -741,7 +742,7 @@ window.renderProfilePortal = function () {
     String(user.accountTypeLabel || '').toLowerCase().includes('guardian');
 
   const pinKey = `haraya_guardian_pin_${user.username}`;
-  const savedPin = localStorage.getItem(pinKey) || '';
+  const savedPin = user.guardianPin || localStorage.getItem(pinKey) || '';
   const matureUnlocked =
     sessionStorage.getItem(`haraya_guardian_unlocked_${user.username}`) === 'true' ||
     sessionStorage.getItem(`haraya_guardian_unlocked_${rawLoggedIn}`) === 'true';
@@ -923,8 +924,11 @@ window.handleProfilePhotoUpload = async function (event) {
   } catch (err) {}
 };
 
-window.saveGuardianPin = function () {
-  const username = (sessionStorage.getItem('loggedInUser') || '').replace(/^@/, '').trim();
+window.saveGuardianPin = async function () {
+  const rawUser = (sessionStorage.getItem('loggedInUser') || '').trim();
+  const username = rawUser.replace(/^@/, '').trim();
+  const customerId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
+  const normUser = username.replace(/_/g, ' ').toLowerCase();
   const pinInput = document.getElementById('new-guardian-pin');
   const msgEl = document.getElementById('guardian-pin-msg');
   const pin = pinInput ? pinInput.value.trim() : '';
@@ -935,7 +939,39 @@ window.saveGuardianPin = function () {
     return;
   }
 
-  localStorage.setItem(`haraya_guardian_pin_${username}`, pin);
+  try {
+    localStorage.setItem(`haraya_guardian_pin_${username}`, pin);
+    if (rawUser) localStorage.setItem(`haraya_guardian_pin_${rawUser}`, pin);
+  } catch (e) {}
+
+  ['haraya_registered_users', 'haraya_user_profiles'].forEach((key) => {
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!Array.isArray(list)) return;
+      let changed = false;
+      list.forEach((u) => {
+        if (!u) return;
+        const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
+        const uClean = String(u.username || '').replace(/^@+/, '').replace(/_/g, ' ').trim().toLowerCase();
+        if ((customerId && uId === customerId) || (normUser && uClean === normUser)) {
+          u.guardianPin = pin;
+          changed = true;
+        }
+      });
+      if (changed) localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {}
+  });
+
+  if (window.HARAYA_API_BASE) {
+    try {
+      await fetch(`${window.HARAYA_API_BASE}/api/users`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId, username, guardianPin: pin })
+      });
+    } catch (e) {}
+  }
+
   renderProfilePortal();
 };
 
@@ -943,7 +979,8 @@ window.toggleGuardianMatureAccess = function () {
   const rawUser = (sessionStorage.getItem('loggedInUser') || '').trim();
   const username = rawUser.replace(/^@/, '');
   const entered = (document.getElementById('verify-guardian-pin')?.value || '').trim();
-  const saved = localStorage.getItem(`haraya_guardian_pin_${username}`);
+  const userRec = getCurrentUserRecord();
+  const saved = (userRec && userRec.guardianPin) || localStorage.getItem(`haraya_guardian_pin_${username}`);
   const msgEl = document.getElementById('guardian-pin-msg');
 
   if (entered !== saved) {
