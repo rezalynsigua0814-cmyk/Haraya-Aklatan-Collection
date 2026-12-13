@@ -611,6 +611,36 @@ window.saveAuthors = async function (authorsArray) {
   } catch (e) {}
 };
 
+window.saveAuthorProfiles = async function (profilesMap) {
+  const clean =
+    profilesMap && typeof profilesMap === 'object' && !Array.isArray(profilesMap)
+      ? profilesMap
+      : {};
+  safeSetLocalJSON('haraya_author_profiles_v1', clean);
+  try {
+    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorProfiles: clean })
+    });
+  } catch (e) {}
+};
+
+window.savePayoutBatches = async function (batchesMap) {
+  const clean =
+    batchesMap && typeof batchesMap === 'object' && !Array.isArray(batchesMap)
+      ? batchesMap
+      : {};
+  safeSetLocalJSON('haraya_uploader_payout_batches_v1', clean);
+  try {
+    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payoutBatches: clean })
+    });
+  } catch (e) {}
+};
+
 // ================= USERS HELPERS =================
 window.getRegisteredUsers = function () {
   if (
@@ -1140,7 +1170,8 @@ function clearNonCatalogLocalKeys() {
     'haraya_notifications',
     'haraya_wishlists',
     'haraya_user_library_v1',
-    'haraya_categories'
+    'haraya_categories',
+    'haraya_uploader_payout_batches_v1'
   ];
   nonCatalogExact.forEach((k) => {
     try {
@@ -1234,6 +1265,8 @@ function clearDeviceHarayaStorage() {
     'haraya_categories',
     'haraya_authors_data',
     'haraya_authors',
+    'haraya_author_profiles_v1',
+    'haraya_uploader_payout_batches_v1',
     'haraya_registered_users',
     'haraya_user_profiles',
     'haraya_deleted_accounts',
@@ -1414,6 +1447,27 @@ window.syncDatabaseFromServer = async function () {
     if (Array.isArray(db.authors)) {
       safeSetLocalJSON('haraya_authors', db.authors);
       safeSetLocalJSON('haraya_authors_data', db.authors);
+    }
+    if (
+      db.authorProfiles &&
+      typeof db.authorProfiles === 'object' &&
+      !Array.isArray(db.authorProfiles)
+    ) {
+      safeSetLocalJSON('haraya_author_profiles_v1', db.authorProfiles);
+    }
+    if (
+      db.payoutBatches &&
+      typeof db.payoutBatches === 'object' &&
+      !Array.isArray(db.payoutBatches)
+    ) {
+      if (
+        !keepNonCatalogEmpty ||
+        (!permanentBooksAuthorsOnly && Object.keys(db.payoutBatches).length > 0)
+      ) {
+        safeSetLocalJSON('haraya_uploader_payout_batches_v1', db.payoutBatches);
+      } else {
+        localStorage.removeItem('haraya_uploader_payout_batches_v1');
+      }
     }
     if (!permanentBooksAuthorsOnly && Array.isArray(db.categories)) {
       safeSetLocalJSON('haraya_categories', db.categories);
