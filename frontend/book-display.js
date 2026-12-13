@@ -2079,6 +2079,20 @@ var selectedTierIndex = 0;
       }
     }
     saveUserLibraryState();
+
+    const cid = String(
+      sessionStorage.getItem('loggedInCustomerId') ||
+      sessionStorage.getItem('loggedInUser') ||
+      ''
+    ).trim().toUpperCase();
+    if (cid && window.HARAYA_API_BASE) {
+      fetch(`${window.HARAYA_API_BASE}/api/wishlist/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId: cid, bookId: String(bookKey) })
+      }).catch(() => {});
+    }
+
     window.renderBookModalContent();
     const fb = document.getElementById('book-action-feedback');
     if (fb) {
