@@ -104,9 +104,13 @@ function getAuthorProfilesMap() {
 }
 
 function saveAuthorProfilesMap(mapObj) {
+  const clean = mapObj || {};
   try {
-    localStorage.setItem('haraya_author_profiles_v1', JSON.stringify(mapObj || {}));
+    localStorage.setItem('haraya_author_profiles_v1', JSON.stringify(clean));
   } catch (e) {}
+  if (typeof window.saveAuthorProfiles === 'function') {
+    Promise.resolve(window.saveAuthorProfiles(clean)).catch(() => {});
+  }
 }
 
 function getBooksForAuthorName(authorName) {
