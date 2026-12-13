@@ -1447,16 +1447,11 @@ window.syncDatabaseFromServer = async function () {
     // 2. Orders
     if (Array.isArray(db.orders)) {
       if (!keepNonCatalogEmpty || (!permanentBooksAuthorsOnly && db.orders.length > 0)) {
-        const localOrders = keepNonCatalogEmpty ? [] : readLocalJSONArray('haraya_orders_data');
-        const mergedOrders = mergeOrdersFromServerAndLocal(localOrders, db.orders);
-        if (mergedOrders.length > 0) {
+        if (db.orders.length > 0) {
           clearLocalWipeFlags();
         }
-        safeSetLocalJSON('haraya_orders_data', mergedOrders);
-        safeSetLocalJSON('haraya_orders', mergedOrders);
-        if (!keepNonCatalogEmpty && mergedOrders.length > db.orders.length) {
-          await safeBackgroundPost('/api/orders', mergedOrders);
-        }
+        safeSetLocalJSON('haraya_orders_data', db.orders);
+        safeSetLocalJSON('haraya_orders', db.orders);
       } else {
         localStorage.removeItem('haraya_orders_data');
         localStorage.removeItem('haraya_orders');
