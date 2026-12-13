@@ -143,6 +143,12 @@
 
   function readLocalDirectLog() {
     try {
+      if (
+        localStorage.getItem('haraya_permanent_wipe_books_authors_only') === '1' ||
+        Number(localStorage.getItem('haraya_wiped_non_catalog_at') || 0) > 0
+      ) {
+        return [];
+      }
       const raw = localStorage.getItem(DIRECT_LOG_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
@@ -240,9 +246,8 @@
       const normalized = list.map(normalizeServerDirectEntry).filter(Boolean);
       serverDirectEntries = normalized;
 
-      const merged = loadDirectLog();
       try {
-        localStorage.setItem(DIRECT_LOG_STORAGE_KEY, JSON.stringify(merged));
+        localStorage.setItem(DIRECT_LOG_STORAGE_KEY, JSON.stringify(normalized));
       } catch (e) {}
 
       const view = document.getElementById('dev-main-view');
