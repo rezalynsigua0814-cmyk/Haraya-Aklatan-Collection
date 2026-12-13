@@ -1167,6 +1167,7 @@ function clearNonCatalogLocalKeys() {
     'haraya_book_reviews_v1',
     'haraya_reviews',
     'haraya_direct_notifications_v1',
+    'haraya_sent_direct_notifications_v1',
     'haraya_notifications',
     'haraya_wishlists',
     'haraya_user_library_v1',
@@ -1272,6 +1273,9 @@ function clearDeviceHarayaStorage() {
     'haraya_deleted_accounts',
     'haraya_incident_reports_v1',
     'haraya_book_reviews_v1',
+    'haraya_direct_notifications_v1',
+    'haraya_sent_direct_notifications_v1',
+    'haraya_notifications',
     'haraya_user_library_v1'
   ];
   exactKeys.forEach((k) => {
@@ -1547,6 +1551,7 @@ window.syncDatabaseFromServer = async function () {
         safeSetLocalJSON('haraya_notifications', db.notifications);
       } else {
         localStorage.removeItem('haraya_direct_notifications_v1');
+        localStorage.removeItem('haraya_sent_direct_notifications_v1');
         localStorage.removeItem('haraya_notifications');
       }
     }
