@@ -434,14 +434,23 @@ function getPayoutBatchesMap() {
 }
 
 function savePayoutBatchesMap(mapObj) {
-  if (mapObj && Object.keys(mapObj).length > 0) {
+  const clean = mapObj && typeof mapObj === 'object' ? mapObj : {};
+  if (Object.keys(clean).length > 0) {
     try {
       localStorage.removeItem('haraya_wiped_non_catalog_at');
       localStorage.removeItem('haraya_permanent_wipe_books_authors_only');
     } catch (e) {}
   }
-  if (!window.DEV_COMMON || typeof window.DEV_COMMON.writeJSON !== 'function') return;
-  window.DEV_COMMON.writeJSON(window.DEV_COMMON.PAYOUT_BATCHES_KEY, mapObj);
+  if (window.DEV_COMMON && typeof window.DEV_COMMON.writeJSON === 'function') {
+    window.DEV_COMMON.writeJSON(window.DEV_COMMON.PAYOUT_BATCHES_KEY, clean);
+  } else {
+    try {
+      localStorage.setItem('haraya_uploader_payout_batches_v1', JSON.stringify(clean));
+    } catch (e) {}
+  }
+  if (typeof window.savePayoutBatches === 'function') {
+    Promise.resolve(window.savePayoutBatches(clean)).catch(() => {});
+  }
 }
 
 function persistOrdersStoreNonBlocking(ordersArray) {
