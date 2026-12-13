@@ -1581,15 +1581,19 @@ window.syncDatabaseFromServer = async function () {
   } catch (e) {}
 };
 
+let _lastHarayaSyncMs = 0;
+function throttledSync(minGapMs = 120000) {
+  const now = Date.now();
+  if (now - _lastHarayaSyncMs < minGapMs) return;
+  _lastHarayaSyncMs = now;
+  window.syncDatabaseFromServer();
+}
+
 window.syncServerTime();
-window.syncDatabaseFromServer();
+throttledSync(0);
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    window.syncDatabaseFromServer();
+    throttledSync(120000);
   }
 });
-setInterval(() => {
-  if (document.visibilityState === 'visible') {
-    window.syncDatabaseFromServer();
-  }
-}, 15000);
