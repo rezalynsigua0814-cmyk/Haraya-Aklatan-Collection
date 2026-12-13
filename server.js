@@ -18,6 +18,8 @@ const DEFAULT_DB = {
   submissions: [],
   categories: [],
   authors: [],
+  authorProfiles: {},
+  payoutBatches: {},
   incidents: [],
   reviews: {},
   notifications: [],
@@ -234,6 +236,18 @@ function normalizeDbShape(parsed) {
     submissions: Array.isArray(safeObj.submissions) ? safeObj.submissions : [],
     categories: Array.isArray(safeObj.categories) ? safeObj.categories : [],
     authors: Array.isArray(safeObj.authors) ? safeObj.authors : [],
+    authorProfiles:
+      safeObj.authorProfiles &&
+      typeof safeObj.authorProfiles === 'object' &&
+      !Array.isArray(safeObj.authorProfiles)
+        ? safeObj.authorProfiles
+        : {},
+    payoutBatches:
+      safeObj.payoutBatches &&
+      typeof safeObj.payoutBatches === 'object' &&
+      !Array.isArray(safeObj.payoutBatches)
+        ? safeObj.payoutBatches
+        : {},
     incidents: Array.isArray(safeObj.incidents) ? safeObj.incidents : [],
     reviews:
       safeObj.reviews && typeof safeObj.reviews === 'object' && !Array.isArray(safeObj.reviews)
@@ -722,6 +736,7 @@ app.post('/api/wipe-non-catalog', async (req, res) => {
   db.reviews = {};
   db.notifications = [];
   db.wishlists = {};
+  db.payoutBatches = {};
   db.wipedNonCatalogAt = wipedNonCatalogAt;
   paymentSessions.clear();
   const ok = await writeDB(db, { skipBooksCollection: true });
@@ -745,6 +760,8 @@ app.post('/api/reset-all', async (req, res) => {
     submissions: [],
     categories: [],
     authors: [],
+    authorProfiles: {},
+    payoutBatches: {},
     incidents: [],
     reviews: {},
     notifications: [],
@@ -1175,6 +1192,20 @@ app.post('/api/catalog', async (req, res) => {
     submissions: Array.isArray(incoming.submissions) ? incoming.submissions : db.submissions,
     categories: Array.isArray(incoming.categories) ? incoming.categories : db.categories,
     authors: Array.isArray(incoming.authors) ? incoming.authors : db.authors,
+    authorProfiles:
+      incoming.authorProfiles &&
+      typeof incoming.authorProfiles === 'object' &&
+      !Array.isArray(incoming.authorProfiles)
+        ? { ...(db.authorProfiles || {}), ...incoming.authorProfiles }
+        : db.authorProfiles,
+    payoutBatches:
+      incoming.payoutBatches &&
+      typeof incoming.payoutBatches === 'object' &&
+      !Array.isArray(incoming.payoutBatches)
+        ? isWipe && Object.keys(incoming.payoutBatches).length === 0
+          ? {}
+          : { ...(db.payoutBatches || {}), ...incoming.payoutBatches }
+        : db.payoutBatches,
     incidents: Array.isArray(incoming.incidents) ? incoming.incidents : db.incidents,
     reviews:
       incoming.reviews && typeof incoming.reviews === 'object' && !Array.isArray(incoming.reviews)
