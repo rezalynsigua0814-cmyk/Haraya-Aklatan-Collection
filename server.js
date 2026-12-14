@@ -67,6 +67,7 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 
 // Serve the website files directly from Express (so frontend + API share the same origin)
 app.use(express.static(__dirname));
+
 app.get('/', (req, res) => {
   res.redirect('/main/index.html');
 });
@@ -120,11 +121,23 @@ function normalizeBookIdServer(book, fallbackIdx = 0) {
   };
 }
 
+function canonicalizeOrderBookIdServer(rawBookId) {
+  const str = String(rawBookId || '').trim().toUpperCase();
+  if (!str) return '';
+  const m = str.match(/(\d+)/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n) && n > 0) return `BK-${String(n).padStart(3, '0')}`;
+  }
+  return str;
+}
+
 function normalizeAuthorsServer(book) {
   if (!book || typeof book !== 'object') return { author: '', authors: [] };
   const rawList = Array.isArray(book.authors)
     ? book.authors
     : String(book.author || '').split(/\s*,\s*|\s*&\s*|\s+and\s+/i);
+
   const seen = new Set();
   const unique = [];
   rawList.forEach((a) => {
@@ -136,6 +149,7 @@ function normalizeAuthorsServer(book) {
       unique.push(clean);
     }
   });
+
   return {
     author: unique.length > 0 ? unique.join(', ') : String(book.author || '').trim(),
     authors: unique
@@ -164,6 +178,7 @@ function compactBookForStorage(book, prevBook = null, fallbackIdx = 0) {
       merged.chapterCount = Number(merged.chapterCount) || 0;
     }
   }
+
   delete merged._id;
   return merged;
 }
@@ -179,11 +194,13 @@ function stripBookHeavyText(book) {
     Boolean(book.hasTxtContent) ||
     Boolean(book.bookFileName) ||
     Boolean(book.txtContent || book.fullText || book.manuscriptText);
+
   delete copy.chapters;
   delete copy.txtContent;
   delete copy.fullText;
   delete copy.manuscriptText;
   delete copy._id;
+
   copy.chapterCount = chapCount;
   copy.hasTxtContent = hasTxt;
   return copy;
@@ -208,6 +225,7 @@ function deduplicateBooksServer(booksList, existingBooks = []) {
     const incomingHasText =
       (Array.isArray(b.chapters) && b.chapters.length > 0) ||
       Boolean(b.txtContent || b.fullText || b.manuscriptText);
+
     const compacted = compactBookForStorage({ ...b, id: nextNum, bookId: nextBookId }, prev, idx);
     if (!incomingHasText && prev) {
       if (Array.isArray(prev.chapters) && prev.chapters.length > 0) {
@@ -225,8 +243,7 @@ function deduplicateBooksServer(booksList, existingBooks = []) {
 
 // ================= DATABASE HELPERS =================
 function normalizeDbShape(parsed) {
-  const safeObj =
-    parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  const safeObj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   return {
     ...DEFAULT_DB,
     ...safeObj,
@@ -274,7 +291,7 @@ function readLocalFileDB() {
     }
     return normalizeDbShape(JSON.parse(raw));
   } catch (err) {
-    console.error('Error reading local database.json', err.message);
+    console.error('Error reading local database.json:', err.message);
     return normalizeDbShape(DEFAULT_DB);
   }
 }
@@ -288,7 +305,7 @@ function writeLocalFileDB(normalized) {
     fs.renameSync(tempFile, DB_FILE);
     return true;
   } catch (err) {
-    console.error('Error writing local database.json', err.message);
+    console.error('Error writing local database.json:', err.message);
     return false;
   }
 }
@@ -298,6 +315,7 @@ async function syncBooksToMongoCollection(booksArray) {
   try {
     const cleanBooks = Array.isArray(booksArray) ? booksArray : [];
     const currentIds = cleanBooks.map((b) => b.bookId);
+
     if (cleanBooks.length > 0) {
       const ops = cleanBooks.map((b) => ({
         replaceOne: {
@@ -308,6 +326,7 @@ async function syncBooksToMongoCollection(booksArray) {
       }));
       await mongoBooksCollection.bulkWrite(ops, { ordered: false });
     }
+
     if (currentIds.length === 0) {
       await mongoBooksCollection.deleteMany({});
     } else {
@@ -324,7 +343,7 @@ async function initDatabase() {
   const localSeed = readLocalFileDB();
   if (!MONGODB_URI) {
     dbCache = localSeed;
-    console.log('MONGODB_URI not set - using local file storage:', DB_FILE);
+    console.log('MONGODB_URI not set — using local file storage:', DB_FILE);
     return;
   }
 
@@ -374,6 +393,8 @@ async function initDatabase() {
       }
 
       dbCache = normalizeDbShape(assembled);
+      dbCache.orders = mergeOrdersServerSafe(dbCache.orders, []);
+      dbCache.users = mergeUsersListSafe(dbCache.users, []);
       console.log(
         `Connected to MongoDB Atlas (${dbCache.books.length} books, ${dbCache.orders.length} orders, ${dbCache.users.length} users).`
       );
@@ -414,6 +435,7 @@ async function writeDB(data, options = {}) {
       ok = false;
     }
   }
+
   if (mongoBooksCollection && !options.skipBooksCollection) {
     const booksOk = await syncBooksToMongoCollection(normalized.books);
     if (!booksOk) ok = false;
@@ -479,6 +501,7 @@ function mergeUserFieldsSafe(existingUser = {}, incomingUser = {}) {
   const cleanExisting = Object.fromEntries(
     Object.entries(existingUser || {}).filter(([k]) => k !== '_recordKey')
   );
+
   const merged = {
     ...cleanExisting,
     ...cleanIncoming
@@ -545,8 +568,7 @@ function getManilaYearMonth(dateObj = new Date()) {
   }).formatToParts(dateObj);
   const year = parts.find((p) => p.type === 'year')?.value || String(dateObj.getFullYear());
   const month =
-    parts.find((p) => p.type === 'month')?.value ||
-    String(dateObj.getMonth() + 1).padStart(2, '0');
+    parts.find((p) => p.type === 'month')?.value || String(dateObj.getMonth() + 1).padStart(2, '0');
   return `${year}${month}`;
 }
 
@@ -593,10 +615,17 @@ function findUserIndex(users, { customerId, previousUsername, username, normUser
 function mergeUsersListSafe(existingUsers = [], incomingUsers = []) {
   const existing = Array.isArray(existingUsers) ? existingUsers : [];
   const incoming = Array.isArray(incomingUsers) ? incomingUsers : [];
-  const result = existing.map((u, i) => {
-    if (!u || typeof u !== 'object') return u;
+  const result = [];
+
+  existing.forEach((u, i) => {
+    if (!u || typeof u !== 'object') return;
     const cid = ensureCustomerId(u, i);
-    return { ...u, customerId: cid, userId: cid };
+    const matchIdx = findUserIndex(result, { customerId: cid, username: u.username });
+    if (matchIdx > -1) {
+      result[matchIdx] = { ...mergeUserFieldsSafe(result[matchIdx], u), customerId: cid, userId: cid };
+    } else {
+      result.push({ ...u, customerId: cid, userId: cid });
+    }
   });
 
   incoming.forEach((u, i) => {
@@ -623,12 +652,19 @@ function mergeOrdersServerSafe(existingOrders = [], incomingOrders = []) {
   const map = new Map();
   const upsert = (o, idx) => {
     if (!o || typeof o !== 'object') return;
-    const oid = String(o.orderId || o.id || `ORD-${idx + 1}`).trim().toUpperCase();
-    const bid = String(o.bookId || '').trim().toUpperCase();
-    const key = `${oid}_${bid}`;
+    const rawOid = String(o.orderId || o.id || '').trim().toUpperCase();
+    const oid = rawOid || `ORD-${idx + 1}`;
+    const canonBid = canonicalizeOrderBookIdServer(o.bookId);
+    const key = `${oid}_${canonBid}`;
+    const normalizedOrder = {
+      ...o,
+      orderId: rawOid || o.orderId || oid,
+      ...(canonBid ? { bookId: canonBid } : {})
+    };
     const prev = map.get(key);
-    map.set(key, prev ? { ...prev, ...o } : { ...o });
+    map.set(key, prev ? { ...prev, ...normalizedOrder } : normalizedOrder);
   };
+
   (Array.isArray(existingOrders) ? existingOrders : []).forEach(upsert);
   (Array.isArray(incomingOrders) ? incomingOrders : []).forEach(upsert);
   return Array.from(map.values());
@@ -657,6 +693,7 @@ function mergeReviewsServerSafe(existingMap = {}, incomingMap = {}) {
     incomingMap && typeof incomingMap === 'object' && !Array.isArray(incomingMap)
       ? incomingMap
       : {};
+
   const byBookAndReview = new Map();
 
   const ingestMap = (sourceMap) => {
@@ -708,6 +745,7 @@ function mergeReviewsServerSafe(existingMap = {}, incomingMap = {}) {
         (a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)
       );
     });
+
   return result;
 }
 
@@ -725,6 +763,95 @@ app.get('/api/database', (req, res) => {
   });
 });
 
+// Purge old seeded records (ODR-* orders, pre-202612 seeded accounts, seeded incidents/reviews/notifs)
+// while keeping Books, Authors, and real live customer accounts & orders intact.
+app.post('/api/purge-old-seeded', async (req, res) => {
+  const wipedNonCatalogAt = Date.now();
+  const db = readDB();
+
+  const isRealOrder = (o) => {
+    if (!o || typeof o !== 'object') return false;
+    const oid = String(o.orderId || o.id || '').trim().toUpperCase();
+    if (!oid || oid.startsWith('ODR-') || oid.startsWith('ORD-')) return false;
+    return true;
+  };
+
+  const keptOrders = mergeOrdersServerSafe(db.orders.filter(isRealOrder), []);
+  const activeCustomerIds = new Set(
+    keptOrders.map((o) => normalizeCustomerId(o.customerId || o.userId)).filter(Boolean)
+  );
+  const activeUsernames = new Set(
+    keptOrders.map((o) => normalizeUsername(o.username)).filter(Boolean)
+  );
+
+  const isRealUser = (u) => {
+    if (!u || typeof u !== 'object') return false;
+    const role = String(u.role || '').toLowerCase();
+    const uname = normalizeUsername(u.username);
+    const cid = normalizeCustomerId(u.customerId || u.userId);
+    if (role === 'developer' || uname.startsWith('dev')) return true;
+    if (u.isSeeded === true) return false;
+    if (cid.startsWith('202612')) return true;
+    if (activeCustomerIds.has(cid) || activeUsernames.has(uname)) return true;
+    return false;
+  };
+
+  const keptUsers = mergeUsersListSafe(db.users.filter(isRealUser), []);
+  const keptUserIds = new Set(keptUsers.map((u) => normalizeCustomerId(u.customerId || u.userId)));
+  const keptUserNames = new Set(keptUsers.map((u) => normalizeUsername(u.username)));
+
+  const keptIncidents = (db.incidents || []).filter((inc) => {
+    if (!inc || inc.isSeeded === true) return false;
+    const cid = normalizeCustomerId(inc.customerId);
+    const uname = normalizeUsername(inc.username);
+    return keptUserIds.has(cid) || keptUserNames.has(uname);
+  });
+
+  const keptNotifications = (db.notifications || []).filter((n) => {
+    if (!n || n.isSeeded === true) return false;
+    const cid = normalizeCustomerId(n.recipientCustomerId || n.customerId);
+    const uname = normalizeUsername(n.recipientUsername || n.username);
+    if (!cid && !uname) return false;
+    return keptUserIds.has(cid) || keptUserNames.has(uname);
+  });
+
+  const cleanedReviews = {};
+  Object.entries(db.reviews || {}).forEach(([bk, list]) => {
+    if (!Array.isArray(list)) return;
+    const realRevs = list.filter((r) => {
+      if (!r || r.isSeeded === true) return false;
+      const cid = normalizeCustomerId(r.customerId);
+      const uname = normalizeUsername(r.username);
+      return keptUserIds.has(cid) || keptUserNames.has(uname);
+    });
+    if (realRevs.length > 0) {
+      cleanedReviews[canonicalizeReviewBookKeyServer(bk)] = realRevs;
+    }
+  });
+
+  db.users = keptUsers;
+  db.orders = keptOrders;
+  db.incidents = keptIncidents;
+  db.notifications = keptNotifications;
+  db.reviews = cleanedReviews;
+  db.wipedNonCatalogAt = wipedNonCatalogAt;
+  paymentSessions.clear();
+
+  const ok = await writeDB(db, { skipBooksCollection: true });
+  if (!ok) {
+    return res.status(500).json({ error: 'Failed to persist purged database.' });
+  }
+
+  res.status(200).json({
+    success: true,
+    wipedNonCatalogAt,
+    usersCount: db.users.length,
+    ordersCount: db.orders.length,
+    incidentsCount: db.incidents.length,
+    booksCount: db.books.length
+  });
+});
+
 app.post('/api/wipe-non-catalog', async (req, res) => {
   const wipedNonCatalogAt = Date.now();
   const db = readDB();
@@ -739,6 +866,7 @@ app.post('/api/wipe-non-catalog', async (req, res) => {
   db.payoutBatches = {};
   db.wipedNonCatalogAt = wipedNonCatalogAt;
   paymentSessions.clear();
+
   const ok = await writeDB(db, { skipBooksCollection: true });
   if (!ok) {
     return res.status(500).json({ error: 'Failed to persist non-catalog wipe to storage.' });
@@ -785,6 +913,7 @@ app.post('/api/signup', async (req, res) => {
   if (!payload.username && !payload.customerId && !payload.userId) {
     return res.status(400).json({ error: 'Username or Customer ID is required.' });
   }
+
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const serverNow = new Date();
@@ -820,8 +949,8 @@ app.post('/api/signup', async (req, res) => {
   }
 
   db.users = users;
-  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
+
   res.status(200).json({
     success: true,
     user: savedUser,
@@ -845,6 +974,7 @@ app.post('/api/login', async (req, res) => {
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   let matchedIndex = -1;
+
   const user = users.find((u, i) => {
     if (!u) return false;
     const uId = normalizeCustomerId(u.customerId || u.userId);
@@ -878,6 +1008,7 @@ app.post('/api/login', async (req, res) => {
 
   db.users = users;
   await writeDB(db, { skipBooksCollection: true });
+
   res.status(200).json({
     success: true,
     user: matchedIndex > -1 ? users[matchedIndex] : user
@@ -886,10 +1017,10 @@ app.post('/api/login', async (req, res) => {
 
 app.post('/api/users', async (req, res) => {
   const db = readDB();
+
   if (Array.isArray(req.body)) {
     db.users =
       req.body.length === 0 ? db.users : mergeUsersListSafe(db.users, req.body);
-    if (db.users.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.users.length });
   }
@@ -917,7 +1048,6 @@ app.post('/api/users', async (req, res) => {
   } else {
     db.users.push(mergeUserFieldsSafe({}, payload));
   }
-  db.wipedNonCatalogAt = 0;
 
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({
@@ -931,6 +1061,7 @@ async function handleUserUpdate(req, res) {
   const db = readDB();
   const users = Array.isArray(db.users) ? db.users : [];
   const idx = findUserIndex(users, body);
+
   if (idx === -1) {
     return res.status(404).json({ error: 'User not found.' });
   }
@@ -975,9 +1106,11 @@ app.post('/api/wishlist/toggle', async (req, res) => {
   if (!cid || !bid) {
     return res.status(400).json({ error: 'customerId and bookId are required.' });
   }
+
   const db = readDB();
   if (!db.wishlists || typeof db.wishlists !== 'object') db.wishlists = {};
   if (!Array.isArray(db.wishlists[cid])) db.wishlists[cid] = [];
+
   const list = db.wishlists[cid].map(String);
   const idx = list.indexOf(bid);
   let added = false;
@@ -988,6 +1121,7 @@ app.post('/api/wishlist/toggle', async (req, res) => {
     list.push(bid);
     added = true;
   }
+
   db.wishlists[cid] = list;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({ success: true, added, wishlist: list });
@@ -1001,10 +1135,10 @@ app.get('/api/orders', (req, res) => {
 
 app.post('/api/orders', async (req, res) => {
   const db = readDB();
+
   if (Array.isArray(req.body)) {
     db.orders =
       req.body.length === 0 ? db.orders : mergeOrdersServerSafe(db.orders, req.body);
-    if (db.orders.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.orders.length });
   }
@@ -1013,6 +1147,7 @@ app.post('/api/orders', async (req, res) => {
   if (!order || typeof order !== 'object') {
     return res.status(400).json({ error: 'Invalid order payload.' });
   }
+
   if (order.forceWipe === true) {
     const wipedAt = Date.now();
     db.orders = [];
@@ -1021,16 +1156,7 @@ app.post('/api/orders', async (req, res) => {
     return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
 
-  const orders = Array.isArray(db.orders) ? db.orders : [];
-  const orderId = order.orderId || order.id;
-  const existingIdx = orderId
-    ? orders.findIndex((o) => o && (o.orderId === orderId || o.id === orderId))
-    : -1;
-  if (existingIdx > -1) {
-    orders[existingIdx] = { ...orders[existingIdx], ...order };
-  } else {
-    orders.push(order);
-  }
+  db.orders = mergeOrdersServerSafe(db.orders, [order]);
 
   const cid = normalizeCustomerId(order.customerId || order.userId);
   if (cid && db.wishlists && Array.isArray(db.wishlists[cid])) {
@@ -1048,8 +1174,6 @@ app.post('/api/orders', async (req, res) => {
     }
   }
 
-  db.orders = orders;
-  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(201).json({ success: true, order });
 });
@@ -1074,9 +1198,11 @@ app.get('/api/books/:bookId/chapters', (req, res) => {
       String(b.id || '').toUpperCase() === targetRaw
     );
   });
+
   if (!book) {
     return res.status(404).json({ error: 'Book not found.' });
   }
+
   res.status(200).json({
     bookId: book.bookId,
     title: book.title || '',
@@ -1091,6 +1217,7 @@ app.post('/api/books/upsert', async (req, res) => {
   if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
     return res.status(400).json({ error: 'Invalid book payload.' });
   }
+
   const db = readDB();
   const existingBooks = Array.isArray(db.books) ? db.books : [];
   const { bookId } = normalizeBookIdServer(incoming, existingBooks.length);
@@ -1101,6 +1228,7 @@ app.post('/api/books/upsert', async (req, res) => {
   const incomingHasText =
     (Array.isArray(incoming.chapters) && incoming.chapters.length > 0) ||
     Boolean(incoming.txtContent || incoming.fullText || incoming.manuscriptText);
+
   const savedBook = compactBookForStorage(
     incoming,
     prevBook,
@@ -1128,12 +1256,14 @@ app.post('/api/books/upsert', async (req, res) => {
   const syncedBook =
     db.books.find((b) => b.title === savedBook.title && b.author === savedBook.author) ||
     savedBook;
+
   dbCache = JSON.parse(JSON.stringify(db));
   writeLocalFileDB(db);
   const mongoOk = await syncBooksToMongoCollection(db.books);
   if (!mongoOk) {
     return res.status(500).json({ error: 'Failed to persist book to MongoDB.' });
   }
+
   res.status(200).json({
     success: true,
     book: stripBookHeavyText(syncedBook),
@@ -1152,6 +1282,7 @@ app.post('/api/books', async (req, res) => {
       db.books = deduplicateBooksServer([...(db.books || []), req.body], db.books);
     }
   }
+
   const ok = await writeDB(db);
   if (!ok) {
     return res.status(500).json({ error: 'Failed to save books to MongoDB.' });
@@ -1171,6 +1302,7 @@ app.post('/api/catalog', async (req, res) => {
   const db = readDB();
   const incoming = req.body && typeof req.body === 'object' ? req.body : {};
   const isWipe = incoming.forceWipe === true;
+
   const merged = {
     ...db,
     ...incoming,
@@ -1224,6 +1356,7 @@ app.post('/api/catalog', async (req, res) => {
     wipedNonCatalogAt:
       Number(incoming.wipedNonCatalogAt) || (isWipe ? Date.now() : db.wipedNonCatalogAt || 0)
   };
+
   await writeDB(merged, { skipBooksCollection: !Array.isArray(incoming.books) });
   res.status(200).json({ success: true, wipedNonCatalogAt: merged.wipedNonCatalogAt });
 });
@@ -1237,7 +1370,6 @@ app.post('/api/submissions', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.submissions = req.body;
-    if (db.submissions.length > 0) db.wipedNonCatalogAt = 0;
   } else if (req.body && typeof req.body === 'object') {
     if (req.body.forceWipe === true) {
       const wipedAt = Date.now();
@@ -1249,7 +1381,6 @@ app.post('/api/submissions', async (req, res) => {
     db.submissions = Array.isArray(db.submissions)
       ? [...db.submissions, req.body]
       : [req.body];
-    db.wipedNonCatalogAt = 0;
   }
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({ success: true, count: db.submissions.length });
@@ -1265,10 +1396,10 @@ app.post('/api/notifications', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.notifications = req.body;
-    if (db.notifications.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.notifications.length });
   }
+
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
     const wipedAt = Date.now();
@@ -1277,10 +1408,10 @@ app.post('/api/notifications', async (req, res) => {
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
+
   const list = Array.isArray(db.notifications) ? db.notifications : [];
   list.push(payload);
   db.notifications = list;
-  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({
     success: true,
@@ -1299,10 +1430,10 @@ app.post('/api/incidents', async (req, res) => {
   const db = readDB();
   if (Array.isArray(req.body)) {
     db.incidents = req.body;
-    if (db.incidents.length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: db.incidents.length });
   }
+
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (payload.forceWipe === true) {
     const wipedAt = Date.now();
@@ -1311,6 +1442,7 @@ app.post('/api/incidents', async (req, res) => {
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true, count: 0, wipedNonCatalogAt: wipedAt });
   }
+
   const list = Array.isArray(db.incidents) ? db.incidents : [];
   const idx = payload.reportId
     ? list.findIndex((r) => r && String(r.reportId) === String(payload.reportId))
@@ -1321,7 +1453,6 @@ app.post('/api/incidents', async (req, res) => {
     list.unshift(payload);
   }
   db.incidents = list;
-  db.wipedNonCatalogAt = 0;
   await writeDB(db, { skipBooksCollection: true });
   res.status(200).json({ success: true, count: db.incidents.length, incident: payload });
 });
@@ -1348,12 +1479,10 @@ app.post('/api/reviews', async (req, res) => {
       !Array.isArray(req.body.reviews)
     ) {
       db.reviews = mergeReviewsServerSafe(db.reviews, req.body.reviews);
-      if (Object.keys(db.reviews).length > 0) db.wipedNonCatalogAt = 0;
       await writeDB(db, { skipBooksCollection: true });
       return res.status(200).json({ success: true });
     }
     db.reviews = mergeReviewsServerSafe(db.reviews, req.body);
-    if (Object.keys(db.reviews).length > 0) db.wipedNonCatalogAt = 0;
     await writeDB(db, { skipBooksCollection: true });
     return res.status(200).json({ success: true });
   }
