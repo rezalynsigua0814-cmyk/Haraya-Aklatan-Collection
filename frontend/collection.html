@@ -30,13 +30,16 @@
       width: 9px;
       height: 9px;
     }
+
     ::-webkit-scrollbar-track {
       background: rgba(14, 11, 9, 0.95);
     }
+
     ::-webkit-scrollbar-thumb {
       background: var(--border-brown);
       border-radius: 10px;
     }
+
     ::-webkit-scrollbar-thumb:hover {
       background: #a87645;
     }
@@ -66,18 +69,21 @@
       top: 0;
       z-index: 100;
     }
+
     .navbar-brand-area {
       display: flex;
       align-items: center;
       gap: 15px;
       cursor: pointer;
     }
+
     .navbar-logo {
       height: 62px;
       width: auto;
       display: block;
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
     }
+
     .brand-title {
       font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
       font-size: 1.4rem;
@@ -93,9 +99,11 @@
       gap: 12px;
       position: relative;
     }
+
     .icon-wrapper {
       position: relative;
     }
+
     .icon-action-btn {
       background: rgba(25, 22, 18, 0.9);
       border: 1px solid var(--border-brown);
@@ -110,17 +118,20 @@
       transition: all 0.25s ease;
       position: relative;
     }
+
     .icon-action-btn:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       color: var(--accent-primary);
       box-shadow: 0 0 10px var(--accent-glow);
     }
+
     .icon-action-btn.logout-icon:hover {
       background: rgba(90, 25, 25, 0.9);
       border-color: var(--status-err);
       color: var(--status-err);
     }
+
     .unread-dot {
       position: absolute;
       top: 8px;
@@ -148,9 +159,11 @@
       z-index: 500;
       overflow: hidden;
     }
+
     .header-dropdown.open {
       display: flex;
     }
+
     .dropdown-header {
       display: flex;
       justify-content: space-between;
@@ -161,6 +174,7 @@
       font-weight: 700;
       color: var(--accent-primary);
     }
+
     .dropdown-link-btn {
       background: none;
       border: none;
@@ -169,45 +183,54 @@
       cursor: pointer;
       text-decoration: underline;
     }
+
     .dropdown-body {
       max-height: 260px;
       overflow-y: auto;
     }
+
     .dropdown-empty {
       padding: 20px;
       text-align: center;
       font-size: 0.85rem;
       color: var(--text-muted);
     }
+
     .notif-mini-item {
       padding: 11px 15px;
       border-bottom: 1px solid rgba(140, 98, 57, 0.25);
       cursor: pointer;
       transition: background 0.2s ease;
     }
+
     .notif-mini-item:hover {
       background: rgba(55, 42, 32, 0.7);
     }
+
     .notif-mini-item.unread {
       border-left: 3px solid var(--accent-primary);
       background: rgba(40, 32, 24, 0.5);
     }
+
     .notif-mini-title {
       font-size: 0.84rem;
       font-weight: 700;
       color: var(--text-cream);
       margin-bottom: 3px;
     }
+
     .notif-mini-msg {
       font-size: 0.78rem;
       color: #ccc;
       line-height: 1.35;
     }
+
     .notif-mini-time {
       font-size: 0.7rem;
       color: var(--text-muted);
       margin-top: 4px;
     }
+
     .dropdown-footer {
       padding: 10px 14px;
       border-top: 1px solid var(--border-brown);
@@ -222,6 +245,7 @@
       padding: 14px 15px;
       border-bottom: 1px solid var(--border-brown);
     }
+
     .profile-avatar-circle {
       width: 50px;
       height: 50px;
@@ -235,39 +259,46 @@
       flex-shrink: 0;
       color: var(--text-cream);
     }
+
     .profile-avatar-circle img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
+
     .profile-mini-name {
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--text-cream);
     }
+
     .profile-mini-user {
       font-size: 0.78rem;
       color: var(--text-muted);
       font-family: monospace;
     }
+
     .profile-mini-id {
       font-size: 0.75rem;
       color: var(--accent-primary);
       margin-top: 2px;
       font-family: monospace;
     }
+
     .profile-mini-details {
       padding: 10px 15px;
       display: flex;
       flex-direction: column;
       gap: 7px;
     }
+
     .profile-mini-row {
       display: flex;
       justify-content: space-between;
       font-size: 0.78rem;
       color: var(--text-muted);
     }
+
     .profile-mini-row strong {
       color: var(--text-cream);
     }
@@ -279,38 +310,45 @@
       gap: 12px;
       margin-top: 16px;
     }
+
     .portal-notif-card {
       background: rgba(14, 12, 10, 0.94);
       border: 1px solid var(--border-brown);
       border-radius: 8px;
       padding: 16px 20px;
     }
+
     .portal-notif-card.unread {
       border-left: 4px solid var(--accent-primary);
     }
+
     .profile-portal-grid {
       display: grid;
       grid-template-columns: 280px 1fr;
       gap: 22px;
       margin-top: 18px;
     }
+
     @media (max-width: 820px) {
       .profile-portal-grid {
         grid-template-columns: 1fr;
       }
     }
+
     .portal-box {
       background: rgba(14, 12, 10, 0.95);
       border: 1px solid var(--border-brown);
       border-radius: 8px;
       padding: 20px 24px;
     }
+
     .library-rentals-clean {
       background: transparent;
       border: none;
       box-shadow: none;
       padding: 0;
     }
+
     .profile-avatar-large {
       width: 110px;
       height: 110px;
@@ -324,11 +362,13 @@
       overflow: hidden;
       color: var(--text-cream);
     }
+
     .profile-avatar-large img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
+
     .guardian-pin-panel {
       margin-top: 22px;
       padding: 16px;
@@ -345,22 +385,26 @@
       margin-top: 16px;
       align-items: start;
     }
+
     @media (max-width: 900px) {
       .settings-incident-grid {
         grid-template-columns: 1fr;
       }
     }
+
     .settings-field-group {
       display: flex;
       flex-direction: column;
       gap: 6px;
       margin-bottom: 14px;
     }
+
     .settings-field-group label {
       font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-muted);
     }
+
     .settings-field-group input,
     .settings-field-group select,
     .settings-field-group textarea {
@@ -374,12 +418,14 @@
       font-size: 0.86rem;
       outline: none;
     }
+
     .settings-field-group input:focus,
     .settings-field-group select:focus,
     .settings-field-group textarea:focus {
       border-color: var(--accent-primary);
       box-shadow: 0 0 8px var(--accent-glow);
     }
+
     .my-incident-list {
       display: flex;
       flex-direction: column;
@@ -388,12 +434,14 @@
       overflow-y: auto;
       padding-right: 4px;
     }
+
     .my-incident-item {
       background: rgba(22, 18, 15, 0.95);
       border: 1px solid rgba(140, 98, 57, 0.5);
       border-radius: 8px;
       padding: 12px 14px;
     }
+
     .my-incident-top {
       display: flex;
       justify-content: space-between;
@@ -402,6 +450,7 @@
       margin-bottom: 6px;
       flex-wrap: wrap;
     }
+
     .my-incident-badge {
       font-size: 0.68rem;
       font-weight: 700;
@@ -421,6 +470,7 @@
       gap: 14px;
       flex-wrap: wrap;
     }
+
     .menu-toggle-btn,
     .search-toggle-btn {
       background: rgba(14, 12, 10, 0.94);
@@ -438,6 +488,7 @@
       gap: 8px;
       transition: all 0.25s ease;
     }
+
     .menu-toggle-btn:hover,
     .search-toggle-btn:hover,
     .search-toggle-btn.active {
@@ -445,6 +496,7 @@
       border-color: var(--accent-primary);
       box-shadow: 0 0 10px var(--accent-glow);
     }
+
     .sub-nav-page-title {
       font-size: 1.35rem;
       font-weight: 700;
@@ -472,6 +524,7 @@
       border-bottom: 1px solid var(--border-brown);
       flex-wrap: wrap;
     }
+
     .library-tab-btn {
       background: rgba(25, 22, 18, 0.92);
       border: 1px solid var(--border-brown);
@@ -484,17 +537,20 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .library-tab-btn:hover {
       background: var(--btn-brown-hover);
       color: var(--text-cream);
       border-color: var(--accent-primary);
     }
+
     .library-tab-btn.active {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       color: var(--accent-primary);
       box-shadow: 0 0 10px var(--accent-glow);
     }
+
     .expandable-search-panel {
       display: none;
       align-items: center;
@@ -504,14 +560,16 @@
       border-radius: 8px;
       padding: 6px 12px;
       flex: 1;
-      max-width: 780px;
+      max-width: 880px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
       animation: fadeSlideIn 0.2s ease;
     }
+
     .expandable-search-panel.open {
       display: flex;
       flex-wrap: wrap;
     }
+
     @keyframes fadeSlideIn {
       from {
         opacity: 0;
@@ -522,12 +580,15 @@
         transform: translateX(0);
       }
     }
+
     .search-scope-pills {
       display: flex;
       gap: 5px;
       border-right: 1px solid rgba(140, 98, 57, 0.4);
       padding-right: 10px;
+      flex-wrap: wrap;
     }
+
     .scope-pill {
       background: rgba(25, 22, 18, 0.9);
       border: 1px solid var(--border-brown);
@@ -540,12 +601,14 @@
       font-family: 'Montserrat', sans-serif;
       transition: all 0.2s ease;
     }
+
     .scope-pill.active,
     .scope-pill:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       color: var(--accent-primary);
     }
+
     .expandable-search-input {
       background: transparent;
       border: none;
@@ -557,9 +620,11 @@
       min-width: 180px;
       padding: 4px 6px;
     }
+
     .expandable-search-input::placeholder {
       color: #7a7a7a;
     }
+
     .clear-search-btn {
       background: none;
       border: none;
@@ -568,9 +633,11 @@
       cursor: pointer;
       padding: 0 4px;
     }
+
     .clear-search-btn:hover {
       color: var(--accent-primary);
     }
+
     .search-options-tray {
       width: 100%;
       padding: 10px 40px 0;
@@ -579,15 +646,18 @@
       gap: 8px;
       align-items: center;
     }
+
     .search-options-tray.open {
       display: flex;
     }
+
     .tray-label {
       font-size: 0.78rem;
       color: var(--text-muted);
       font-weight: 600;
       margin-right: 4px;
     }
+
     .option-chip {
       padding: 6px 14px;
       background: rgba(14, 12, 10, 0.92);
@@ -600,6 +670,7 @@
       font-family: 'Montserrat', sans-serif;
       transition: all 0.2s ease;
     }
+
     .option-chip.active,
     .option-chip:hover {
       background: var(--btn-brown);
@@ -624,9 +695,11 @@
       display: flex;
       flex-direction: column;
     }
+
     .side-nav.open {
       left: 0;
     }
+
     .side-nav-header {
       display: flex;
       justify-content: space-between;
@@ -635,20 +708,24 @@
       padding: 14px 18px;
       background: #080707;
     }
+
     .side-nav-brand {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .side-nav-brand img {
       height: 38px;
       width: auto;
     }
+
     .side-nav-brand span {
       font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
       font-size: 1.02rem;
       color: var(--accent-primary);
     }
+
     .close-nav-btn {
       background: none;
       border: none;
@@ -656,6 +733,7 @@
       font-size: 1.4rem;
       cursor: pointer;
     }
+
     .close-nav-btn:hover {
       color: var(--accent-primary);
     }
@@ -669,6 +747,7 @@
       border-bottom: 1px solid rgba(140, 98, 57, 0.45);
       background: rgba(24, 19, 15, 0.92);
     }
+
     .drawer-profile-icon {
       width: 46px;
       height: 46px;
@@ -682,21 +761,25 @@
       overflow: hidden;
       flex-shrink: 0;
     }
+
     .drawer-profile-icon img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
+
     .drawer-profile-meta {
       min-width: 0;
       flex: 1;
     }
+
     .drawer-customer-id {
       font-family: monospace;
       font-size: 0.74rem;
       color: var(--accent-primary);
       font-weight: 700;
     }
+
     .drawer-username {
       font-size: 0.9rem;
       font-weight: 700;
@@ -706,6 +789,7 @@
       text-overflow: ellipsis;
       margin: 1px 0 3px;
     }
+
     .drawer-view-profile-btn {
       background: none;
       border: none;
@@ -717,6 +801,7 @@
       text-decoration: underline;
       cursor: pointer;
     }
+
     .drawer-view-profile-btn:hover {
       color: var(--accent-primary);
     }
@@ -728,6 +813,7 @@
       overflow-y: auto;
       flex: 1;
     }
+
     .side-nav-item {
       display: flex;
       align-items: center;
@@ -741,16 +827,19 @@
       transition: all 0.2s ease;
       cursor: pointer;
     }
+
     .side-nav-item:hover {
       background: rgba(92, 64, 51, 0.35);
       color: var(--text-cream);
     }
+
     .side-nav-item.active {
       background: #5c4033;
       border-left: 4px solid var(--accent-primary);
       color: var(--accent-primary);
       font-weight: 700;
     }
+
     .nav-unread-dot {
       width: 9px;
       height: 9px;
@@ -759,16 +848,19 @@
       box-shadow: 0 0 8px rgba(255, 107, 107, 0.8);
       display: none;
     }
+
     .side-nav-item.logout-row {
       margin-top: auto;
       border-top: 1px solid rgba(140, 98, 57, 0.3);
       color: #ff6b6b;
     }
+
     .side-nav-item.logout-row:hover {
       background: rgba(90, 25, 25, 0.45);
       border-left-color: #ff6b6b;
       color: #ff9e9e;
     }
+
     .overlay {
       position: fixed;
       top: 0;
@@ -779,6 +871,7 @@
       display: none;
       z-index: 999;
     }
+
     .overlay.active {
       display: block;
     }
@@ -790,6 +883,7 @@
       margin: 12px 0 0;
       padding: 0 40px 56px;
     }
+
     .restriction-banner {
       background: rgba(40, 25, 20, 0.95);
       border: 1px solid var(--status-err);
@@ -800,6 +894,7 @@
       font-size: 0.85rem;
       color: var(--text-cream);
     }
+
     .section-header-row {
       display: flex;
       justify-content: space-between;
@@ -808,29 +903,35 @@
       border-bottom: 1px solid var(--border-brown);
       padding-bottom: 8px;
     }
+
     .section-header-row:first-child {
       margin-top: 6px;
     }
+
     .section-title-group {
       display: flex;
       align-items: baseline;
       gap: 14px;
       flex-wrap: wrap;
     }
+
     .section-heading {
       font-size: 1.25rem;
       color: var(--accent-primary);
       font-weight: 700;
     }
+
     .section-subtitle {
       font-size: 0.82rem;
       color: var(--text-muted);
     }
+
     .section-controls {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .scroll-arrow-btn {
       background: rgba(25, 22, 18, 0.9);
       border: 1px solid var(--border-brown);
@@ -844,6 +945,7 @@
       align-items: center;
       justify-content: center;
     }
+
     .scroll-arrow-btn:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
@@ -858,21 +960,26 @@
       margin-top: -10px;
       margin-bottom: 10px;
     }
+
     .horizontal-scroll::-webkit-scrollbar {
       height: 9px;
     }
+
     .horizontal-scroll::-webkit-scrollbar-track {
       background: rgba(18, 14, 11, 0.92);
       border-radius: 10px;
       border: 1px solid rgba(140, 98, 57, 0.28);
     }
+
     .horizontal-scroll::-webkit-scrollbar-thumb {
       background: var(--border-brown);
       border-radius: 10px;
     }
+
     .horizontal-scroll::-webkit-scrollbar-thumb:hover {
       background: #a87645;
     }
+
     @supports not selector(::-webkit-scrollbar) {
       .horizontal-scroll {
         scrollbar-width: thin;
@@ -888,6 +995,7 @@
       padding: 12px 4px 16px;
       width: 100%;
     }
+
     .book-card-ref {
       width: 220px;
       min-width: 220px;
@@ -904,17 +1012,20 @@
       cursor: pointer;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
     }
+
     .books-full-grid .book-card-ref {
       width: 100%;
       min-width: 0;
       max-width: none;
     }
+
     .book-card-ref:hover {
       transform: translateY(-5px) scale(1.03);
       border-color: var(--accent-primary);
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 14px var(--accent-glow);
       z-index: 5;
     }
+
     .shelf-badge {
       position: absolute;
       top: 20px;
@@ -929,6 +1040,7 @@
       z-index: 2;
       letter-spacing: 0.4px;
     }
+
     .book-cover-frame {
       width: 100%;
       aspect-ratio: 3 / 4;
@@ -939,15 +1051,18 @@
       margin-bottom: 10px;
       border: 1px solid rgba(140, 98, 57, 0.4);
     }
+
     .book-cover-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       transition: transform 0.35s ease;
     }
+
     .book-card-ref:hover .book-cover-img {
       transform: scale(1.04);
     }
+
     .card-title-text {
       font-size: 0.96rem;
       font-weight: 700;
@@ -957,6 +1072,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .card-author-text {
       font-size: 0.8rem;
       color: var(--text-muted);
@@ -966,9 +1082,11 @@
       text-overflow: ellipsis;
       margin-bottom: 8px;
     }
+
     .card-author-text:hover {
       color: var(--accent-primary);
     }
+
     .card-footer-info {
       display: flex;
       justify-content: space-between;
@@ -976,11 +1094,13 @@
       margin-top: auto;
       padding-top: 6px;
     }
+
     .card-subtag {
       font-size: 0.75rem;
       color: var(--text-muted);
       font-weight: 600;
     }
+
     .card-action-btn {
       background: var(--accent-primary);
       color: #111;
@@ -1004,16 +1124,19 @@
       opacity: 0;
       transition: opacity 0.28s ease;
     }
+
     .book-split-modal.open {
       pointer-events: auto;
       opacity: 1;
     }
+
     .book-split-backdrop {
       position: absolute;
       inset: 0;
       background: rgba(5, 4, 4, 0.88);
       backdrop-filter: blur(5px);
     }
+
     .book-split-dialog {
       position: relative;
       z-index: 2;
@@ -1028,6 +1151,7 @@
       grid-template-columns: 1.08fr 0.92fr;
       overflow: hidden;
     }
+
     @media (max-width: 860px) {
       .book-split-dialog {
         grid-template-columns: 1fr;
@@ -1035,6 +1159,7 @@
         overflow-y: auto;
       }
     }
+
     .book-split-close {
       position: absolute;
       top: 16px;
@@ -1054,11 +1179,13 @@
       justify-content: center;
       transition: all 0.2s ease;
     }
+
     .book-split-close:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       color: var(--accent-primary);
     }
+
     .book-split-left {
       padding: 24px 30px;
       display: flex;
@@ -1070,6 +1197,7 @@
       background: rgba(14, 12, 10, 0.98);
       overflow: hidden;
     }
+
     .book-detail-scroll {
       flex: 1;
       height: 100%;
@@ -1078,6 +1206,7 @@
       overflow-y: auto;
       padding-right: 6px;
     }
+
     .book-detail-meta-pill {
       display: inline-block;
       align-self: flex-start;
@@ -1090,6 +1219,7 @@
       margin-bottom: 10px;
       background: rgba(30, 24, 20, 0.9);
     }
+
     .book-detail-title {
       font-size: 1.9rem;
       font-weight: 700;
@@ -1097,14 +1227,17 @@
       line-height: 1.2;
       margin-bottom: 6px;
     }
+
     .book-detail-author {
       font-size: 0.98rem;
       color: var(--text-muted);
       margin-bottom: 18px;
     }
+
     .book-detail-author strong {
       color: var(--text-cream);
     }
+
     .book-detail-grid {
       background: rgba(22, 18, 15, 0.95);
       border: 1px solid var(--border-brown);
@@ -1115,6 +1248,7 @@
       flex-direction: column;
       gap: 10px;
     }
+
     .book-detail-row {
       display: flex;
       justify-content: space-between;
@@ -1123,10 +1257,12 @@
       border-bottom: 1px solid rgba(140, 98, 57, 0.25);
       padding-bottom: 8px;
     }
+
     .book-detail-row:last-child {
       border-bottom: none;
       padding-bottom: 0;
     }
+
     .detail-label {
       font-size: 0.78rem;
       color: var(--text-muted);
@@ -1134,16 +1270,20 @@
       letter-spacing: 0.6px;
       font-weight: 600;
     }
+
     .detail-val {
       color: var(--text-cream);
       font-weight: 600;
     }
+
     .detail-val.age-mature {
       color: var(--status-err);
     }
+
     .detail-val.age-safe {
       color: var(--status-ok);
     }
+
     .book-detail-desc-box {
       background: rgba(20, 17, 14, 0.9);
       border: 1px solid rgba(140, 98, 57, 0.45);
@@ -1151,19 +1291,23 @@
       padding: 14px 16px;
       margin-bottom: 16px;
     }
+
     .book-detail-desc {
       font-size: 0.88rem;
       color: #d8d3c8;
       line-height: 1.6;
     }
+
     .book-rental-box {
       margin-bottom: 14px;
     }
+
     .rental-tier-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
       gap: 10px;
     }
+
     .rental-tier-btn {
       background: rgba(22, 18, 15, 0.95);
       border: 1px solid var(--border-brown);
@@ -1177,44 +1321,53 @@
       transition: all 0.2s ease;
       font-family: 'Montserrat', sans-serif;
     }
+
     .rental-tier-btn:hover {
       border-color: var(--accent-primary);
     }
+
     .rental-tier-btn.active {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       box-shadow: 0 0 12px var(--accent-glow);
     }
+
     .tier-days {
       font-size: 0.8rem;
       color: var(--text-muted);
       font-weight: 600;
     }
+
     .rental-tier-btn.active .tier-days {
       color: var(--text-cream);
     }
+
     .tier-price {
       font-size: 1rem;
       font-weight: 700;
       color: var(--accent-primary);
     }
+
     .book-action-feedback {
       min-height: 18px;
       font-size: 0.84rem;
       font-weight: 600;
       margin-bottom: 8px;
     }
+
     .book-action-row {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
       margin-top: auto;
     }
+
     .book-action-row .form-btn {
       flex: 1;
       min-width: 170px;
       margin-top: 0;
     }
+
     .wishlist-toggle-btn.active {
       border-color: var(--accent-primary);
       background: rgba(255, 255, 255, 0.12);
@@ -1230,6 +1383,7 @@
       padding: 30px;
       overflow: hidden;
     }
+
     .zoomed-cover-wrapper {
       width: 100%;
       height: 100%;
@@ -1237,6 +1391,7 @@
       align-items: center;
       justify-content: center;
     }
+
     .zoomed-cover-img {
       max-width: 90%;
       max-height: 82vh;
@@ -1249,6 +1404,7 @@
       transform: scale(0.82);
       transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .book-split-modal.open .zoomed-cover-img {
       transform: scale(1);
     }
@@ -1260,6 +1416,7 @@
       align-items: center;
       margin-bottom: 12px;
     }
+
     .receipt-back-btn {
       background: transparent;
       border: 1px solid var(--border-brown);
@@ -1272,10 +1429,12 @@
       font-family: 'Montserrat', sans-serif;
       transition: all 0.2s ease;
     }
+
     .receipt-back-btn:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
     }
+
     .receipt-step-tag {
       font-size: 0.75rem;
       text-transform: uppercase;
@@ -1283,22 +1442,26 @@
       color: var(--text-muted);
       font-weight: 700;
     }
+
     .receipt-heading {
       font-size: 1.45rem;
       font-weight: 700;
       color: var(--accent-primary);
       margin-bottom: 4px;
     }
+
     .receipt-subtext {
       font-size: 0.84rem;
       color: var(--text-muted);
       margin-bottom: 14px;
     }
+
     .relocated-add-book-row {
       display: flex;
       justify-content: flex-end;
       margin: 2px 0 12px;
     }
+
     .add-second-book-btn {
       background: rgba(35, 28, 22, 0.95);
       border: 1px solid var(--accent-primary);
@@ -1311,10 +1474,12 @@
       font-family: 'Montserrat', sans-serif;
       transition: all 0.2s ease;
     }
+
     .add-second-book-btn:hover {
       background: var(--btn-brown);
       box-shadow: 0 0 10px var(--accent-glow);
     }
+
     .summary-duration-select {
       background: rgba(12, 10, 9, 0.96);
       border: 1px solid var(--border-brown);
@@ -1327,9 +1492,11 @@
       outline: none;
       cursor: pointer;
     }
+
     .summary-duration-select:focus {
       border-color: var(--accent-primary);
     }
+
     .checkout-item-card {
       display: flex;
       gap: 14px;
@@ -1340,6 +1507,7 @@
       margin-bottom: 10px;
       align-items: center;
     }
+
     .checkout-item-thumb {
       width: 64px;
       height: 86px;
@@ -1348,36 +1516,43 @@
       border: 1px solid rgba(140, 98, 57, 0.5);
       flex-shrink: 0;
     }
+
     .checkout-item-info {
       flex: 1;
       min-width: 0;
     }
+
     .checkout-item-title {
       font-size: 1rem;
       font-weight: 700;
       color: var(--text-cream);
       margin-bottom: 3px;
     }
+
     .checkout-item-sub {
       font-size: 0.8rem;
       color: var(--text-muted);
       margin-bottom: 10px;
     }
+
     .checkout-item-price-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
     .checkout-item-price {
       font-size: 1.05rem;
       font-weight: 700;
       color: var(--accent-primary);
     }
+
     .checkout-item-qty {
       font-size: 0.8rem;
       color: var(--text-muted);
       font-weight: 600;
     }
+
     .checkout-section-box {
       background: rgba(20, 17, 14, 0.94);
       border: 1px solid var(--border-brown);
@@ -1385,6 +1560,7 @@
       padding: 14px 16px;
       margin-bottom: 12px;
     }
+
     .checkout-box-header {
       display: flex;
       justify-content: space-between;
@@ -1394,6 +1570,7 @@
       color: var(--text-cream);
       margin-bottom: 10px;
     }
+
     .checkout-badge-instant {
       font-size: 0.72rem;
       padding: 3px 8px;
@@ -1403,22 +1580,26 @@
       color: var(--status-ok);
       font-weight: 700;
     }
+
     .checkout-schedule-card {
       background: rgba(32, 25, 20, 0.85);
       border: 1px solid var(--accent-primary);
       border-radius: 8px;
       padding: 10px 14px;
     }
+
     .schedule-date-range {
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--accent-primary);
       margin-bottom: 3px;
     }
+
     .schedule-sub {
       font-size: 0.76rem;
       color: var(--text-muted);
     }
+
     .checkout-info-row {
       display: flex;
       justify-content: space-between;
@@ -1428,19 +1609,23 @@
       padding: 7px 0;
       border-bottom: 1px solid rgba(140, 98, 57, 0.22);
     }
+
     .checkout-info-row strong {
       color: var(--text-cream);
     }
+
     .checkout-info-row.total-line {
       border-bottom: none;
       padding-top: 10px;
       font-size: 0.94rem;
       color: var(--text-cream);
     }
+
     .checkout-total-highlight {
       font-size: 1.15rem;
       color: var(--accent-primary) !important;
     }
+
     .checkout-Sticky-footer {
       display: flex;
       justify-content: space-between;
@@ -1452,19 +1637,23 @@
       padding: 12px 16px;
       margin-top: auto;
     }
+
     .checkout-footer-total {
       display: flex;
       flex-direction: column;
     }
+
     .footer-total-label {
       font-size: 0.75rem;
       color: var(--text-muted);
     }
+
     .footer-total-amount {
       font-size: 1.3rem;
       font-weight: 700;
       color: var(--accent-primary);
     }
+
     .confirm-order-btn {
       width: auto;
       min-width: 180px;
@@ -1479,10 +1668,12 @@
       padding: 22px 24px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
     }
+
     .receipt-stamp-header {
       text-align: center;
       margin-bottom: 14px;
     }
+
     .receipt-check-badge {
       width: 42px;
       height: 42px;
@@ -1497,18 +1688,21 @@
       justify-content: center;
       margin: 0 auto 10px;
     }
+
     .receipt-brand-name {
       font-size: 0.85rem;
       letter-spacing: 1.5px;
       font-weight: 700;
       color: var(--text-muted);
     }
+
     .receipt-official-label {
       font-size: 1.25rem;
       font-weight: 700;
       color: var(--accent-primary);
       margin-top: 2px;
     }
+
     .receipt-order-no {
       font-family: monospace;
       font-size: 1rem;
@@ -1521,15 +1715,18 @@
       margin-top: 6px;
       font-weight: 700;
     }
+
     .receipt-timestamp {
       font-size: 0.75rem;
       color: var(--text-muted);
       margin-top: 5px;
     }
+
     .receipt-divider {
       border-top: 1px dashed var(--border-brown);
       margin: 14px 0;
     }
+
     .receipt-line {
       display: flex;
       justify-content: space-between;
@@ -1538,9 +1735,11 @@
       color: var(--text-muted);
       margin-bottom: 7px;
     }
+
     .receipt-line strong {
       color: var(--text-cream);
     }
+
     .receipt-line.grand-total {
       font-size: 1.05rem;
       font-weight: 700;
@@ -1549,6 +1748,7 @@
       padding-top: 8px;
       margin-top: 8px;
     }
+
     .receipt-footer-note {
       margin-top: 14px;
       font-size: 0.76rem;
@@ -1570,12 +1770,14 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .wishlist-select-toggle-btn.active,
     .wishlist-select-toggle-btn:hover {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       color: var(--accent-primary);
     }
+
     .wishlist-trash-btn {
       background: rgba(90, 25, 25, 0.9);
       border: 1px solid var(--status-err);
@@ -1589,10 +1791,12 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .wishlist-trash-btn:hover {
       background: var(--status-err);
       color: #111;
     }
+
     .wishlist-check-box {
       position: absolute;
       top: 22px;
@@ -1612,15 +1816,18 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .wishlist-check-box.checked {
       background: var(--btn-brown);
       border-color: var(--accent-primary);
       box-shadow: 0 0 8px var(--accent-glow);
     }
+
     .book-card-ref.wishlist-checked-card {
       border-color: var(--accent-primary);
       box-shadow: 0 0 15px var(--accent-glow);
     }
+
     .wishlist-bottom-rent-bar {
       margin-top: 20px;
       padding: 14px 22px;
@@ -1633,19 +1840,23 @@
       gap: 16px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
     }
+
     .wishlist-bottom-info {
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
+
     .wishlist-bottom-info span {
       font-size: 0.78rem;
       color: var(--text-muted);
     }
+
     .wishlist-bottom-info strong {
       font-size: 1.05rem;
       color: var(--accent-primary);
     }
+
     .wishlist-bottom-rent-btn {
       width: auto;
       min-width: 210px;
@@ -1659,6 +1870,7 @@
       gap: 14px;
       margin-top: 16px;
     }
+
     .tx-card {
       background: rgba(14, 12, 10, 0.95);
       border: 1px solid var(--border-brown);
@@ -1666,6 +1878,7 @@
       padding: 16px 20px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
     }
+
     .tx-card-header {
       display: flex;
       justify-content: space-between;
@@ -1676,11 +1889,13 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+
     .tx-order-meta {
       display: flex;
       align-items: center;
       gap: 12px;
     }
+
     .tx-order-badge {
       font-family: monospace;
       font-size: 0.9rem;
@@ -1691,10 +1906,12 @@
       padding: 3px 10px;
       border-radius: 4px;
     }
+
     .tx-date-text {
       font-size: 0.8rem;
       color: var(--text-muted);
     }
+
     .tx-status-pill {
       font-size: 0.72rem;
       font-weight: 700;
@@ -1702,22 +1919,26 @@
       border-radius: 4px;
       letter-spacing: 0.5px;
     }
+
     .tx-status-active {
       background: rgba(75, 181, 67, 0.18);
       border: 1px solid var(--status-ok);
       color: var(--status-ok);
     }
+
     .tx-status-expired {
       background: rgba(140, 98, 57, 0.2);
       border: 1px solid var(--border-brown);
       color: var(--text-muted);
     }
+
     .tx-card-body {
       display: flex;
       align-items: center;
       gap: 16px;
       flex-wrap: wrap;
     }
+
     .tx-book-thumb {
       width: 62px;
       height: 84px;
@@ -1726,21 +1947,25 @@
       border: 1px solid rgba(140, 98, 57, 0.5);
       flex-shrink: 0;
     }
+
     .tx-book-details {
       flex: 1;
       min-width: 220px;
     }
+
     .tx-book-title {
       font-size: 1.02rem;
       font-weight: 700;
       color: var(--text-cream);
       margin-bottom: 3px;
     }
+
     .tx-book-sub {
       font-size: 0.82rem;
       color: var(--text-muted);
       margin-bottom: 8px;
     }
+
     .tx-schedule-row {
       display: flex;
       gap: 10px;
@@ -1748,9 +1973,11 @@
       font-size: 0.8rem;
       color: var(--text-muted);
     }
+
     .tx-schedule-row strong {
       color: var(--text-cream);
     }
+
     .tx-price-col {
       display: flex;
       flex-direction: column;
@@ -1758,14 +1985,17 @@
       gap: 3px;
       min-width: 130px;
     }
+
     .tx-price-label {
       font-size: 0.74rem;
       color: var(--text-muted);
     }
+
     .tx-price-val {
       font-size: 1.2rem;
       color: var(--accent-primary);
     }
+
     .tx-immutable-tag {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -1784,9 +2014,11 @@
       justify-content: center;
       padding: 20px;
     }
+
     .tx-modal-overlay.open {
       display: flex;
     }
+
     .tx-modal-box {
       width: 100%;
       max-width: 560px;
@@ -1886,6 +2118,7 @@
       const username = (sessionStorage.getItem('loggedInUser') || '').trim();
       const currentCustId = (sessionStorage.getItem('loggedInCustomerId') || '').trim().toUpperCase();
       const normUser = username.replace(/^@+/, '').replace(/_/g, ' ').toLowerCase();
+
       const matchesMe = (u) => {
         if (!u) return false;
         const uId = String(u.customerId || u.userId || '').trim().toUpperCase();
@@ -1927,14 +2160,17 @@
     async function checkMinorTurns18AutoUpgrade() {
       const rec = typeof getCurrentUserRecord === 'function' ? getCurrentUserRecord() : null;
       if (!rec) return false;
+
       const choiceNorm = String(rec.accountChoice || '').toUpperCase().replace(/_/g, ' ');
       const isMinorGuardian =
         choiceNorm === 'MINOR GUARDIAN' ||
         String(rec.accountTypeLabel || '').toLowerCase().includes('guardian');
+
       if (!isMinorGuardian) return false;
 
       const minorDob = (rec.minor && rec.minor.dob) || rec.minorDob || '';
       const minorAge = calculateAgeFromDOB(minorDob);
+
       if (minorAge !== null && minorAge >= 18) {
         const nowIso = new Date().toISOString();
         await persistUpdatedCustomerAccount((u) => {
@@ -1955,12 +2191,14 @@
             accountHistory: history
           };
         });
+
         sessionStorage.setItem('accountChoice', 'ADULT');
         sessionStorage.setItem('ageGroup', 'ADULT');
         sessionStorage.setItem('loggedInAccountType', 'ADULT');
         sessionStorage.setItem('verifiedAge', String(minorAge));
         return true;
       }
+
       return false;
     }
 
@@ -2111,6 +2349,7 @@
         String((rec && (rec.customerId || rec.userId)) || custInfo.customerId || sessionStorage.getItem('loggedInCustomerId') || '—')
           .trim()
           .toUpperCase() || '—';
+
       const rawName = String((rec && rec.username) || custInfo.username || loggedInUser || 'Reader').trim();
       const cleanName = rawName.replace(/^@+/, '');
 
@@ -2154,18 +2393,22 @@
     function navigateTo(view, closeDrawer = true) {
       currentView = view;
       document.body.classList.toggle('non-collection-view', view !== 'collection');
+
       if (view !== 'collection') {
         isSearchOpen = false;
         searchQuery = '';
         selectedOptionValue = '';
       }
+
       if (closeDrawer) {
         document.getElementById('side-drawer').classList.remove('open');
         document.getElementById('side-overlay').classList.remove('active');
       }
+
       document.querySelectorAll('.side-nav-item').forEach((el) => el.classList.remove('active'));
       const activeEl = document.getElementById(`nav-item-${view}`);
       if (activeEl) activeEl.classList.add('active');
+
       renderApp();
     }
 
@@ -2221,9 +2464,34 @@
       }
     };
 
+    function getBookPubYear(book) {
+      if (!book) return '';
+      const direct = book.published ?? book.publishedYear ?? book.year;
+      if (
+        direct !== undefined &&
+        direct !== null &&
+        String(direct).trim() !== '' &&
+        String(direct).trim().toUpperCase() !== 'N/A'
+      ) {
+        return String(direct).trim();
+      }
+      if (typeof DEFAULT_SHARED_BOOKS !== 'undefined' && Array.isArray(DEFAULT_SHARED_BOOKS)) {
+        const match = DEFAULT_SHARED_BOOKS.find(
+          (d) =>
+            String(d.bookId || d.id || '').toUpperCase() === String(book.bookId || book.id || '').toUpperCase() ||
+            String(d.title || '').trim().toLowerCase() === String(book.title || '').trim().toLowerCase()
+        );
+        if (match && (match.published || match.publishedYear || match.year)) {
+          return String(match.published || match.publishedYear || match.year).trim();
+        }
+      }
+      return '';
+    }
+
     function renderSubNavSearch() {
       const subBar = document.getElementById('sub-nav-container');
       if (!subBar) return;
+
       if (currentView !== 'collection') {
         const sidebarTitles = {
           library: 'Library',
@@ -2248,6 +2516,7 @@
       const catalogGenres = Array.from(new Set(books.map((b) => b.genre || b.category).filter(Boolean)));
       const dbGenres = typeof getCategories === 'function' ? getCategories() : [];
       const genres = Array.from(new Set([...dbGenres, ...catalogGenres]));
+
       const catalogAuthors = books.map((b) => b.author).filter(Boolean);
       const dbAuthors =
         typeof getAuthors === 'function'
@@ -2255,10 +2524,15 @@
           : [];
       const uniqueAuthors = Array.from(new Set([...catalogAuthors, ...dbAuthors]));
 
+      const uniqueYears = Array.from(
+        new Set(books.map((b) => getBookPubYear(b)).filter(Boolean))
+      ).sort((a, b) => Number(b) - Number(a) || b.localeCompare(a));
+
       const placeholderMap = {
         title: 'Type book title...',
         genre: 'Type or choose a genre below...',
-        author: 'Type or choose an author below...'
+        author: 'Type or choose an author below...',
+        pubYear: 'Type or choose a publication year below...'
       };
 
       let optionsTrayHTML = '';
@@ -2290,6 +2564,22 @@
             }
           </div>
         `;
+      } else if (isSearchOpen && searchScope === 'pubYear') {
+        optionsTrayHTML = `
+          <div class="search-options-tray open">
+            <span class="tray-label">Pub Years:</span>
+            ${
+              uniqueYears.length
+                ? uniqueYears
+                    .map(
+                      (yr) =>
+                        `<button type="button" class="option-chip ${selectedOptionValue === yr ? 'active' : ''}" onclick="selectOptionChip('${String(yr).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${escapeSettingHTML(yr)}</button>`
+                    )
+                    .join('')
+                : `<span style="font-size:0.8em; color:#bfa181;">No publication years listed yet.</span>`
+            }
+          </div>
+        `;
       }
 
       subBar.innerHTML = `
@@ -2306,8 +2596,9 @@
               <button type="button" class="scope-pill ${searchScope === 'title' ? 'active' : ''}" onclick="setSearchScope('title')">Title</button>
               <button type="button" class="scope-pill ${searchScope === 'genre' ? 'active' : ''}" onclick="setSearchScope('genre')">Genre</button>
               <button type="button" class="scope-pill ${searchScope === 'author' ? 'active' : ''}" onclick="setSearchScope('author')">Author</button>
+              <button type="button" class="scope-pill ${searchScope === 'pubYear' ? 'active' : ''}" onclick="setSearchScope('pubYear')">Pub Year</button>
             </div>
-            <input type="text" id="expandable-search-input" class="expandable-search-input" placeholder="${placeholderMap[searchScope]}" value="${searchQuery.replace(/"/g, '"')}">
+            <input type="text" id="expandable-search-input" class="expandable-search-input" placeholder="${placeholderMap[searchScope] || 'Search...'}" value="${searchQuery.replace(/"/g, '"')}">
             <button type="button" class="clear-search-btn" onclick="clearSearchFilter()" title="Close Search">×</button>
           </div>
         </div>
@@ -2328,10 +2619,12 @@
     window.openReaderAuthorModal = function (authorName) {
       const cleanName = String(authorName || '').trim();
       if (!cleanName) return;
+
       let profilesMap = {};
       try {
         profilesMap = JSON.parse(localStorage.getItem('haraya_author_profiles_v1') || '{}') || {};
       } catch (e) {}
+
       const prof = profilesMap[cleanName.toLowerCase()] || {};
       const catalog = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
       const authorBooks = catalog.filter(
@@ -2407,6 +2700,7 @@
         syncRentalExpirations();
       }
       updateDrawerProfile();
+
       const ageState = getCurrentAgeState();
       lastKnownMinorState = ageState.isMinor;
       const guardianUnlocked = isGuardianUnlockedForCurrentUser();
@@ -2436,6 +2730,7 @@
               </button>
               <div class="header-dropdown" id="notif-dropdown"></div>
             </div>
+
             <div class="icon-wrapper" id="profile-wrapper">
               <button type="button" class="icon-action-btn" onclick="toggleProfileDropdown(event)" title="Profile" aria-label="Profile">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2445,6 +2740,7 @@
               </button>
               <div class="header-dropdown" id="profile-dropdown"></div>
             </div>
+
             <button type="button" class="icon-action-btn logout-icon" onclick="logout()" title="Log Out" aria-label="Log Out">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -2454,7 +2750,9 @@
             </button>
           </div>
         </nav>
+
         <div id="sub-nav-container"></div>
+
         <div class="catalog-wrapper">
           ${minorBanner}
           <div id="dynamic-content"></div>
@@ -2494,7 +2792,7 @@
       const genreLabel = b.genre || b.category || 'General';
       return `
         <div class="book-card-ref" onclick="openBookDisplay('${bookKey}')">
-          ${badgeText ? `<div class="shelf-badge">${badgeText}</div>` : ''}
+          ${badgeText ? `<div class="shelf-badge">${escapeSettingHTML(badgeText)}</div>` : ''}
           <div class="book-cover-frame">
             <img src="${b.cover || DEFAULT_COVER}" alt="${String(b.title || '').replace(/"/g, '"')}" class="book-cover-img" onerror="this.src='${DEFAULT_COVER}'">
           </div>
@@ -2511,6 +2809,7 @@
     function renderHomeCollection() {
       const container = document.getElementById('dynamic-content');
       if (!container) return;
+
       const allBooks = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
       const q = searchQuery.trim().toLowerCase();
 
@@ -2526,9 +2825,20 @@
           if (searchScope === 'author') {
             return String(b.author || '').toLowerCase().includes(q);
           }
+          if (searchScope === 'pubYear') {
+            const pubYr = getBookPubYear(b).toLowerCase();
+            return selectedOptionValue ? pubYr === q : pubYr.includes(q);
+          }
           return true;
         });
-        const scopeTitle = searchScope.charAt(0).toUpperCase() + searchScope.slice(1);
+
+        const scopeLabelMap = {
+          title: 'Title',
+          genre: 'Genre',
+          author: 'Author',
+          pubYear: 'Pub Year'
+        };
+        const scopeTitle = scopeLabelMap[searchScope] || 'Title';
         const headerLabel = q
           ? `Search Results by ${scopeTitle}: "${escapeSettingHTML(searchQuery)}"`
           : `Browse by ${scopeTitle}`;
@@ -2546,7 +2856,9 @@
           ${
             matched.length === 0
               ? `<p style="color:#bfa181; text-align:center; padding:40px 0;">No books matched "${escapeSettingHTML(searchQuery)}" under ${scopeTitle}.</p>`
-              : `<div class="books-full-grid">${matched.map((b) => buildBookCardHTML(b)).join('')}</div>`
+              : `<div class="books-full-grid">${matched
+                  .map((b) => buildBookCardHTML(b, searchScope === 'pubYear' ? getBookPubYear(b) : ''))
+                  .join('')}</div>`
           }
         `;
         return;
@@ -2559,6 +2871,7 @@
       if (typeof renderTopPicksSection === 'function') {
         html += renderTopPicksSection(allBooks);
       }
+
       html += `
         <div class="section-header-row">
           <div class="section-title-group">
@@ -2567,6 +2880,7 @@
           </div>
         </div>
       `;
+
       if (!allBooks.length) {
         html += `<p style="color:#bfa181; text-align:center; padding:30px;">No available books found in the catalog.</p>`;
       } else {
@@ -2576,6 +2890,7 @@
           </div>
         `;
       }
+
       container.innerHTML = html;
     }
 
@@ -2608,6 +2923,7 @@
             Expired Rentals (${expiredBooks.length})
           </button>
         </div>
+
         ${
           !isExpiredTab
             ? `
@@ -2615,7 +2931,9 @@
                 ${
                   !activeBooks.length
                     ? `<p style="color: #bfa181; padding: 14px 0;">No active rentals found.</p>`
-                    : `<div class="books-full-grid">${activeBooks.map((b) => buildBookCardHTML(b, 'Active Rent', 'Read ↗')).join('')}</div>`
+                    : `<div class="books-full-grid">${activeBooks
+                        .map((b) => buildBookCardHTML(b, 'Active Rent', 'Read ↗'))
+                        .join('')}</div>`
                 }
               </div>
             `
@@ -2674,6 +2992,7 @@
         }
         return;
       }
+
       if (!/^\d{4,6}$/.test(pin)) {
         if (fb) {
           fb.style.color = 'var(--status-err)';
@@ -2681,6 +3000,7 @@
         }
         return;
       }
+
       const minorAge = calculateAgeFromDOB(dob);
       if (minorAge === null || minorAge < 1 || minorAge >= 18) {
         if (fb) {
@@ -2762,6 +3082,7 @@
           : { customerId: '', username: loggedInUser || '' };
       const myUser = String(cust.username || loggedInUser || '').replace(/^@+/, '').trim().toLowerCase();
       const myId = String(cust.customerId || '').trim().toUpperCase();
+
       let list = [];
       try {
         const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
@@ -2770,6 +3091,7 @@
       } catch (e) {
         list = [];
       }
+
       return list
         .filter((r) => {
           if (!r) return false;
@@ -2786,9 +3108,11 @@
       const subjEl = document.getElementById('incident-subject');
       const descEl = document.getElementById('incident-description');
       const fbEl = document.getElementById('incident-feedback');
+
       const category = (catEl ? catEl.value : 'General Issue').trim();
       const subject = (subjEl ? subjEl.value : '').trim();
       const description = (descEl ? descEl.value : '').trim();
+
       if (!subject || !description) {
         if (fbEl) {
           fbEl.style.color = 'var(--status-err)';
@@ -2796,10 +3120,12 @@
         }
         return;
       }
+
       const cust =
         typeof getCheckoutCustomerInfo === 'function'
           ? getCheckoutCustomerInfo()
           : { customerId: 'CUST-001', username: loggedInUser || 'Customer', fullName: 'Customer' };
+
       let allReports = [];
       try {
         const raw = localStorage.getItem(INCIDENTS_STORAGE_KEY);
@@ -2808,11 +3134,13 @@
       } catch (e) {
         allReports = [];
       }
+
       const maxNum = allReports.reduce((max, r) => {
         const n = parseInt(String((r && r.reportId) || '').replace(/\D/g, ''), 10) || 0;
         return Math.max(max, n);
       }, 0);
       const nextReportId = `INC-${String(maxNum + 1).padStart(3, '0')}`;
+
       allReports.unshift({
         reportId: nextReportId,
         customerId: cust.customerId,
@@ -2824,6 +3152,7 @@
         submittedAt: Date.now(),
         status: 'OPEN'
       });
+
       try {
         localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(allReports));
       } catch (e) {}
@@ -2940,6 +3269,7 @@
               <button type="submit" class="form-btn">Submit Incident Report</button>
             </form>
           </div>
+
           <div class="portal-box">
             <h3 style="color: var(--accent-primary); font-size: 1.08rem; margin-bottom: 6px;">My Submitted Reports (${myReports.length})</h3>
             <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 14px;">
@@ -3034,6 +3364,7 @@
         updateNotifBadge();
       }
       updateSideNavIndicators();
+
       const ageState = getCurrentAgeState();
       const ageStatusChanged = ageState.isMinor !== lastKnownMinorState;
       lastKnownMinorState = ageState.isMinor;
@@ -3045,6 +3376,7 @@
         (bookModal && bookModal.classList.contains('open')) ||
         (txModal && txModal.classList.contains('open')) ||
         (activationModal && activationModal.classList.contains('open'));
+
       const isTypingInSearch =
         document.activeElement && document.activeElement.id === 'expandable-search-input';
 
