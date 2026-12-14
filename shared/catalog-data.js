@@ -1,5 +1,5 @@
 // shared/catalog-data.js
-// Central API Base URL + Real-Time Server Clock Sync + Cross-Device Data Helpers
+// Central API Base URL + Real-Time Server Clock Sync + Live Cross-Device Sync
 (function () {
   const RENDER_API_BASE = 'https://haraya-aklatan-collection-7sb0.onrender.com';
   const useLocalOverride = localStorage.getItem('haraya_use_local_server') === '1';
@@ -9,7 +9,7 @@
     : RENDER_API_BASE;
 })();
 
-// ================= IN-MEMORY CACHES (PREVENTS LOCALSTORAGE QUOTA FREEZES) =================
+// ================= IN-MEMORY CACHES =================
 window._HARAYA_MEMORY_CATALOG = null;
 window._HARAYA_CHAPTERS_CACHE = new Map();
 window._HARAYA_WIPE_GUARD_UNTIL = 0;
@@ -21,6 +21,26 @@ function safeSetLocalJSON(key, value) {
   } catch (e) {
     return false;
   }
+}
+
+// Retries POST/GET requests automatically if Render is waking up from sleep (~30-50s)
+async function fetchWithWakeupRetry(url, options = {}, maxAttempts = 3) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
+        return res;
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+    }
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, attempt * 4000));
+    }
+  }
+  throw lastErr || new Error('Server unreachable');
 }
 
 function parseBookNumShared(book, fallbackIdx = 0) {
@@ -162,7 +182,7 @@ const DEFAULT_PRICING_TIERS = [
 
 const DEFAULT_SHARED_CATEGORIES = [];
 
-// ================= SAFE NON-DESTRUCTIVE SYNC HELPERS =================
+// ================= USER & ORDER MERGE HELPERS =================
 function extractValidDobShared(u) {
   if (!u || typeof u !== 'object') return '';
   const candidates = [u.dob, u.dateOfBirth, u.birthDate, u.birthdate, u.birthday, u.bday];
@@ -332,7 +352,7 @@ window.saveCatalog = async function (booksArray) {
   writeLightweightCatalogCache(list);
   let serverOk = false;
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/books`, {
+    const res = await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/books`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
@@ -354,7 +374,7 @@ window.saveSingleBookToServer = async function (bookObj) {
     ...normalizeBookAuthorsShared(bookObj)
   };
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/books/upsert`, {
+    const res = await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/books/upsert`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(normalizedBook)
@@ -393,7 +413,7 @@ window.fetchBookChapters = async function (bookKey, forceRefresh = false) {
     return window._HARAYA_CHAPTERS_CACHE.get(cleanKey);
   }
   try {
-    const res = await fetch(
+    const res = await fetchWithWakeupRetry(
       `${window.HARAYA_API_BASE}/api/books/${encodeURIComponent(cleanKey)}/chapters?_=${Date.now()}`,
       { cache: 'no-store' }
     );
@@ -423,7 +443,7 @@ window.saveCategories = async function (categoriesArray) {
   const list = Array.isArray(categoriesArray) ? categoriesArray : [];
   safeSetLocalJSON('haraya_categories', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ categories: list })
@@ -449,7 +469,7 @@ window.saveAuthors = async function (authorsArray) {
   safeSetLocalJSON('haraya_authors', list);
   safeSetLocalJSON('haraya_authors_data', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ authors: list })
@@ -464,7 +484,7 @@ window.saveAuthorProfiles = async function (profilesMap) {
       : {};
   safeSetLocalJSON('haraya_author_profiles_v1', clean);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ authorProfiles: clean })
@@ -479,7 +499,7 @@ window.savePayoutBatches = async function (batchesMap) {
       : {};
   safeSetLocalJSON('haraya_uploader_payout_batches_v1', clean);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/catalog`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/catalog`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payoutBatches: clean })
@@ -504,7 +524,7 @@ window.saveRegisteredUsers = async function (usersArray) {
   safeSetLocalJSON('haraya_registered_users', list);
   safeSetLocalJSON('haraya_user_profiles', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/users`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
@@ -547,7 +567,7 @@ window.saveOrders = async function (ordersArray) {
   safeSetLocalJSON('haraya_orders_data', list);
   safeSetLocalJSON('haraya_orders', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/orders`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
@@ -624,7 +644,7 @@ window.saveBookSubmissions = async function (submissionsArray) {
   safeSetLocalJSON('haraya_book_submissions_v1', list);
   safeSetLocalJSON('haraya_book_submissions', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/submissions`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/submissions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
@@ -648,7 +668,7 @@ window.saveIncidents = async function (incidentsArray) {
   const list = Array.isArray(incidentsArray) ? incidentsArray : [];
   safeSetLocalJSON('haraya_incident_reports_v1', list);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/incidents`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/incidents`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(list)
@@ -675,7 +695,7 @@ window.saveReviews = async function (reviewsMap) {
       : {};
   safeSetLocalJSON('haraya_book_reviews_v1', mapObj);
   try {
-    await fetch(`${window.HARAYA_API_BASE}/api/reviews`, {
+    await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/reviews`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(mapObj)
@@ -700,7 +720,7 @@ window.fetchServerNotifications = async function () {
 window.pushServerNotification = async function (notifPayload) {
   if (!notifPayload || typeof notifPayload !== 'object') return false;
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/notifications`, {
+    const res = await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/notifications`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(notifPayload)
@@ -987,26 +1007,6 @@ function clearNonCatalogLocalKeys() {
   } catch (e) {}
 }
 
-// Removes all old seeded records (ODR-* orders, pre-202612 seeded customers, seeded incidents/reviews/notifs)
-// while preserving Books, Authors, and live customer accounts & orders.
-window.purgeOldSeededData = async function () {
-  clearNonCatalogLocalKeys();
-  try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/purge-old-seeded`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    const data = res && res.ok ? await res.json().catch(() => ({})) : {};
-    if (Number(data.wipedNonCatalogAt) > 0) {
-      localStorage.setItem('haraya_seen_non_catalog_wipe_at', String(data.wipedNonCatalogAt));
-    }
-    await window.syncDatabaseFromServer();
-    return data;
-  } catch (e) {
-    return { success: false, error: e.message };
-  }
-};
-
 window.wipeNonCatalogRecords = async function () {
   const wipedAt = Date.now();
   window._HARAYA_WIPE_GUARD_UNTIL = wipedAt + 30000;
@@ -1014,7 +1014,7 @@ window.wipeNonCatalogRecords = async function () {
 
   let serverWipeAt = wipedAt;
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/wipe-non-catalog`, {
+    const res = await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/wipe-non-catalog`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ forceWipe: true, wipedAt })
@@ -1090,7 +1090,7 @@ window.resetAllSystemRecords = async function () {
   } catch (e) {}
 
   try {
-    const res = await fetch(`${window.HARAYA_API_BASE}/api/reset-all`, {
+    const res = await fetchWithWakeupRetry(`${window.HARAYA_API_BASE}/api/reset-all`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });
@@ -1116,8 +1116,12 @@ window.resetAllSystemRecords = async function () {
   return { success: true };
 };
 
-// ================= SERVER-AUTHORITATIVE BACKGROUND SYNC =================
+// ================= SERVER-AUTHORITATIVE LIVE SYNC =================
+let _isSyncingDatabase = false;
+
 window.syncDatabaseFromServer = async function () {
+  if (_isSyncingDatabase) return;
+  _isSyncingDatabase = true;
   try {
     const justResetAt = Number(sessionStorage.getItem('haraya_just_reset_at') || 0);
     if (justResetAt > 0 && Date.now() - justResetAt < 4000) {
@@ -1140,7 +1144,6 @@ window.syncDatabaseFromServer = async function () {
       updateServerClockOffset(db.serverTime, t0, t1);
     }
 
-    // If the server performed a wipe/purge newer than this device has seen, purge old localStorage first
     const serverWipeAt = Number(db.wipedNonCatalogAt) || 0;
     const seenWipeAt = Number(localStorage.getItem('haraya_seen_non_catalog_wipe_at') || 0);
     if (serverWipeAt > 0 && serverWipeAt > seenWipeAt) {
@@ -1159,7 +1162,6 @@ window.syncDatabaseFromServer = async function () {
       } catch (e) {}
     }
 
-    // Overwrite local caches directly from server (never push old localStorage data back up)
     if (Array.isArray(db.users)) {
       const serverUsers = normalizeUsersFromServer(db.users);
       safeSetLocalJSON('haraya_registered_users', serverUsers);
@@ -1220,22 +1222,24 @@ window.syncDatabaseFromServer = async function () {
     }
 
     window.dispatchEvent(new CustomEvent('harayaDataSynced'));
-  } catch (e) {}
+  } catch (e) {
+  } finally {
+    _isSyncingDatabase = false;
+  }
 };
 
-let _lastHarayaSyncMs = 0;
-function throttledSync(minGapMs = 120000) {
-  const now = Date.now();
-  if (now - _lastHarayaSyncMs < minGapMs) return;
-  _lastHarayaSyncMs = now;
-  window.syncDatabaseFromServer();
-}
-
 window.syncServerTime();
-throttledSync(0);
+window.syncDatabaseFromServer();
+
+// Poll server every 15 seconds while tab is visible so changes on other devices appear automatically
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    window.syncDatabaseFromServer();
+  }
+}, 15000);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    throttledSync(120000);
+    window.syncDatabaseFromServer();
   }
 });
