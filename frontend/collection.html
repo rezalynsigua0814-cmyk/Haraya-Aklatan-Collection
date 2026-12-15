@@ -2420,6 +2420,145 @@
     });
 
     /* ================= EXPANDABLE SEARCH LOGIC (HOME PAGE ONLY) ================= */
+    function splitUniqueSearchValues(rawValues, isAuthor = false) {
+      const seen = new Set();
+      const result = [];
+      const splitter = isAuthor ? /\s*,\s*|\s*&\s*|\s+and\s+/i : /\s*,\s*/;
+
+      (Array.isArray(rawValues) ? rawValues : [rawValues]).forEach((entry) => {
+        if (!entry) return;
+        const parts = Array.isArray(entry)
+          ? entry
+          : String(entry).split(splitter);
+
+        parts.forEach((item) => {
+          const clean = String(item || '').trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            result.push(clean);
+          }
+        });
+      });
+
+      return result;
+    }
+
+    function filterSearchChoices(choices, query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return choices;
+
+      const startsWithMatches = [];
+      const containsMatches = [];
+
+      choices.forEach((choice) => {
+        const lower = String(choice).toLowerCase();
+        if (lower.startsWith(q)) {
+          startsWithMatches.push(choice);
+        } else if (lower.includes(q)) {
+          containsMatches.push(choice);
+        }
+      });
+
+      return [...startsWithMatches, ...containsMatches];
+    }
+
+    function getSearchScopeOptions(books) {
+      const catalogGenres = books.flatMap((b) =>
+        Array.isArray(b.genres) && b.genres.length > 0
+          ? b.genres
+          : [b.genre || b.category]
+      );
+      const dbGenres = typeof getCategories === 'function' ? getCategories() : [];
+      const genres = splitUniqueSearchValues([...dbGenres, ...catalogGenres], false).sort((a, b) =>
+        a.localeCompare(b)
+      );
+
+      const catalogAuthors = books.flatMap((b) =>
+        Array.isArray(b.authors) && b.authors.length > 0 ? b.authors : [b.author]
+      );
+      const dbAuthors =
+        typeof getAuthors === 'function'
+          ? getAuthors()
+              .map((a) =>
+                String(a.fullName || a.name || `${a.firstName || ''} ${a.lastName || ''}`).trim()
+              )
+              .filter(Boolean)
+          : [];
+      const uniqueAuthors = splitUniqueSearchValues([...catalogAuthors, ...dbAuthors], true).sort(
+        (a, b) => a.localeCompare(b)
+      );
+
+      const uniqueYears = Array.from(
+        new Set(books.map((b) => getBookPubYear(b)).filter(Boolean))
+      ).sort((a, b) => Number(b) - Number(a) || b.localeCompare(a));
+
+      return { genres, uniqueAuthors, uniqueYears };
+    }
+
+    function renderSearchOptionsTray() {
+      const trayHost = document.getElementById('search-options-tray-host');
+      if (!trayHost) return;
+
+      if (!isSearchOpen || !['genre', 'author', 'pubYear'].includes(searchScope)) {
+        trayHost.innerHTML = '';
+        return;
+      }
+
+      const books = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
+      const { genres, uniqueAuthors, uniqueYears } = getSearchScopeOptions(books);
+
+      const configMap = {
+        genre: {
+          label: 'Genres:',
+          allItems: genres,
+          emptyAll: 'No genres listed yet.',
+          emptyMatch: 'No matching genres.'
+        },
+        author: {
+          label: 'Authors:',
+          allItems: uniqueAuthors,
+          emptyAll: 'No authors listed yet.',
+          emptyMatch: 'No matching authors.'
+        },
+        pubYear: {
+          label: 'Pub Years:',
+          allItems: uniqueYears,
+          emptyAll: 'No publication years listed yet.',
+          emptyMatch: 'No matching publication years.'
+        }
+      };
+
+      const cfg = configMap[searchScope];
+      const filteredItems = filterSearchChoices(cfg.allItems, searchQuery);
+      const qLower = searchQuery.trim().toLowerCase();
+
+      let chipsHTML = '';
+      if (cfg.allItems.length === 0) {
+        chipsHTML = `<span style="font-size:0.8em; color:#bfa181;">${cfg.emptyAll}</span>`;
+      } else if (filteredItems.length === 0) {
+        chipsHTML = `<span style="font-size:0.8em; color:#bfa181;">${cfg.emptyMatch}</span>`;
+      } else {
+        chipsHTML = filteredItems
+          .map((item) => {
+            const isActive =
+              selectedOptionValue.toLowerCase() === item.toLowerCase() ||
+              (filteredItems.length === 1 && qLower === item.toLowerCase());
+            const safeArg = String(item).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            return `<button type="button" class="option-chip ${isActive ? 'active' : ''}" onclick="selectOptionChip('${safeArg}')">${escapeSettingHTML(item)}</button>`;
+          })
+          .join('');
+      }
+
+      trayHost.innerHTML = `
+        <div class="search-options-tray open">
+          <span class="tray-label">${cfg.label}</span>
+          ${chipsHTML}
+        </div>
+      `;
+    }
+
     window.toggleSearchBar = function () {
       if (currentView !== 'collection') return;
       isSearchOpen = !isSearchOpen;
@@ -2448,13 +2587,34 @@
 
     window.selectOptionChip = function (val) {
       if (currentView !== 'collection') return;
-      selectedOptionValue = selectedOptionValue === val ? '' : val;
+      selectedOptionValue = selectedOptionValue.toLowerCase() === val.toLowerCase() ? '' : val;
       searchQuery = selectedOptionValue;
-      renderSubNavSearch();
+
+      const inp = document.getElementById('expandable-search-input');
+      if (inp) inp.value = searchQuery;
+
+      renderSearchOptionsTray();
       renderHomeCollection();
     };
 
     window.clearSearchFilter = function () {
+      const inp = document.getElementById('expandable-search-input');
+      const hasText = Boolean(
+        searchQuery.trim() || selectedOptionValue || (inp && inp.value.trim())
+      );
+
+      if (hasText && currentView === 'collection') {
+        searchQuery = '';
+        selectedOptionValue = '';
+        if (inp) {
+          inp.value = '';
+          inp.focus();
+        }
+        renderSearchOptionsTray();
+        renderHomeCollection();
+        return;
+      }
+
       searchQuery = '';
       selectedOptionValue = '';
       isSearchOpen = false;
@@ -2512,75 +2672,12 @@
         return;
       }
 
-      const books = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
-      const catalogGenres = Array.from(new Set(books.map((b) => b.genre || b.category).filter(Boolean)));
-      const dbGenres = typeof getCategories === 'function' ? getCategories() : [];
-      const genres = Array.from(new Set([...dbGenres, ...catalogGenres]));
-
-      const catalogAuthors = books.map((b) => b.author).filter(Boolean);
-      const dbAuthors =
-        typeof getAuthors === 'function'
-          ? getAuthors().map((a) => `${a.firstName || ''} ${a.lastName || ''}`.trim()).filter(Boolean)
-          : [];
-      const uniqueAuthors = Array.from(new Set([...catalogAuthors, ...dbAuthors]));
-
-      const uniqueYears = Array.from(
-        new Set(books.map((b) => getBookPubYear(b)).filter(Boolean))
-      ).sort((a, b) => Number(b) - Number(a) || b.localeCompare(a));
-
       const placeholderMap = {
         title: 'Type book title...',
         genre: 'Type or choose a genre below...',
         author: 'Type or choose an author below...',
         pubYear: 'Type or choose a publication year below...'
       };
-
-      let optionsTrayHTML = '';
-      if (isSearchOpen && searchScope === 'genre') {
-        optionsTrayHTML = `
-          <div class="search-options-tray open">
-            <span class="tray-label">Genres:</span>
-            ${genres
-              .map(
-                (g) =>
-                  `<button type="button" class="option-chip ${selectedOptionValue.toLowerCase() === g.toLowerCase() ? 'active' : ''}" onclick="selectOptionChip('${String(g).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${escapeSettingHTML(g)}</button>`
-              )
-              .join('')}
-          </div>
-        `;
-      } else if (isSearchOpen && searchScope === 'author') {
-        optionsTrayHTML = `
-          <div class="search-options-tray open">
-            <span class="tray-label">Authors:</span>
-            ${
-              uniqueAuthors.length
-                ? uniqueAuthors
-                    .map(
-                      (a) =>
-                        `<button type="button" class="option-chip ${selectedOptionValue.toLowerCase() === a.toLowerCase() ? 'active' : ''}" onclick="selectOptionChip('${String(a).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${escapeSettingHTML(a)}</button>`
-                    )
-                    .join('')
-                : `<span style="font-size:0.8em; color:#bfa181;">No authors listed yet.</span>`
-            }
-          </div>
-        `;
-      } else if (isSearchOpen && searchScope === 'pubYear') {
-        optionsTrayHTML = `
-          <div class="search-options-tray open">
-            <span class="tray-label">Pub Years:</span>
-            ${
-              uniqueYears.length
-                ? uniqueYears
-                    .map(
-                      (yr) =>
-                        `<button type="button" class="option-chip ${selectedOptionValue === yr ? 'active' : ''}" onclick="selectOptionChip('${String(yr).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${escapeSettingHTML(yr)}</button>`
-                    )
-                    .join('')
-                : `<span style="font-size:0.8em; color:#bfa181;">No publication years listed yet.</span>`
-            }
-          </div>
-        `;
-      }
 
       subBar.innerHTML = `
         <div class="sub-nav-bar">
@@ -2599,17 +2696,20 @@
               <button type="button" class="scope-pill ${searchScope === 'pubYear' ? 'active' : ''}" onclick="setSearchScope('pubYear')">Pub Year</button>
             </div>
             <input type="text" id="expandable-search-input" class="expandable-search-input" placeholder="${placeholderMap[searchScope] || 'Search...'}" value="${searchQuery.replace(/"/g, '"')}">
-            <button type="button" class="clear-search-btn" onclick="clearSearchFilter()" title="Close Search">×</button>
+            <button type="button" class="clear-search-btn" onclick="clearSearchFilter()" title="Clear / Close Search">×</button>
           </div>
         </div>
-        ${optionsTrayHTML}
+        <div id="search-options-tray-host"></div>
       `;
+
+      renderSearchOptionsTray();
 
       const inp = document.getElementById('expandable-search-input');
       if (inp) {
         inp.addEventListener('input', (e) => {
           searchQuery = e.target.value;
           selectedOptionValue = '';
+          renderSearchOptionsTray();
           renderHomeCollection();
         });
       }
@@ -2627,9 +2727,13 @@
 
       const prof = profilesMap[cleanName.toLowerCase()] || {};
       const catalog = ensureCatalogBooksLoaded().filter((b) => isAllowedForAge(b));
-      const authorBooks = catalog.filter(
-        (b) => String(b.author || '').trim().toLowerCase() === cleanName.toLowerCase()
-      );
+      const authorBooks = catalog.filter((b) => {
+        const bookAuthors = splitUniqueSearchValues(
+          Array.isArray(b.authors) && b.authors.length > 0 ? b.authors : [b.author],
+          true
+        );
+        return bookAuthors.some((a) => a.toLowerCase() === cleanName.toLowerCase());
+      });
 
       let modal = document.getElementById('reader-author-modal');
       if (!modal) {
@@ -2820,10 +2924,22 @@
             return String(b.title || '').toLowerCase().includes(q);
           }
           if (searchScope === 'genre') {
-            return String(b.genre || b.category || '').toLowerCase().includes(q);
+            const bookGenres = splitUniqueSearchValues(
+              Array.isArray(b.genres) && b.genres.length > 0 ? b.genres : [b.genre || b.category],
+              false
+            );
+            return selectedOptionValue
+              ? bookGenres.some((g) => g.toLowerCase() === q)
+              : bookGenres.some((g) => g.toLowerCase().includes(q));
           }
           if (searchScope === 'author') {
-            return String(b.author || '').toLowerCase().includes(q);
+            const bookAuthors = splitUniqueSearchValues(
+              Array.isArray(b.authors) && b.authors.length > 0 ? b.authors : [b.author],
+              true
+            );
+            return selectedOptionValue
+              ? bookAuthors.some((a) => a.toLowerCase() === q)
+              : bookAuthors.some((a) => a.toLowerCase().includes(q));
           }
           if (searchScope === 'pubYear') {
             const pubYr = getBookPubYear(b).toLowerCase();
@@ -3328,6 +3444,15 @@
 
     window.addEventListener('harayaDataSynced', () => {
       ensureCatalogBooksLoaded();
+      const isTypingInSearch =
+        document.activeElement && document.activeElement.id === 'expandable-search-input';
+
+      if (isTypingInSearch && currentView === 'collection') {
+        renderSearchOptionsTray();
+        renderHomeCollection();
+        return;
+      }
+
       if (!isUserActivelyEditingForm()) {
         renderApp();
       }
