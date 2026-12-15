@@ -3,15 +3,680 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Haraya Aklatan Collection — Private Member Portal</title>
-  <meta name="description" content="Haraya Aklatan Collection official portal. Exclusive digital library access for selected and verified customers.">
-  <meta name="robots" content="index, follow">
-  <meta http-equiv="refresh" content="0; url=main/index.html">
-  <script>
-    window.location.replace('main/index.html');
-  </script>
+  <title>Haraya Aklatan Collection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --nav-gold: #e5be6b;
+      --nav-gold-glow: rgba(229, 190, 107, 0.42);
+      --glass-brown: rgba(18, 13, 10, 0.84);
+      --glass-brown-card: rgba(22, 16, 12, 0.88);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body.landing-page {
+      display: block;
+      padding-left: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(
+          180deg,
+          rgba(8, 6, 5, 0.35) 0%,
+          rgba(8, 6, 5, 0.58) 55%,
+          rgba(8, 6, 5, 0.88) 100%
+        ),
+        url('../shared/background.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      font-family: 'Montserrat', sans-serif;
+      color: var(--text-cream);
+    }
+
+    /* TOP NAVIGATION HEADER (MATCHING DESIGN MOCKUP) */
+    .landing-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(24, 15, 10, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(168, 118, 69, 0.55);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .landing-nav {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 80px;
+      display: flex;
+      align-items: center;
+      gap: 54px;
+      flex-wrap: wrap;
+    }
+
+    .landing-nav-link {
+      position: relative;
+      text-decoration: none;
+      color: var(--text-cream);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 4px 2px;
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+      cursor: pointer;
+    }
+
+    .landing-nav-link:hover {
+      color: #f0d494;
+    }
+
+    .landing-nav-link.active {
+      color: var(--nav-gold);
+      text-shadow: 0 0 12px var(--nav-gold-glow);
+    }
+
+    .landing-nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--nav-gold);
+      box-shadow: 0 0 8px var(--nav-gold-glow);
+    }
+
+    /* HERO SECTION */
+    .hero-section {
+      min-height: 100vh;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 110px 80px 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-section .logo-container {
+      max-width: 700px;
+      width: 100%;
+    }
+
+    .hero-subcopy {
+      margin-top: 14px;
+      max-width: 580px;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: #dfd3c3;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+
+    .hero-section .auth-buttons {
+      margin-top: 22px;
+    }
+
+    /* CONTENT SECTIONS */
+    .landing-sections-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 80px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .info-section {
+      scroll-margin-top: 84px;
+      background: var(--glass-brown);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-brown);
+      border-radius: 14px;
+      padding: 34px 38px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.78);
+    }
+
+    .section-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--nav-gold);
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-family: 'Lucida Calligraphy', 'Lucida Handwriting', cursive;
+      font-size: 1.65rem;
+      font-weight: normal;
+      color: var(--text-cream);
+      margin-bottom: 10px;
+    }
+
+    .section-lead {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      max-width: 780px;
+      margin-bottom: 24px;
+    }
+
+    /* GRID & CARDS */
+    .cards-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .cards-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .info-card {
+      background: var(--glass-brown-card);
+      border: 1px solid rgba(140, 98, 57, 0.65);
+      border-radius: 10px;
+      padding: 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .info-card:hover {
+      border-color: var(--nav-gold);
+      transform: translateY(-2px);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: fit-content;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--nav-gold);
+      background: rgba(92, 64, 51, 0.45);
+      border: 1px solid rgba(229, 190, 107, 0.45);
+    }
+
+    .info-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-cream);
+    }
+
+    .info-card p {
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #d6c8b8;
+    }
+
+    /* RENTAL PRICING STRIP */
+    .tiers-strip {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(140, 98, 57, 0.4);
+    }
+
+    .tiers-strip-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .tiers-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .tier-pill-card {
+      background: rgba(14, 11, 9, 0.9);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .tier-pill-days {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .tier-pill-price {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--nav-gold);
+    }
+
+    /* PUBLISH & SECURITY SPLIT */
+    .publish-split {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .highlight-box {
+      background: rgba(34, 24, 18, 0.92);
+      border: 1px solid rgba(229, 190, 107, 0.55);
+      border-radius: 10px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .split-ratio-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .ratio-badge {
+      flex: 1;
+      background: rgba(14, 11, 9, 0.92);
+      border: 1px solid var(--border-brown);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .ratio-badge strong {
+      display: block;
+      font-size: 1.35rem;
+      color: var(--nav-gold);
+      margin-bottom: 2px;
+    }
+
+    .ratio-badge span {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .trust-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+
+    .trust-list li {
+      font-size: 0.84rem;
+      color: #d6c8b8;
+      line-height: 1.45;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .trust-list li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--nav-gold);
+      font-weight: 700;
+    }
+
+    /* FOOTER */
+    .landing-footer {
+      border-top: 1px solid rgba(140, 98, 57, 0.45);
+      background: rgba(12, 9, 7, 0.92);
+      padding: 26px 80px;
+    }
+
+    .landing-footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 980px) {
+      .landing-nav,
+      .hero-section,
+      .landing-sections-wrap,
+      .landing-footer {
+        padding-left: 28px;
+        padding-right: 28px;
+      }
+
+      .landing-nav {
+        gap: 24px;
+      }
+
+      .cards-grid-4,
+      .cards-grid-3,
+      .publish-split {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .tiers-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .landing-nav {
+        padding: 14px 18px;
+        gap: 14px 18px;
+      }
+
+      .landing-nav-link {
+        font-size: 0.74rem;
+        letter-spacing: 1px;
+      }
+
+      .hero-section {
+        padding: 100px 20px 44px;
+      }
+
+      .landing-sections-wrap {
+        padding: 10px 20px 60px;
+      }
+
+      .info-section {
+        padding: 24px 20px;
+      }
+
+      .cards-grid-4,
+      .cards-grid-3,
+      .publish-split,
+      .tiers-row {
+        grid-template-columns: 1fr;
+      }
+
+      .landing-footer {
+        padding: 22px 20px;
+      }
+    }
+  </style>
 </head>
-<body style="background:#0b0a09; color:#f5f2eb; font-family:sans-serif; display:flex; align-items:center; justify-content:center; height:100vh; margin:0;">
-  <p>Redirecting to Haraya Aklatan Collection Member Portal...</p>
+<body class="landing-page">
+  <!-- TOP NAVIGATION BAR -->
+  <header class="landing-header">
+    <nav class="landing-nav" aria-label="Landing Page Sections">
+      <a href="#home" class="landing-nav-link active" data-target="home">HOME</a>
+      <a href="#about" class="landing-nav-link" data-target="about">ABOUT</a>
+      <a href="#rentals" class="landing-nav-link" data-target="rentals">RENTALS</a>
+      <a href="#accounts" class="landing-nav-link" data-target="accounts">ACCOUNTS</a>
+      <a href="#publish" class="landing-nav-link" data-target="publish">PUBLISH</a>
+    </nav>
+  </header>
+
+  <!-- 1. HOME / HERO -->
+  <section id="home" class="hero-section">
+    <div class="logo-container">
+      <img src="../shared/logo.png" alt="Haraya Aklatan Collection Logo" onerror="this.style.display='none'">
+      <p class="tagline">Where Every Page Sparks Imagination</p>
+      <p class="hero-subcopy">
+        A web-based digital e-book rental portal featuring curated Philippine literature and multi-genre titles with instant chapter-by-chapter browser reading.
+      </p>
+      <div class="auth-buttons">
+        <a href="login.html" class="btn login-btn">Log In</a>
+        <a href="signup.html" class="btn signup-btn">Sign Up</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="landing-sections-wrap">
+    <!-- 2. ABOUT -->
+    <section id="about" class="info-section">
+      <span class="section-eyebrow">About the Portal</span>
+      <h2 class="section-title">Digital Library, Anytime in Your Browser</h2>
+      <p class="section-lead">
+        Haraya Aklatan Collection is an online-only e-book library built for seamless digital borrowing—no physical branch visits or external e-reader apps required.
+      </p>
+      <div class="cards-grid-3">
+        <div class="info-card">
+          <span class="step-badge">Catalog & Discovery</span>
+          <h3>Curated Multi-Genre Shelves</h3>
+          <p>Browse Philippine classics, poetry, folklore, historical fiction, and contemporary titles with interactive 3D hardcover previews, ratings, and reader reviews.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Built-In Reader</span>
+          <h3>Chapter-by-Chapter Reading</h3>
+          <p>Open rented titles directly in your browser with customizable font sizes, line spacing, reading width, and three warm-brown glass themes.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Real-Time Tracking</span>
+          <h3>Wishlist & Library Sync</h3>
+          <p>Save titles to your wishlist, monitor active and expired rentals with exact timestamps, and access your shelf across devices.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. RENTALS / HOW IT WORKS -->
+    <section id="rentals" class="info-section">
+      <span class="section-eyebrow">How It Works</span>
+      <h2 class="section-title">Rent & Read in Four Simple Steps</h2>
+      <p class="section-lead">
+        Borrow up to 5 books in a single checkout with transparent rental durations, instant QR payments, and automatic expiration reminders.
+      </p>
+      <div class="cards-grid-4">
+        <div class="info-card">
+          <span class="step-badge">Step 01</span>
+          <h3>Verify & Sign Up</h3>
+          <p>Register with a valid Philippine ID (PhilSys National ID, Passport, Driver's License, or UMID) via photo upload or live camera scan.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Step 02</span>
+          <h3>Choose Duration</h3>
+          <p>Select a book from the collection or your wishlist and pick a rental pass from 7 up to 90 days.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Step 03</span>
+          <h3>Pay via QR Code</h3>
+          <p>Scan and confirm payment via QRPh, GCash, or Maya to receive an instant official e-receipt.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Step 04</span>
+          <h3>Read & Renew</h3>
+          <p>Access chapters immediately in Current Reads, with 24-hour advance expiration alerts and one-click renewal.</p>
+        </div>
+      </div>
+
+      <div class="tiers-strip">
+        <div class="tiers-strip-label">Standard Rental Passes (Up to 5 Books per Order)</div>
+        <div class="tiers-row">
+          <div class="tier-pill-card">
+            <div class="tier-pill-days">7 Days</div>
+            <div class="tier-pill-price">₱85.00</div>
+          </div>
+          <div class="tier-pill-card">
+            <div class="tier-pill-days">15 Days</div>
+            <div class="tier-pill-price">₱150.00</div>
+          </div>
+          <div class="tier-pill-card">
+            <div class="tier-pill-days">30 Days</div>
+            <div class="tier-pill-price">₱250.00</div>
+          </div>
+          <div class="tier-pill-card">
+            <div class="tier-pill-days">60 Days</div>
+            <div class="tier-pill-price">₱450.00</div>
+          </div>
+          <div class="tier-pill-card">
+            <div class="tier-pill-days">90 Days</div>
+            <div class="tier-pill-price">₱600.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ACCOUNTS & AGE-SAFE BROWSING -->
+    <section id="accounts" class="info-section">
+      <span class="section-eyebrow">Member Accounts</span>
+      <h2 class="section-title">ID-Verified & Age-Appropriate Access</h2>
+      <p class="section-lead">
+        Every account is verified during registration to protect young readers and keep member credentials secure.
+      </p>
+      <div class="cards-grid-3">
+        <div class="info-card">
+          <span class="step-badge">Adult (18+)</span>
+          <h3>Full Catalog Access</h3>
+          <p>Verified readers aged 18 and above enjoy unrestricted browsing across all general patronage and 18+ mature titles.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Minor (Under 18)</span>
+          <h3>Automatic 18+ Filtering</h3>
+          <p>Minors registering with their own PhilSys National ID or Philippine Passport automatically have 18+ mature books hidden from view.</p>
+        </div>
+        <div class="info-card">
+          <span class="step-badge">Minor + Guardian</span>
+          <h3>PIN Control & Auto-Upgrade</h3>
+          <p>Verified guardians manage 18+ visibility with a 4–6 digit PIN, and the account automatically transitions to Adult on the minor's 18th birthday.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PUBLISH & MEMBER SECURITY -->
+    <section id="publish" class="info-section">
+      <span class="section-eyebrow">Community Publishing</span>
+      <h2 class="section-title">Share Your Stories & Earn on Every Rental</h2>
+      <p class="section-lead">
+        Verified members can submit original works for developer review and earn monthly payouts whenever readers rent their published titles.
+      </p>
+      <div class="publish-split">
+        <div class="info-card">
+          <span class="step-badge">Creator Revenue Share</span>
+          <h3>Publish Manuscripts & Track Earnings</h3>
+          <p>
+            Submit your book title, author details, cover photo, pricing tiers, and <code>.txt</code> manuscript through the Upload Book portal. Once approved and published to the live collection, you receive notifications on every rental and automated end-of-month payouts.
+          </p>
+          <div class="split-ratio-row">
+            <div class="ratio-badge">
+              <strong>90%</strong>
+              <span>Author / Uploader Share</span>
+            </div>
+            <div class="ratio-badge">
+              <strong>10%</strong>
+              <span>Platform Maintenance Fee</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="highlight-box">
+          <div>
+            <span class="step-badge">Member Protection</span>
+            <h3 style="margin-top: 8px; font-size: 1rem;">Account Policies & Support</h3>
+            <ul class="trust-list">
+              <li>Strict one-account-per-member ID verification policy.</li>
+              <li>3-step ID-verified Forgot Password recovery.</li>
+              <li>Annual account re-activation with a 3-day grace margin.</li>
+              <li>Built-in customer incident reporting and live status tracking.</li>
+            </ul>
+          </div>
+          <div class="auth-buttons" style="margin-top: 6px;">
+            <a href="login.html" class="btn login-btn">Log In</a>
+            <a href="signup.html" class="btn signup-btn">Create Account</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="landing-footer-inner">
+      <span>Haraya Aklatan Collection — Private Digital Library Portal</span>
+      <div class="footer-links">
+        <a href="#home" class="landing-nav-link" data-target="home" style="font-size: 0.74rem;">Back to Top</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const navLinks = Array.from(document.querySelectorAll('.landing-header .landing-nav-link'));
+      const sections = navLinks
+        .map((link) => document.getElementById(link.dataset.target))
+        .filter(Boolean);
+
+      let isManualScrolling = false;
+      let scrollLockTimer = null;
+
+      function setActiveNav(targetId) {
+        navLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.target === targetId);
+        });
+      }
+
+      document.querySelectorAll('.landing-nav-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const targetId = link.dataset.target;
+          const targetEl = document.getElementById(targetId);
+          if (!targetEl) return;
+
+          e.preventDefault();
+          setActiveNav(targetId);
+
+          isManualScrolling = true;
+          if (scrollLockTimer) clearTimeout(scrollLockTimer);
+          scrollLockTimer = setTimeout(() => {
+            isManualScrolling = false;
+          }, 800);
+
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          history.replaceState(null, '', `#${targetId}`);
+        });
+      });
+
+      function updateActiveOnScroll() {
+        if (isManualScrolling || sections.length === 0) return;
+
+        const scrollMarker = window.scrollY + 180;
+        let currentId = sections[0].id;
+
+        sections.forEach((sec) => {
+          if (sec.offsetTop <= scrollMarker) {
+            currentId = sec.id;
+          }
+        });
+
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          currentId = sections[sections.length - 1].id;
+        }
+
+        setActiveNav(currentId);
+      }
+
+      window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
+    })();
+  </script>
 </body>
 </html>
