@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Haraya Aklatan Collection</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
   <style>
     :root {
-      --nav-gold: #e5be6b;
-      --nav-gold-glow: rgba(229, 190, 107, 0.42);
-      --glass-brown: rgba(18, 13, 10, 0.84);
-      --glass-brown-card: rgba(22, 16, 12, 0.88);
+      --nav-gold: #e6c168;
+      --nav-gold-glow: rgba(230, 193, 104, 0.45);
+      --glass-brown: rgba(18, 13, 10, 0.86);
+      --glass-brown-card: rgba(22, 16, 12, 0.9);
     }
 
     html {
@@ -19,14 +19,15 @@
     }
 
     body.landing-page {
-      display: block;
-      padding-left: 0;
+      display: block !important;
+      padding-left: 0 !important;
       min-height: 100vh;
-      overflow-x: hidden;
+      height: auto;
+      overflow-x: clip;
       background-image:
         linear-gradient(
           180deg,
-          rgba(8, 6, 5, 0.35) 0%,
+          rgba(8, 6, 5, 0.34) 0%,
           rgba(8, 6, 5, 0.58) 55%,
           rgba(8, 6, 5, 0.88) 100%
         ),
@@ -39,18 +40,18 @@
       color: var(--text-cream);
     }
 
-    /* TOP NAVIGATION HEADER (MATCHING DESIGN MOCKUP) */
+    /* TOP NAVIGATION HEADER */
     .landing-header {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       z-index: 1000;
-      background: rgba(24, 15, 10, 0.72);
+      background: rgba(26, 15, 9, 0.86);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border-bottom: 1px solid rgba(168, 118, 69, 0.55);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      border-bottom: 1px solid #8c6239;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
     }
 
     .landing-nav {
@@ -66,7 +67,7 @@
     .landing-nav-link {
       position: relative;
       text-decoration: none;
-      color: var(--text-cream);
+      color: #f4f1ea;
       font-family: 'Montserrat', sans-serif;
       font-size: 0.84rem;
       font-weight: 600;
@@ -75,14 +76,15 @@
       padding: 4px 2px;
       transition: color 0.25s ease, text-shadow 0.25s ease;
       cursor: pointer;
+      user-select: none;
     }
 
     .landing-nav-link:hover {
-      color: #f0d494;
+      color: #f2d58c;
     }
 
     .landing-nav-link.active {
-      color: var(--nav-gold);
+      color: var(--nav-gold) !important;
       text-shadow: 0 0 12px var(--nav-gold-glow);
     }
 
@@ -137,7 +139,6 @@
     }
 
     .info-section {
-      scroll-margin-top: 84px;
       background: var(--glass-brown);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -190,7 +191,7 @@
       background: var(--glass-brown-card);
       border: 1px solid rgba(140, 98, 57, 0.65);
       border-radius: 10px;
-      padding: 20px 20px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -215,7 +216,7 @@
       text-transform: uppercase;
       color: var(--nav-gold);
       background: rgba(92, 64, 51, 0.45);
-      border: 1px solid rgba(229, 190, 107, 0.45);
+      border: 1px solid rgba(230, 193, 104, 0.45);
     }
 
     .info-card h3 {
@@ -283,7 +284,7 @@
 
     .highlight-box {
       background: rgba(34, 24, 18, 0.92);
-      border: 1px solid rgba(229, 190, 107, 0.55);
+      border: 1px solid rgba(230, 193, 104, 0.55);
       border-radius: 10px;
       padding: 22px;
       display: flex;
@@ -430,13 +431,13 @@
 </head>
 <body class="landing-page">
   <!-- TOP NAVIGATION BAR -->
-  <header class="landing-header">
+  <header class="landing-header" id="landing-header">
     <nav class="landing-nav" aria-label="Landing Page Sections">
-      <a href="#home" class="landing-nav-link active" data-target="home">HOME</a>
-      <a href="#about" class="landing-nav-link" data-target="about">ABOUT</a>
-      <a href="#rentals" class="landing-nav-link" data-target="rentals">RENTALS</a>
-      <a href="#accounts" class="landing-nav-link" data-target="accounts">ACCOUNTS</a>
-      <a href="#publish" class="landing-nav-link" data-target="publish">PUBLISH</a>
+      <a href="#home" class="landing-nav-link active" data-target="home" onclick="scrollToLandingSection(event, 'home')">HOME</a>
+      <a href="#about" class="landing-nav-link" data-target="about" onclick="scrollToLandingSection(event, 'about')">ABOUT</a>
+      <a href="#rentals" class="landing-nav-link" data-target="rentals" onclick="scrollToLandingSection(event, 'rentals')">RENTALS</a>
+      <a href="#accounts" class="landing-nav-link" data-target="accounts" onclick="scrollToLandingSection(event, 'accounts')">ACCOUNTS</a>
+      <a href="#publish" class="landing-nav-link" data-target="publish" onclick="scrollToLandingSection(event, 'publish')">PUBLISH</a>
     </nav>
   </header>
 
@@ -615,68 +616,79 @@
     <div class="landing-footer-inner">
       <span>Haraya Aklatan Collection — Private Digital Library Portal</span>
       <div class="footer-links">
-        <a href="#home" class="landing-nav-link" data-target="home" style="font-size: 0.74rem;">Back to Top</a>
+        <a href="#home" class="landing-nav-link" data-target="home" onclick="scrollToLandingSection(event, 'home')" style="font-size: 0.74rem;">Back to Top</a>
       </div>
     </div>
   </footer>
 
   <script>
-    (function () {
-      const navLinks = Array.from(document.querySelectorAll('.landing-header .landing-nav-link'));
-      const sections = navLinks
-        .map((link) => document.getElementById(link.dataset.target))
-        .filter(Boolean);
+    let isManualScrolling = false;
+    let scrollLockTimer = null;
 
-      let isManualScrolling = false;
-      let scrollLockTimer = null;
+    function setActiveNav(targetId) {
+      document.querySelectorAll('.landing-header .landing-nav-link').forEach((link) => {
+        link.classList.toggle('active', link.getAttribute('data-target') === targetId);
+      });
+    }
 
-      function setActiveNav(targetId) {
-        navLinks.forEach((link) => {
-          link.classList.toggle('active', link.dataset.target === targetId);
-        });
-      }
+    function scrollToLandingSection(event, sectionId) {
+      if (event) event.preventDefault();
+      const targetEl = document.getElementById(sectionId);
+      if (!targetEl) return;
 
-      document.querySelectorAll('.landing-nav-link').forEach((link) => {
-        link.addEventListener('click', (e) => {
-          const targetId = link.dataset.target;
-          const targetEl = document.getElementById(targetId);
-          if (!targetEl) return;
+      setActiveNav(sectionId);
 
-          e.preventDefault();
-          setActiveNav(targetId);
+      isManualScrolling = true;
+      if (scrollLockTimer) clearTimeout(scrollLockTimer);
+      scrollLockTimer = setTimeout(() => {
+        isManualScrolling = false;
+      }, 900);
 
-          isManualScrolling = true;
-          if (scrollLockTimer) clearTimeout(scrollLockTimer);
-          scrollLockTimer = setTimeout(() => {
-            isManualScrolling = false;
-          }, 800);
+      const headerEl = document.getElementById('landing-header');
+      const headerOffset = headerEl ? headerEl.offsetHeight + 16 : 76;
+      const targetTop = Math.max(
+        0,
+        targetEl.getBoundingClientRect().top + (window.scrollY || window.pageYOffset) - headerOffset
+      );
 
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          history.replaceState(null, '', `#${targetId}`);
-        });
+      window.scrollTo({
+        top: targetTop,
+        behavior: 'smooth'
       });
 
-      function updateActiveOnScroll() {
-        if (isManualScrolling || sections.length === 0) return;
+      try {
+        history.replaceState(null, '', '#' + sectionId);
+      } catch (e) {}
+    }
 
-        const scrollMarker = window.scrollY + 180;
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (isManualScrolling) return;
+        const navLinks = Array.from(document.querySelectorAll('.landing-header .landing-nav-link'));
+        const sections = navLinks
+          .map((link) => document.getElementById(link.getAttribute('data-target')))
+          .filter(Boolean);
+
+        if (!sections.length) return;
+
+        const scrollPos = (window.scrollY || window.pageYOffset) + 180;
         let currentId = sections[0].id;
 
         sections.forEach((sec) => {
-          if (sec.offsetTop <= scrollMarker) {
+          if (sec.offsetTop <= scrollPos) {
             currentId = sec.id;
           }
         });
 
-        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+        if (window.innerHeight + (window.scrollY || window.pageYOffset) >= document.documentElement.scrollHeight - 24) {
           currentId = sections[sections.length - 1].id;
         }
 
         setActiveNav(currentId);
-      }
-
-      window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
-    })();
+      },
+      { passive: true }
+    );
   </script>
 </body>
 </html>
