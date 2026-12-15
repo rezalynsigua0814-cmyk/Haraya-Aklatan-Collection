@@ -1,8 +1,9 @@
 // frontend/upload-book.js
 // Customer Book Upload Portal with line-by-line .txt chapter parsing, 2-row stacked layout,
 // clickable submitted books modal viewer, warm brown glass theme,
-// multi-genre checkbox grid + inline + Category creation (maps to existing system genres if matched,
-// or creates new ones), live cover preview, automatic image compression, and localStorage/API sync.
+// multi-author (+) support, multi-genre checkbox grid + inline + Category creation
+// (maps to existing system genres if matched, or creates new ones), live cover preview,
+// automatic image compression, and localStorage/API sync.
 
 (function () {
   const SUBMISSIONS_STORAGE_KEY = 'haraya_book_submissions_v1';
@@ -89,6 +90,78 @@
       .trim();
   }
 
+  function splitCustomerAuthorNames(rawAuthor) {
+    if (Array.isArray(rawAuthor)) {
+      return rawAuthor.map((a) => String(a || '').trim()).filter(Boolean);
+    }
+    return String(rawAuthor || '')
+      .split(/\s*,\s*|\s*&\s*|\s+and\s+/i)
+      .map((a) => a.trim())
+      .filter(Boolean);
+  }
+
+  function getRawCustomerAuthorInputValues() {
+    const primaryEl = document.getElementById('cust-upload-author');
+    const listEl = document.getElementById('cust-upload-author-list');
+    if (!primaryEl) return null;
+
+    const values = [String(primaryEl.value || '')];
+    if (listEl) {
+      listEl.querySelectorAll('.cust-extra-author-input').forEach((inp) => {
+        values.push(String(inp.value || ''));
+      });
+    }
+    return values;
+  }
+
+  function collectCustomerUploadAuthors() {
+    const rawValues = getRawCustomerAuthorInputValues() || [];
+    const collected = [];
+    rawValues.forEach((val) => {
+      collected.push(...splitCustomerAuthorNames(val));
+    });
+
+    const seen = new Set();
+    const unique = [];
+    collected.forEach((name) => {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(clean);
+      }
+    });
+    return unique;
+  }
+
+  window.addCustomerAuthorInputRow = function (initialVal = '') {
+    const listEl = document.getElementById('cust-upload-author-list');
+    if (!listEl) return;
+
+    const row = document.createElement('div');
+    row.className = 'cust-multi-author-row';
+    row.innerHTML = `
+      <input type="text" class="cust-extra-author-input" placeholder="Additional author full name">
+      <button type="button" class="cust-multi-author-remove-btn" onclick="removeCustomerAuthorInputRow(this)" title="Remove author">×</button>
+    `;
+    const newInput = row.querySelector('input');
+    if (newInput && initialVal) {
+      newInput.value = initialVal;
+    }
+    listEl.appendChild(row);
+    writeUploadDraft();
+    if (newInput) newInput.focus();
+  };
+
+  window.removeCustomerAuthorInputRow = function (btnEl) {
+    const row = btnEl && btnEl.closest ? btnEl.closest('.cust-multi-author-row') : null;
+    if (row) {
+      row.remove();
+      writeUploadDraft();
+    }
+  };
+
   function readLocalFallbackCategories() {
     try {
       const raw = localStorage.getItem(CUSTOM_CATEGORIES_FALLBACK_KEY);
@@ -173,9 +246,19 @@
     try {
       const prev = readUploadDraft();
       const titleVal = document.getElementById('cust-upload-title')?.value;
-      const authorVal = document.getElementById('cust-upload-author')?.value;
+      const rawAuthorInputs = getRawCustomerAuthorInputValues();
+      const cleanedAuthors = rawAuthorInputs
+        ? collectCustomerUploadAuthors()
+        : Array.isArray(prev.authors)
+          ? prev.authors
+          : splitCustomerAuthorNames(prev.author || '');
+
       const groupEl = document.getElementById('cust-upload-genre-group');
-      const selectedGenres = groupEl ? getSelectedUploadGenres() : (Array.isArray(prev.genres) ? prev.genres : []);
+      const selectedGenres = groupEl
+        ? getSelectedUploadGenres()
+        : Array.isArray(prev.genres)
+          ? prev.genres
+          : [];
       const yearVal = document.getElementById('cust-upload-year')?.value;
       const matureVal = document.getElementById('cust-upload-mature')?.value;
       const descVal = document.getElementById('cust-upload-desc')?.value;
@@ -186,11 +269,21 @@
       const p90Val = document.getElementById('cust-price-90d')?.value;
 
       const nextGenres = Array.isArray(extra.genres) ? extra.genres : selectedGenres;
+      const nextAuthorInputs =
+        rawAuthorInputs !== null
+          ? rawAuthorInputs
+          : Array.isArray(prev.authorInputs) && prev.authorInputs.length > 0
+            ? prev.authorInputs
+            : cleanedAuthors.length > 0
+              ? cleanedAuthors
+              : [''];
 
       const nextDraft = {
         ...prev,
         title: titleVal !== undefined ? titleVal : prev.title || '',
-        author: authorVal !== undefined ? authorVal : prev.author || '',
+        authorInputs: nextAuthorInputs,
+        authors: cleanedAuthors,
+        author: cleanedAuthors.join(', '),
         genres: nextGenres,
         genre: nextGenres.join(', '),
         published: yearVal !== undefined ? yearVal : prev.published || '',
@@ -229,7 +322,6 @@
   function attachUploadDraftListeners() {
     const ids = [
       'cust-upload-title',
-      'cust-upload-author',
       'cust-upload-year',
       'cust-upload-mature',
       'cust-upload-desc',
@@ -245,6 +337,12 @@
       el.addEventListener('input', () => writeUploadDraft());
       el.addEventListener('change', () => writeUploadDraft());
     });
+
+    const authorListEl = document.getElementById('cust-upload-author-list');
+    if (authorListEl) {
+      authorListEl.addEventListener('input', () => writeUploadDraft());
+      authorListEl.addEventListener('change', () => writeUploadDraft());
+    }
 
     const genreGroup = document.getElementById('cust-upload-genre-group');
     if (genreGroup) {
@@ -381,6 +479,36 @@
         font-size: 0.76rem;
         font-weight: 600;
         color: #dfc6a9;
+      }
+      .cust-multi-author-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .cust-multi-author-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .cust-multi-author-row input {
+        flex: 1;
+      }
+      .cust-multi-author-remove-btn {
+        width: 34px;
+        height: 36px;
+        border-radius: 6px;
+        border: 1px solid rgba(217, 83, 79, 0.7);
+        background: rgba(54, 20, 20, 0.85);
+        color: #ff9c99;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: all 0.2s ease;
+      }
+      .cust-multi-author-remove-btn:hover {
+        background: rgba(217, 83, 79, 0.35);
+        border-color: #ff9c99;
       }
       .upload-genre-label-row {
         display: flex;
@@ -1091,7 +1219,8 @@
 
     const draft = readUploadDraft();
     const title = (document.getElementById('cust-upload-title')?.value || '').trim();
-    const author = (document.getElementById('cust-upload-author')?.value || '').trim();
+    const authorList = collectCustomerUploadAuthors();
+    const author = authorList.join(', ');
     const rawGenres = getSelectedUploadGenres();
 
     if (rawGenres.length === 0) {
@@ -1138,7 +1267,7 @@
         ? manuscriptInput.files[0]
         : null;
 
-    if (!title || !author || !desc) {
+    if (!title || authorList.length === 0 || !desc) {
       writeUploadDraft();
       lastSubmissionStatusType = 'err';
       lastSubmissionStatusMsg = 'Please fill in all required fields (Title, Author, and Description).';
@@ -1199,6 +1328,7 @@
       submissionId: nextSubId,
       title: title,
       author: author,
+      authors: authorList,
       genre: genre,
       genres: genreList,
       category: genre,
@@ -1282,6 +1412,15 @@
       uploadedParsedChapters = draft.parsedChapters;
     }
 
+    const draftAuthorInputs =
+      Array.isArray(draft.authorInputs) && draft.authorInputs.length > 0
+        ? draft.authorInputs
+        : Array.isArray(draft.authors) && draft.authors.length > 0
+          ? draft.authors
+          : splitCustomerAuthorNames(draft.author || '');
+    const primaryAuthorVal = draftAuthorInputs[0] || '';
+    const extraAuthorVals = draftAuthorInputs.slice(1);
+
     const genres = getAvailableUploadGenres();
     const draftGenresRaw = Array.isArray(draft.genres)
       ? draft.genres
@@ -1341,6 +1480,9 @@
                 const genreDisplay = Array.isArray(s.genres) && s.genres.length > 0
                   ? s.genres.join(', ')
                   : (s.genre || s.category || 'General');
+                const authorDisplay = Array.isArray(s.authors) && s.authors.length > 0
+                  ? s.authors.join(', ')
+                  : (s.author || 'Unknown Author');
                 return `
                   <div class="upload-sub-card">
                     <img src="${escapeUploadAttr(s.cover || FALLBACK_COVER)}"
@@ -1354,7 +1496,7 @@
                       </div>
                       <div class="upload-sub-title">${escapeUploadHTML(s.title)}</div>
                       <div class="upload-sub-meta">
-                        by <strong>${escapeUploadHTML(s.author)}</strong> • ${escapeUploadHTML(genreDisplay)} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
+                        by <strong>${escapeUploadHTML(authorDisplay)}</strong> • ${escapeUploadHTML(genreDisplay)} • ${escapeUploadHTML(s.published || 'N/A')} • ${s.mature ? '18+' : 'All Age'}<br>
                         Submitted: ${escapeUploadHTML(formatUploadDate(s.submittedAt))}
                         ${s.manuscriptFileName ? `<br>File: ${escapeUploadHTML(s.manuscriptFileName)}${s.manuscriptFileSize ? ` (${escapeUploadHTML(s.manuscriptFileSize)})` : ''}${chCount ? ` • ${chCount} Chapter Row${chCount === 1 ? '' : 's'}` : ''}` : ''}
                         ${tiersText ? `<br>Tiers: ${escapeUploadHTML(tiersText)}` : ''}
@@ -1413,8 +1555,23 @@
                 <input type="text" id="cust-upload-title" required placeholder="Enter book title" value="${escapeUploadAttr(draft.title || '')}">
               </div>
               <div class="upload-field">
-                <label for="cust-upload-author">Author Full Name *</label>
-                <input type="text" id="cust-upload-author" required placeholder="e.g., Nick Joaquin" value="${escapeUploadAttr(draft.author || '')}">
+                <div class="upload-genre-label-row">
+                  <label for="cust-upload-author" style="margin: 0;">Author Full Name(s) *</label>
+                  <button type="button" class="upload-inline-cat-btn" onclick="addCustomerAuthorInputRow()" title="Add another author">+</button>
+                </div>
+                <div id="cust-upload-author-list" class="cust-multi-author-list">
+                  <input type="text" id="cust-upload-author" required placeholder="e.g., Nick Joaquin" value="${escapeUploadAttr(primaryAuthorVal)}">
+                  ${extraAuthorVals
+                    .map(
+                      (extraName) => `
+                        <div class="cust-multi-author-row">
+                          <input type="text" class="cust-extra-author-input" value="${escapeUploadAttr(extraName)}" placeholder="Additional author full name">
+                          <button type="button" class="cust-multi-author-remove-btn" onclick="removeCustomerAuthorInputRow(this)" title="Remove author">×</button>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>
               </div>
             </div>
 
