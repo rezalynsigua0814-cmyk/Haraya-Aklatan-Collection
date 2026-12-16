@@ -3,7 +3,6 @@
 // 1. Developer Direct Upload (+ Add New Book — with inline + Category inside the modal)
 // 2. Customer Book Upload Requests (Developer Review Queue with APPROVED / REJECTED actions,
 //    customer deletion of Approved books -> DELETED status + logical book deletion, & notifications)
-
 (function () {
   let submissionSearchQuery = '';
   let submissionStatusFilter = 'ALL';
@@ -41,6 +40,7 @@
         gap: 18px;
         width: 100%;
       }
+
       .upload-system-panel {
         width: 100%;
         background: rgba(13, 11, 10, 0.96);
@@ -49,6 +49,7 @@
         padding: 20px 24px;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
       }
+
       .upload-system-header {
         display: flex;
         justify-content: space-between;
@@ -56,11 +57,13 @@
         flex-wrap: wrap;
         gap: 14px;
       }
+
       .upload-system-header.with-divider {
         padding-bottom: 14px;
         margin-bottom: 16px;
         border-bottom: 1px solid rgba(140, 98, 57, 0.35);
       }
+
       .upload-system-title-wrap {
         display: flex;
         flex-direction: column;
@@ -68,12 +71,14 @@
         flex: 1;
         min-width: 240px;
       }
+
       .upload-system-title-row {
         display: flex;
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
       }
+
       .upload-system-tag {
         font-size: 0.66rem;
         font-weight: 700;
@@ -86,23 +91,27 @@
         color: var(--text-cream);
         white-space: nowrap;
       }
+
       .upload-system-desc {
         font-size: 0.8rem;
         color: var(--text-muted);
         line-height: 1.45;
       }
+
       .upload-direct-controls {
         display: flex;
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
       }
+
       .sub-summary-pills {
         display: flex;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
       }
+
       .sub-count-pill {
         font-size: 0.72rem;
         font-weight: 700;
@@ -110,21 +119,25 @@
         border-radius: 999px;
         white-space: nowrap;
       }
+
       .sub-count-pill.pending {
         background: rgba(217, 130, 43, 0.16);
         border: 1px solid #d9822b;
         color: #f3b169;
       }
+
       .sub-count-pill.approved {
         background: rgba(75, 181, 67, 0.15);
         border: 1px solid var(--status-ok);
         color: #7ee276;
       }
+
       .sub-count-pill.rejected {
         background: rgba(217, 83, 79, 0.16);
         border: 1px solid var(--status-err);
         color: #ff9c99;
       }
+
       .upload-policy-strip {
         display: flex;
         align-items: center;
@@ -139,9 +152,11 @@
         font-size: 0.77rem;
         color: var(--text-muted);
       }
+
       .upload-policy-strip strong {
         color: var(--text-cream);
       }
+
       .sub-queue-toolbar {
         display: flex;
         align-items: center;
@@ -150,20 +165,24 @@
         margin-bottom: 16px;
         width: 100%;
       }
+
       .sub-queue-toolbar .dev-search-box {
         flex: 1;
         min-width: 240px;
         margin-bottom: 0;
       }
+
       .tbl-btn.approve-btn {
         background: rgba(24, 46, 22, 0.92);
         border-color: var(--status-ok);
         color: #7ee276;
       }
+
       .tbl-btn.approve-btn:hover {
         background: var(--status-ok);
         color: #111;
       }
+
       .sub-modal-terms-box {
         background: rgba(28, 22, 17, 0.95);
         border: 1px solid rgba(75, 181, 67, 0.45);
@@ -175,6 +194,7 @@
         color: #d9d1c5;
         line-height: 1.5;
       }
+
       .sub-modal-terms-title {
         font-size: 0.72rem;
         font-weight: 700;
@@ -369,22 +389,52 @@
     }
   }
 
-  function saveUpdatedCatalogBooks(booksArray) {
-    const cleanList = deduplicateCatalogByBookId(booksArray);
-    try {
-      localStorage.setItem('haraya_catalog_data', JSON.stringify(cleanList));
-      localStorage.setItem('haraya_books', JSON.stringify(cleanList));
-    } catch (e) {}
-    if (typeof saveCatalog === 'function') {
-      Promise.resolve(saveCatalog(cleanList)).catch(() => {});
+  // Safely upserts a single book via /api/books/upsert so existing server books are never overwritten
+  async function upsertSingleCatalogBookSafe(bookRecord, localBooksFallback = []) {
+    let serverResult = { ok: false, error: 'Server unavailable' };
+
+    if (typeof window.saveSingleBookToServer === 'function') {
+      serverResult = await window.saveSingleBookToServer(bookRecord);
+    } else {
+      try {
+        const apiBase = window.HARAYA_API_BASE || '';
+        const res = await fetch(`${apiBase}/api/books/upsert`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bookRecord)
+        });
+        const data = await res.json().catch(() => ({}));
+        serverResult = { ok: res.ok, book: data.book, error: res.ok ? '' : `HTTP ${res.status}` };
+      } catch (e) {
+        serverResult = { ok: false, error: e.message || 'Network error' };
+      }
     }
-    const apiBase = window.HARAYA_API_BASE || '';
-    fetch(`${apiBase}/api/books`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cleanList)
-    }).catch(() => {});
-    return cleanList;
+
+    if (serverResult.ok && typeof window.syncDatabaseFromServer === 'function') {
+      await window.syncDatabaseFromServer();
+      return {
+        ok: true,
+        book: serverResult.book || bookRecord,
+        books:
+          typeof window.getAllBackendBooks === 'function'
+            ? window.getAllBackendBooks()
+            : localBooksFallback
+      };
+    }
+
+    const cleanList = deduplicateCatalogByBookId(localBooksFallback).map((b) =>
+      typeof window.stripBookHeavyTextForCache === 'function'
+        ? window.stripBookHeavyTextForCache(b)
+        : b
+    );
+    window._HARAYA_MEMORY_CATALOG = cleanList;
+    try {
+      localStorage.removeItem('haraya_books');
+      localStorage.setItem('haraya_catalog_data', JSON.stringify(cleanList));
+    } catch (e) {}
+    window.dispatchEvent(new CustomEvent('harayaDataSynced'));
+
+    return { ok: serverResult.ok, book: bookRecord, books: cleanList, error: serverResult.error };
   }
 
   function persistSubmissionsFast(submissionsArray) {
@@ -408,10 +458,10 @@
     const fromStore = typeof window.getBookSubmissions === 'function' ? window.getBookSubmissions() : [];
     let fromLocal = [];
     try {
-      const parsed =
-        JSON.parse(localStorage.getItem('haraya_book_submissions_v1') || '[]');
+      const parsed = JSON.parse(localStorage.getItem('haraya_book_submissions_v1') || '[]');
       if (Array.isArray(parsed)) fromLocal = parsed;
     } catch (e) {}
+
     const map = new Map();
     [...(Array.isArray(fromStore) ? fromStore : []), ...fromLocal].forEach((s) => {
       if (!s || !s.submissionId) return;
@@ -466,10 +516,7 @@
     };
     persistSubmissionsFast(submissions);
 
-    const books =
-      typeof window.getAllBackendBooks === 'function'
-        ? window.getAllBackendBooks()
-        : [];
+    const books = typeof window.getAllBackendBooks === 'function' ? window.getAllBackendBooks() : [];
     const pubIdUpper = String(sub.publishedBookId || '').trim().toUpperCase();
     const titleLower = String(sub.title || '').trim().toLowerCase();
 
@@ -481,8 +528,9 @@
       const matchesPublished =
         (pubIdUpper && bkId === pubIdUpper) ||
         (bSubId && bSubId === targetSubId) ||
-        (String(b.uploadedBy || '').toLowerCase() === 'customer' && titleLower && bTitle === titleLower);
-
+        (String(b.uploadedBy || '').toLowerCase() === 'customer' &&
+          titleLower &&
+          bTitle === titleLower);
       if (!matchesPublished) return b;
       return {
         ...b,
@@ -492,7 +540,15 @@
       };
     });
 
-    const savedBooks = saveUpdatedCatalogBooks(updatedBooks);
+    const targetUpdatedBook = updatedBooks.find(
+      (b) => b && b.logicallyDeleted === true && b.deletedAt === deletedIso
+    );
+    let savedBooks = updatedBooks;
+    if (targetUpdatedBook) {
+      const res = await upsertSingleCatalogBookSafe(targetUpdatedBook, updatedBooks);
+      savedBooks = res.books || updatedBooks;
+    }
+
     if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
       window.syncAndPruneAuthorsDirectory(savedBooks);
     }
@@ -509,13 +565,15 @@
       (s) => String(s.submissionId) === String(subId)
     );
     if (!sub || typeof openDevModal !== 'function') return;
+
     const stLower = String(sub.status || 'Pending').toLowerCase();
     const badgeClass =
       stLower === 'approved'
         ? 'ok'
         : stLower === 'rejected' || stLower === 'deleted'
-          ? 'err'
-          : 'neutral';
+        ? 'err'
+        : 'neutral';
+
     const safeSubIdAttr = escapeAttr(sub.submissionId);
     const safeSubIdHTML = escapeHTML(sub.submissionId);
     const pricing = resolveSubmissionTiers(sub.pricing);
@@ -527,6 +585,7 @@
         <div class="dev-modal-title">Review Customer Book Request (${safeSubIdHTML})</div>
         <button type="button" class="close-nav-btn" onclick="closeDevModal()">×</button>
       </div>
+
       <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap;">
         <img src="${escapeAttr(sub.cover || FALLBACK_COVER)}" alt="${escapeAttr(sub.title)}"
           style="width:104px; height:144px; object-fit:cover; border-radius:6px; border:1px solid var(--border-brown); flex-shrink:0;"
@@ -540,8 +599,8 @@
           <h3 style="font-size:1.18rem; color:var(--text-cream); margin-bottom:4px;">${escapeHTML(sub.title)}</h3>
           <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;">
             by <strong style="color:var(--text-cream);">${escapeHTML(sub.author)}</strong>
-- ${escapeHTML(genreDisplay)}
-- Published: ${escapeHTML(sub.published || 'N/A')}
+            • ${escapeHTML(genreDisplay)}
+            • Published: ${escapeHTML(sub.published || 'N/A')}
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.55;">
             Requested by: <strong style="color:var(--text-cream);">${escapeHTML(sub.submittedByName || cleanSubmitterUser || 'Customer')}</strong>
@@ -555,12 +614,14 @@
           </div>
         </div>
       </div>
+
       <div style="background:rgba(24,20,17,0.95); border:1px solid var(--border-brown); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700; margin-bottom:6px;">
           Book Description / Synopsis
         </div>
         <p style="font-size:0.85rem; color:var(--text-cream); line-height:1.55; white-space:pre-wrap;">${escapeHTML(sub.desc || 'No description provided.')}</p>
       </div>
+
       <div style="background:rgba(24,20,17,0.95); border:1px solid var(--border-brown); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); font-weight:700; margin-bottom:8px;">
           Suggested Rental Tiers
@@ -569,21 +630,23 @@
           ${pricing
             .map(
               (p) => `
-            <div style="background:rgba(14,12,10,0.95); border:1px solid rgba(140,98,57,0.45); border-radius:6px; padding:8px; text-align:center;">
-              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHTML(p.duration)}</div>
-              <div style="font-size:0.9rem; font-weight:700; color:var(--text-cream);">₱${Number(p.price).toFixed(2)}</div>
-            </div>
-          `
+                <div style="background:rgba(14,12,10,0.95); border:1px solid rgba(140,98,57,0.45); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHTML(p.duration)}</div>
+                  <div style="font-size:0.9rem; font-weight:700; color:var(--text-cream);">₱${Number(p.price).toFixed(2)}</div>
+                </div>
+              `
             )
             .join('')}
         </div>
       </div>
+
       <div class="sub-modal-terms-box">
         <div class="sub-modal-terms-title">Approval Notification & Payout Terms</div>
         If <strong>APPROVED</strong>, the customer is notified that their book is published on the website,
         <strong>10%</strong> of each rental payment goes to the system and <strong>90%</strong> goes to the customer,
         they will be notified whenever their book is rented, and payouts are released <strong>monthly (End of Month)</strong>.
       </div>
+
       ${
         stLower === 'pending'
           ? `
@@ -626,6 +689,7 @@
     const submissions = window.getAllBookSubmissions();
     const idx = submissions.findIndex((s) => String(s.submissionId) === String(subId));
     if (idx === -1) return;
+
     const sub = submissions[idx];
     if (String(sub.status).toLowerCase() === 'approved') return;
 
@@ -635,6 +699,13 @@
 
     if (!fromModal && !confirm(`Approve and publish "${sub.title}" to the live Book Collection?`)) {
       return;
+    }
+
+    // Sync latest server catalog first so we compute the next Book ID accurately
+    if (typeof window.syncDatabaseFromServer === 'function') {
+      try {
+        await window.syncDatabaseFromServer();
+      } catch (e) {}
     }
 
     const books =
@@ -654,7 +725,8 @@
 
     const cleanSubmitterUser = String(sub.submittedByUsername || '').replace(/^@+/, '').trim();
     const authorNames = splitSubmissionAuthors(sub.author);
-    const authorFormatted = authorNames.length > 0 ? authorNames.join(', ') : String(sub.author || '').trim();
+    const authorFormatted =
+      authorNames.length > 0 ? authorNames.join(', ') : String(sub.author || '').trim();
     const genreList = resolveSubmissionGenres(sub);
     const genreString = genreList.join(', ');
     const publishedYear = String(sub.published || sub.publishedYear || 'N/A').trim() || 'N/A';
@@ -720,7 +792,17 @@
       nextBookId = addedBook.bookId;
     }
 
-    saveUpdatedCatalogBooks(nextBooks);
+    const bookToPublish =
+      nextBooks.find(
+        (b) =>
+          String(b.title || '').trim().toLowerCase() === newPublishedBook.title.toLowerCase() &&
+          String(b.author || '').trim().toLowerCase() === newPublishedBook.author.toLowerCase()
+      ) || newPublishedBook;
+
+    const upsertRes = await upsertSingleCatalogBookSafe(bookToPublish, nextBooks);
+    if (upsertRes.book && upsertRes.book.bookId) {
+      nextBookId = upsertRes.book.bookId;
+    }
 
     authorNames.forEach((authorName) => {
       if (typeof window.syncAuthorFromBook === 'function') {
@@ -756,7 +838,7 @@
     notifyCustomerAboutSubmission(
       sub,
       `Book Upload Approved & Published (${nextBookId})`,
-      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system, and the remaining 90% will go to you. You will be notified whenever your book is rented, and payouts are processed monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
+      `Your book "${sub.title}" has been APPROVED to be published on Haraya Aklatan! Revenue Terms: 10% of the rental payment per book will go to the system and 90% will go to you. You will be notified every time your book is rented, and payouts are released monthly (End of Month).${noteFromModal ? ` Developer Note: ${noteFromModal}` : ''}`,
       'APPROVED'
     );
 
@@ -769,6 +851,7 @@
     const submissions = window.getAllBookSubmissions();
     const idx = submissions.findIndex((s) => String(s.submissionId) === String(subId));
     if (idx === -1) return;
+
     const sub = submissions[idx];
     if (String(sub.status).toLowerCase() === 'rejected') return;
 
@@ -887,6 +970,7 @@
                 value="${escapeAttr(submissionSearchQuery)}">
               <span class="dev-search-icon">${window.SEARCH_SVG_ICON || ''}</span>
             </div>
+
             <select class="dev-select" onchange="setSubmissionStatusFilter(this.value)" title="Filter Requests by Status">
               <option value="ALL" ${submissionStatusFilter === 'ALL' ? 'selected' : ''}>All Statuses (${allSubs.length})</option>
               <option value="PENDING" ${submissionStatusFilter === 'PENDING' ? 'selected' : ''}>Pending (${pendingCount})</option>
@@ -894,6 +978,7 @@
               <option value="REJECTED" ${submissionStatusFilter === 'REJECTED' ? 'selected' : ''}>Rejected (${rejectedCount})</option>
               <option value="DELETED" ${submissionStatusFilter === 'DELETED' ? 'selected' : ''}>Deleted (${deletedCount})</option>
             </select>
+
             ${hasActiveFilters ? `<button type="button" class="dev-btn" onclick="resetSubmissionFilters()" style="border-color:rgba(217, 130, 43, 0.7); color:#f3b169;">Reset</button>` : ''}
           </div>
 
@@ -922,13 +1007,12 @@
                             stUpper === 'APPROVED'
                               ? 'ok'
                               : stUpper === 'REJECTED' || stUpper === 'DELETED'
-                                ? 'err'
-                                : 'neutral';
+                              ? 'err'
+                              : 'neutral';
                           const safeSubIdAttr = escapeAttr(s.submissionId);
                           const safeSubIdHTML = escapeHTML(s.submissionId);
                           const cleanUser = String(s.submittedByUsername || '').replace(/^@+/, '');
                           const genreDisplay = resolveSubmissionGenres(s).join(', ');
-
                           return `
                             <tr>
                               <td>
