@@ -99,23 +99,38 @@
         }, new Set())
       );
       const cell = (v) => {
-        const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+        const s =
+          v === null || v === undefined
+            ? ''
+            : typeof v === 'object'
+            ? JSON.stringify(v)
+            : String(v);
         return `"${s.replace(/"/g, '""')}"`;
       };
-      return [headers.map(cell).join(','), ...rows.map((r) => headers.map((h) => cell(r[h])).join(','))].join('\n');
+      return [
+        headers.map(cell).join(','),
+        ...rows.map((r) => headers.map((h) => cell(r[h])).join(','))
+      ].join('\n');
     },
 
     exportSystemJSON() {
       const snapshot = {
         exportedAt: new Date().toISOString(),
         app: 'Haraya Aklatan Collection',
-        catalog: window.DEV_COMMON.readJSON('haraya_catalog_data', null) || window.DEV_COMMON.readJSON('haraya_books', []),
-        orders: window.DEV_COMMON.readJSON('haraya_orders_data', null) || window.DEV_COMMON.readJSON('haraya_orders', []),
+        catalog:
+          window.DEV_COMMON.readJSON('haraya_catalog_data', null) ||
+          window.DEV_COMMON.readJSON('haraya_books', []),
+        orders:
+          window.DEV_COMMON.readJSON('haraya_orders_data', null) ||
+          window.DEV_COMMON.readJSON('haraya_orders', []),
         submissions: window.DEV_COMMON.readJSON('haraya_book_submissions', []),
         reviews: window.DEV_COMMON.readJSON('haraya_book_reviews_v1', {}),
         incidents: window.DEV_COMMON.readJSON('haraya_incident_reports_v1', []),
         templates: window.DEV_COMMON.readJSON('haraya_notification_templates_v1', {}),
-        customTemplates: window.DEV_COMMON.readJSON('haraya_custom_notification_templates_v1', []),
+        customTemplates: window.DEV_COMMON.readJSON(
+          'haraya_custom_notification_templates_v1',
+          []
+        ),
         authorProfiles: window.DEV_COMMON.getAuthorProfilesMap(),
         payoutBatches: window.DEV_COMMON.readJSON(PAYOUT_BATCHES_KEY, {})
       };
@@ -139,19 +154,35 @@
           mature: Boolean(b.mature),
           available: b.available !== false
         }));
-        window.DEV_COMMON.downloadFile(`haraya-books-${stamp}.csv`, window.DEV_COMMON.toCSV(rows), 'text/csv;charset=utf-8;');
+        window.DEV_COMMON.downloadFile(
+          `haraya-books-${stamp}.csv`,
+          window.DEV_COMMON.toCSV(rows),
+          'text/csv;charset=utf-8;'
+        );
         return;
       }
       if (datasetKey === 'orders' && typeof window.getAllSystemOrders === 'function') {
-        window.DEV_COMMON.downloadFile(`haraya-orders-${stamp}.csv`, window.DEV_COMMON.toCSV(window.getAllSystemOrders()), 'text/csv;charset=utf-8;');
+        window.DEV_COMMON.downloadFile(
+          `haraya-orders-${stamp}.csv`,
+          window.DEV_COMMON.toCSV(window.getAllSystemOrders()),
+          'text/csv;charset=utf-8;'
+        );
         return;
       }
       if (datasetKey === 'reviews' && typeof window.getAllCustomerBookFeedback === 'function') {
-        window.DEV_COMMON.downloadFile(`haraya-reviews-${stamp}.csv`, window.DEV_COMMON.toCSV(window.getAllCustomerBookFeedback()), 'text/csv;charset=utf-8;');
+        window.DEV_COMMON.downloadFile(
+          `haraya-reviews-${stamp}.csv`,
+          window.DEV_COMMON.toCSV(window.getAllCustomerBookFeedback()),
+          'text/csv;charset=utf-8;'
+        );
         return;
       }
       if (datasetKey === 'templates' && typeof window.getAllNotificationTemplates === 'function') {
-        window.DEV_COMMON.downloadFile(`haraya-templates-${stamp}.csv`, window.DEV_COMMON.toCSV(window.getAllNotificationTemplates()), 'text/csv;charset=utf-8;');
+        window.DEV_COMMON.downloadFile(
+          `haraya-templates-${stamp}.csv`,
+          window.DEV_COMMON.toCSV(window.getAllNotificationTemplates()),
+          'text/csv;charset=utf-8;'
+        );
       }
     },
 
@@ -163,39 +194,94 @@
         if (!data || typeof data !== 'object') {
           return { ok: false, message: 'Invalid backup JSON structure.' };
         }
-        if (Array.isArray(data.catalog)) {
-          window.DEV_COMMON.writeJSON('haraya_catalog_data', data.catalog);
-          window.DEV_COMMON.writeJSON('haraya_books', data.catalog);
-          if (typeof window.saveCatalog === 'function') await window.saveCatalog(data.catalog);
+
+        // Support Export Backup (data.catalog), database.json (data.books), or a raw array of books
+        const incomingBooks = Array.isArray(data)
+          ? data
+          : Array.isArray(data.catalog)
+          ? data.catalog
+          : Array.isArray(data.books)
+          ? data.books
+          : null;
+
+        let booksImportedCount = 0;
+        let serverSynced = true;
+
+        if (Array.isArray(incomingBooks)) {
+          booksImportedCount = incomingBooks.length;
+          window.DEV_COMMON.writeJSON('haraya_catalog_data', incomingBooks);
+          window.DEV_COMMON.writeJSON('haraya_books', incomingBooks);
+          window._HARAYA_MEMORY_CATALOG = incomingBooks;
+
+          if (typeof window.saveCatalog === 'function') {
+            serverSynced = await window.saveCatalog(incomingBooks);
+          }
+          if (typeof window.syncAndPruneAuthorsDirectory === 'function') {
+            window.syncAndPruneAuthorsDirectory(incomingBooks);
+          }
         }
+
         if (Array.isArray(data.orders)) {
           window.DEV_COMMON.writeJSON('haraya_orders_data', data.orders);
           window.DEV_COMMON.writeJSON('haraya_orders', data.orders);
           if (typeof window.saveOrders === 'function') await window.saveOrders(data.orders);
         }
         if (Array.isArray(data.submissions)) {
+          window.DEV_COMMON.writeJSON('haraya_book_submissions_v1', data.submissions);
           window.DEV_COMMON.writeJSON('haraya_book_submissions', data.submissions);
-          if (typeof window.saveBookSubmissions === 'function') await window.saveBookSubmissions(data.submissions);
+          if (typeof window.saveBookSubmissions === 'function') {
+            await window.saveBookSubmissions(data.submissions);
+          }
         }
         if (data.reviews && typeof data.reviews === 'object') {
           window.DEV_COMMON.writeJSON('haraya_book_reviews_v1', data.reviews);
+          if (typeof window.saveReviews === 'function') await window.saveReviews(data.reviews);
         }
         if (Array.isArray(data.incidents)) {
           window.DEV_COMMON.writeJSON('haraya_incident_reports_v1', data.incidents);
+          if (typeof window.saveIncidents === 'function') await window.saveIncidents(data.incidents);
         }
         if (data.templates && typeof data.templates === 'object') {
           window.DEV_COMMON.writeJSON('haraya_notification_templates_v1', data.templates);
         }
         if (Array.isArray(data.customTemplates)) {
-          window.DEV_COMMON.writeJSON('haraya_custom_notification_templates_v1', data.customTemplates);
+          window.DEV_COMMON.writeJSON(
+            'haraya_custom_notification_templates_v1',
+            data.customTemplates
+          );
         }
         if (data.authorProfiles && typeof data.authorProfiles === 'object') {
           window.DEV_COMMON.writeJSON(AUTHOR_PROFILES_KEY, data.authorProfiles);
+          if (typeof window.saveAuthorProfiles === 'function') {
+            await window.saveAuthorProfiles(data.authorProfiles);
+          }
         }
         if (data.payoutBatches && typeof data.payoutBatches === 'object') {
           window.DEV_COMMON.writeJSON(PAYOUT_BATCHES_KEY, data.payoutBatches);
+          if (typeof window.savePayoutBatches === 'function') {
+            await window.savePayoutBatches(data.payoutBatches);
+          }
         }
-        return { ok: true, message: 'Backup restored successfully.' };
+
+        if (booksImportedCount === 0) {
+          return {
+            ok: false,
+            message:
+              'Import finished, but this JSON file contains 0 books (no "catalog" or "books" entries found).'
+          };
+        }
+
+        if (!serverSynced) {
+          return {
+            ok: false,
+            message: `Loaded ${booksImportedCount} book(s) locally, but failed to sync to the server. Wait for Render to wake up and try importing again.`
+          };
+        }
+
+        return {
+          ok: true,
+          message: `Backup restored successfully (${booksImportedCount} book${booksImportedCount === 1 ? '' : 's'} imported and synced).`
+        };
       } catch (err) {
         return { ok: false, message: 'Failed to parse JSON backup file.' };
       }
