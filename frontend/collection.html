@@ -505,14 +505,21 @@
       line-height: 1.1;
     }
 
-    /* PREVENT DOUBLED HEADINGS ON NON-COLLECTION VIEWS */
+    /* PREVENT DOUBLED HEADINGS ON NON-COLLECTION VIEWS (KEEP ACTION CONTROLS VISIBLE) */
     body.non-collection-view #dynamic-content > .section-heading,
-    body.non-collection-view #dynamic-content > .section-header-row,
+    body.non-collection-view #dynamic-content > .section-header-row > .section-title-group,
     body.non-collection-view #dynamic-content > h2:first-child,
-    body.non-collection-view #dynamic-content .portal-box > .section-header-row:first-child,
+    body.non-collection-view #dynamic-content .portal-box > .section-header-row:first-child > .section-title-group,
     body.non-collection-view #dynamic-content .portal-box > h2:first-child,
     body.non-collection-view #dynamic-content .portal-box > h3:first-child {
       display: none !important;
+    }
+
+    body.non-collection-view #dynamic-content > .section-header-row:first-child {
+      justify-content: flex-end;
+      border-bottom: none;
+      margin-top: 0;
+      padding-bottom: 4px;
     }
 
     .library-tab-bar {
